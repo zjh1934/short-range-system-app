@@ -55,3 +55,6 @@
 - 红灯一次：Kotlin `"$DING验收通过"` 把中文当标识符导致 `Unresolved reference 'DING验收通过'`，改 `${DING}` 后 commit `7f671f4` 修复；issue #5 已关。
 - **最终验收**：run **49160265924 success**，35 单测全过，Release `v0.1.86`、artifact `short-range-system-0.1.86-86`（7,896,215 B），订阅源由 CI 自动回写。订阅地址不变。
 - 角色体验验收项：面板一级信息层无工程术语、播报以「叮——」起头、公告含惩罚/奖励预告与 XP、审核结论带理由、宿主档案只绑 approved、奖惩确定性执行。
+
+- 订阅通道再完善：实测发版后仓库内 feed 立即更新但 jsDelivr `@main` 缓存滞后（仍显示旧版）⇒ 订阅**主推官方 `releases.atom`**（实时），CDN 版标注为国内备选；CI 增加 best-effort `purge.jsdelivr.net` 刷新步骤（失败只 warning），并把"条目/说明里的直链永远最新"写进 ADR-0014 补记。commit `35d7a37`，run **49160777549 success**（14 步全绿），Release `v0.1.89`。
+- 本轮累计红灯一次（Kotlin `$DING中文` 模板歧义，issue #5 已关）、绿灯三次；工程文件与 GitHub 界面每轮同步，敏感扫描实质 CLEAN（命中项为 docs-check 的禁用文件名规则本身）。
