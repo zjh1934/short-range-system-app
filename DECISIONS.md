@@ -10,3 +10,6 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0004 | 权限分级 L0/L1/L2：无障碍 → Shizuku → Dhizuku/Device Owner | Accepted |
 | 0005 | 双仓边界：源码公开、控制私密；凭据三把钥匙分离 | Accepted |
 | 0006 | 工程文件即状态：AGENTS/STATE/MEMORY/CHANGELOG/ADR 体系 | Accepted |
+| 0007 | 固定 applicationId + 固定签名证书 + versionCode 提交数注入 | Accepted |
+| 0008 | 拿来主义：以 MIT 新项目为核心素材微调适配，逐文件登记来源与许可 | Accepted |
+| 0009 | 阶段 1 存储层用 SharedPreferences，Room outbox 延后到阶段 3 | Accepted |
