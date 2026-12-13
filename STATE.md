@@ -3,36 +3,43 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**阶段 1 完成（CI 绿）→ 阶段 2 待开工**
-- 仓库：公开 `zjh1934/short-range-system-app`，私密 `zjh1934/short-range-system-relay`
+- 当前阶段：**阶段 1 / 2 / 3 核心链路完成（CI 绿）→ 真机配置与 L2 Binder 代理待推进**
+- 仓库：公开 `zjh1934/short-range-system-app`（描述与 topics 已同步维护），私密 `zjh1934/short-range-system-relay`
 - 固定身份：`applicationId = com.yuanbao.shortrange`；`versionCode = git rev-list --count HEAD`；固定证书 SHA-256 `E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98`
-- CI 签名 Secrets 4 项已配置：SHORTRANGE_KEYSTORE_BASE64 / SHORTRANGE_STORE_PASSWORD / SHORTRANGE_KEY_ALIAS / SHORTRANGE_KEY_PASSWORD
-- 凭据状态：写入凭据为 classic PAT（宽 scope，待轮换）；APP 侧只读细粒度 PAT 待生成；解锁签发根密钥在 workspace（权限 600，未入库未交付）
+- 解锁公钥指纹：`F2DB8F5ADFCBB4BD81BFD4A601F0234477FB3816639251276F54F12C3FDD8FC4`（公钥非机密，已进源码；私钥在 workspace 600，未入库未交付）
+- CI 签名 Secrets 4 项已配置；ntfy 相关 3 个 Secrets 待用户侧配置
+- 凭据状态：写入凭据为 classic PAT（宽 scope，待轮换）；APP 侧只读细粒度 PAT 待生成
 
 ## 已完成
 
-### 阶段 0
-两仓建立、app 仓转公开；工程文件体系 + ADR 0001–0006；技术设计 8 份；私有仓 state.json v1 / Schema / 写入规范 / 验收手册 / 任务模板；docs-check CI。
+### 阶段 0 / 1
+两仓、工程文件体系、8 份设计、私有仓协议与 schema、固定身份与出包 CI、拿来主义核心代码（详见 CHANGELOG）。
 
-### 阶段 1（本轮，CI 验收通过）
-- 固定身份落地：applicationId 写死、versionCode 由提交数注入、debug/release 共用固定 PKCS12 签名 ⇒ **覆盖升级永不卸载重装**。[citation:12][citation:17]
-- `build-apk.yml`：单测 + assembleRelease + aapt 包名断言 + apksigner 验签 + SHA256SUMS + artifact；失败时自动把 Gradle 日志报到 issue 便于验收定位。
-- 拿来主义核心代码 26 个文件（Gradle/CI/Manifest/资源/Kotlin/单测），来源与许可见 `docs/code-provenance.md`。
-- 端到端实现说明 `docs/implementation-notes.md`；中转仓设计在私有仓 `docs/中转仓设计.md`。
-- CI 记录：`build-apk` run 49155387483 success（8 个单测全过、固定签名 APK 出包）。
+### 阶段 2（本轮）
+- `GuardianService`（specialUse FGS）+ `GuardHealthWorker`（15 分钟自检、一小时限一次提醒）+ `BootReceiver` 重建调度；WorkManager 后台不启动 FGS。
+- `RomCompat`（MIT 微调，五类国产 ROM 组件名 + 逐级 fallback）、`PermissionChecker`、`Notifications`（渠道分级 + 全屏 intent）。
+- `BackendManager` 纯函数降级链 L2→L1→L0→NONE；`ShizukuBackend` / `DeviceOwnerBackend` 反射软接入探活（不引额外依赖）。
+- ntfy 唤醒链路两端齐：relay `wake.yml` 发无语义 tick；APP `WakeReceiver` 接 `MESSAGE_RECEIVED` 广播 + 30s 节流。
+- 权限引导页、UI 按 GitHub skill `dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0）M3E 准则改版（ADR-0011）。
+- CI：run 49157112906 success，17 个单测。
 
-## 下一步（阶段 2，见 docs/plans/stage-2.md）
+### 阶段 3（本轮）
+- 生成 Ed25519 密钥对；`SignatureVerifier`（Tink Ed25519Verify、公钥指纹多点校验、规范化串、设备绑定、nonce、撤销、有效期）、`UnlockGate`、`DeviceIdentity`、`SyncWorker` 接入、`SyncStore` 已验签窗口、`Enforcer` 窗口判定与过期回锁。
+- `tools/sign_unlock.py` 本地签发工具（私钥不入库）；ADR-0013 记录 deviceHash 为可选增强绑定的自主判断。
+- GitHub 界面同步维护：仓库 description、10 个 topics、README 三阶段状态。
+- **最终 CI：run 49158004517 success**，artifact `short-range-system-0.1.79-79`（7,882,580 B），30 个单测全过。
 
-1. 前台服务守护 + 15 分钟自检 + 国产 ROM 白名单引导（借鉴 stopscrolling / Halt）
-2. L1 Shizuku 探活与降级、L2 Dhizuku/Device Owner 接入（`setApplicationHidden` 等）
-3. ntfy 唤醒链路落地（推送只作唤醒）
-4. 提交通道 A/B 拍板后的证据提交 UI + outbox
-5. 阶段 3：Ed25519 验签接入（当前 UnlockGate 仅结构校验，不放行）
+## 下一步
+
+1. 真机配置（用户侧）：装 APK → 开 L0 权限 → 填只读 PAT → 配 ntfy Secrets/topic → 发一条 dry-run 任务 → 完整闭环
+2. 阶段 2.5：Dhizuku `binderWrapper(DPM)` 真实调用 `setApplicationHidden` 等（目前只有状态探测与策略清单，不假装完成）
+3. 阶段 3 剩余：提交通道 B（Room outbox）、凭据轮换、亮色/大屏/200% 字体真机验证
+4. 用户拍板后启用任务池模板与定时发布
 
 ## 阻塞 / 待用户拍板
 
-1. 验收材料通道 A（聊天发我，推荐）/ B（APP 内提交，需写权限）
-2. 受管包名清单与每次奖励时长
+1. 验收材料通道 A（聊天发我）/ B（APP 内提交，需写权限）
+2. 受管包名清单与每次奖励时长、诊断页的 deviceHash
 3. 是否接受全套高权限激活（尤其 L2 零账号门槛）
 4. classic PAT 何时轮换为细粒度 PAT / GitHub App
-5. ntfy 通道选型：自建 / 公共 / 纯轮询兜底
+5. ntfy 通道选型与 3 个 Secrets 配置

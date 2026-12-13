@@ -55,3 +55,8 @@ Actions Artifact（默认保留期）→ 手动下载安装；稳定后走 GitHu
 证书 SHA-256（公开可核对）：`E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98`。keystore 本地在 `signing/`（不入库、不交付、需离线备份）；丢失则无法再发可覆盖升级的包。
 
 CI 验收：run 49155387483 success。GitHub annotation 提示 setup-java@v4 已弃用、Node20 被强制迁到 Node24，后续可迁 v5，不影响当前构建。
+
+
+## 阶段 3 最新验收
+
+run **49158004517 success**（commit `cd4ce94`），artifact `short-range-system-0.1.79-79`（7,882,580 B），30 个 JVM 单测全过。本轮起改用 Git Data API 一次批量 commit 推送多文件，避免逐文件 PUT 触发一串 CI 被 concurrency 取消。

@@ -52,3 +52,22 @@
 - 拿来主义素材（本轮实际下载精读）：stopscrolling 的 `AppInfoHelper`/`GuardAccessibilityService`/`RomCompat`；Halt 的 `Enforcer`/`OverlayController`/`ClockGuard`/`EnforcerTest`；camPush 的 `android.yml`；BerryFCM 的 `build-apk.yml` 与 SIGNING.md；Ascend 的 `SystemComponents`/`AppGuard`/`Model`（仅读思路）。
 - Kotlin 坑：尾随 lambda 会落到**最后一个参数**（若最后是 `durationMs: Long` 就报 Function0→Long 类型不匹配），要用具名参数；Python 生成 Kotlin 源码时字符串里的 `\n` 会变成真实换行，必须写转义。
 - 单测暴露的真问题：无缓存快照时若按「未受管放行」会 fail-open；改为拦非白名单应用并标 `OFFLINE`。
+
+## 用户口径（本轮新增，已确认）
+
+- **不要把工程文件/压缩包丢给用户看**：手机端看压缩包不方便，也没耐心看文件；成果落 GitHub 仓库即可，回复只讲结论与进度。
+- 「GitHub 的界面推代码以后也要同步维护」：README、仓库描述、topics 等 GitHub 呈现随代码同步更新。
+- 做 UI 时到 GitHub 找个 skill 用上（技能市场没对口的就直接读 GitHub 上 Agent Skills 仓库的 SKILL.md）。
+- 之前的建议该用就用，但要有自己的判断；拿不准随时补资料；不要省 token，量大管饱，把活干漂亮。
+
+## 技术结论（本轮新增）
+
+- GitHub 上 2026 活跃的设计类 skill：`dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0, 2026-11-16, 15★）最对口 Android Compose；`mazWaz/android-skill`、`csyxcsyx/frontend-design-skills`（MIT）、`JaimeJunr/claude-code-frontend-skills` 备选。
+- M3E 用于现有 M3 app 的正确模式是 map onto their theme；material3 < 1.4 时用 MaterialTheme + token 化形状/间距/强调字/状态，不必升级依赖。
+- ntfy 官方支持 `io.heckel.ntfy.MESSAGE_RECEIVED` 广播 + topic/base_url 等 extras，可接自动化；不必引入 UnifiedPush 客户端库。自建 ntfy 可 `auth-default-access: deny-all` + `up*` write-only ACL；topic 不易猜。
+- 2026 可靠保活 = FGS(带通知) + WorkManager(干正事) + AlarmManager 低频兜底 + 引导自启动/后台锁定；双进程互拉、1 像素 Activity、监听锁屏广播拉 Service、START_STICKY 已失效。渠道重要性影响 FGS 是否被纳入后台管控；不要 startForeground 后再 startService；PendingIntent 必须 FLAG_IMMUTABLE。
+- `android.util.Base64` 在 JVM 单测是 stub（返回 null/抛异常），minSdk 26 起可用 `java.util.Base64`；`RelayClient` 解 contents API 的 base64 用 `getMimeDecoder()`（自带换行）。
+- Tink `tink-android:1.15.0` 的 `com.google.crypto.tink.subtle.Ed25519Verify` 在 CI 与 JVM 单测 classpath 都可用（本轮验证）。
+- Git Data API（create tree with `base_tree` + commit + update ref）**一次 commit 批量推 N 个文件**，避免逐文件 PUT 触发一串 CI 与 concurrency cancel，是本项目后续推送的标准做法。
+- Shizuku 授权按 UID + 应用签名绑定 ⇒ ADR-0007 的固定签名是 L1/L2 后端的前提，换签名要重新授权。
+- Ed25519 验签顺序：公钥指纹多点校验 → canonical 串 → 验签 → 设备绑定（可空） → nonce → 撤销 → 有效期；`canonical` 含 deviceHash 字段，签发工具与 APP 必须逐字一致。

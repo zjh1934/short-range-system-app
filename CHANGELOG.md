@@ -27,3 +27,13 @@
 - 工程文件维护：STATE/CHANGELOG/MEMORY/DECISIONS、ADR 0007–0009、code-provenance、implementation-notes、调研报告增补、stage-1 打勾/stage-2 计划、ci-cd/architecture/permissions/collab-protocol/README 同步。
 - 私有仓：新增 `docs/中转仓设计.md`、`docs/dry-run-端到端示例.md`，更新写入规范与 README。
 - 验收：CI 首次红灯 → 靠失败日志 issue 定位 2 个 Kotlin 编译错误 → 修复 → 单测暴露 fail-open 漏洞 → 修复 → **run 49155387483 success**，artifact `short-range-system-0.1.N-N`。可核对路径：`.github/workflows/build-apk.yml`、`app/src/test/java/.../EnforcerTest.kt`、issue #1/#2（已关闭）。
+
+## 2026-12-14 · 阶段 2 + 3（守护、唤醒、M3E UI、验签闭环）
+
+- 补上下文：按 AGENTS.md 读 STATE/MEMORY，用 2 组关键词找 skill（技能市场无对口候选），转去 GitHub 按 pushed 时间筛 2026 设计类 Agent Skills 仓库，下载 12 份守护/ROM/通知源码 + 4 个 GitHub skill 的 SKILL.md 精读。
+- 采用 GitHub 上的 `dinoy-raj/material-3-expressive-skill` v0.2.0（MIT）做 UI 准则，模式 map onto their theme，不升级依赖；ADR-0011 与 code-provenance 登记实际跑过的审查项。
+- 用 Git Data API **一次 commit 批量推 25 个代码文件**（不再逐文件 PUT 触发一串 CI），CI run 49157112906 一次绿灯。
+- 阶段 3 推 24 个文件（Ed25519 验签闭环、签发工具、工程文件与 GitHub 界面元数据），红灯 2 次：① `android.util.Base64` 在 JVM 单测是 stub → 全改 `java.util.Base64`（minSdk 26 可用）；②「设备指纹为空」测试用例用了带 hash 的测试向量 → 换对应 payload 的合法签名。issue #3/#4 已关，最终 run **49158004517 success**、artifact `short-range-system-0.1.79-79`、30 单测全过。
+- relay 仓批量推 4 文件：`.github/workflows/wake.yml`（push state.json → 无语义 tick）+ 中转仓设计/写入规范/README 同步。
+- 工程文件维护：STATE/CHANGELOG/MEMORY/DECISIONS、ADR 0010–0013、code-provenance、implementation-notes、research 第三轮、stage-2 打勾/stage-3 计划、README、docs-check 清单（≥13 ADR + tools/sign_unlock.py）、仓库 description + 10 topics。
+- 验收可核对：commits `05676c4` / `f76a052` / `33b03be` / `cd4ce94`，CI runs 49157112906、49158004517，artifact 两次出包，公开仓敏感扫描不含任何私钥/token。
