@@ -28,11 +28,11 @@ object Enforcer {
     fun decide(input: GuardInput): Decision {
         val pkg = input.foregroundPackage ?: return Decision.Allow
         if (pkg in input.ignoredPackages || pkg in input.neverBlockPackages) return Decision.Allow
-        val snap = input.snapshot
-        val managed = snap?.lockPolicy?.packages?.toSet() ?: emptySet()
-        if (pkg !in managed) return Decision.Allow
         if (input.clockSkew) return Decision.Block(pkg, BlockReason.CLOCK_SKEW, null)
-        if (snap == null) return Decision.Block(pkg, BlockReason.OFFLINE, null)
+        // 无缓存快照 ⇒ 无法区分受管包；按「默认态是锁」拦下非白名单应用，而不是 fail-open
+        val snap = input.snapshot ?: return Decision.Block(pkg, BlockReason.OFFLINE, null)
+        val managed = snap.lockPolicy.packages.toSet()
+        if (pkg !in managed) return Decision.Allow
         if (pkg in input.unlockedPackages) return Decision.Allow
         val title = snap.tasks.firstOrNull { it.status == "issued" || it.status == "in_progress" }?.title
         return Decision.Block(pkg, BlockReason.MANAGED, title)
