@@ -59,3 +59,4 @@ object TokenVault {
         if (plain.length <= 4) return "****"
         return "****" + plain.takeLast(4)
     }
+}
