@@ -20,3 +20,5 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0014 | 安装包分发用 GitHub Release + Atom 订阅，asset 名固定 | Accepted |
 | 0015 | 系统流金手指角色定位纠偏（我=系统/用户=宿主/APP=系统面板），协议 v2 | Accepted |
 | 0016 | 激活闸门：未绑定不拦截 + 真机可用性反馈闭环 | Accepted |
+| 0017 | 系统之手（hand 规则）与 HTML 面板分离，改前端不发版 | Accepted |
+| 0018 | 日志上传中转仓 + 整份快照 Ed25519 封印，写凭据不能伪造指令 | Accepted |

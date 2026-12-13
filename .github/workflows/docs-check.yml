@@ -28,4 +28,4 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 16
+          test "$n" -ge 18
