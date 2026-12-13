@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -18,11 +19,15 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.rosan.dhizuku" />
+        <package android:name="io.heckel.ntfy" />
     </queries>
 
     <application
         android:allowBackup="false"
         android:label="短距离系统"
+        android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.ShortRange">
 
@@ -45,9 +50,32 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <service
+            android:name=".engine.GuardianService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="self_discipline_guard" />
+        </service>
+
         <receiver android:name=".sync.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ntfy 的 MESSAGE_RECEIVED 广播只作唤醒；伪造最多让 APP 多拉一次 304 -->
+        <receiver android:name=".sync.WakeReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="io.heckel.ntfy.MESSAGE_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".sync.TimeChangeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
     </application>
