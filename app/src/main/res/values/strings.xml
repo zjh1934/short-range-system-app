@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">监听前台应用切换，按系统下发的任务与解锁指令拦截受管应用，不读取屏幕内容、不上传任何数据。</string>
+</resources>
