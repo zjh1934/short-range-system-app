@@ -66,3 +66,8 @@ draft(任务池) → issued → in_progress → submitted → approved → rewar
 - 驳回：「任务 {id} 审核未通过：{reason}。请重新提交。」
 - 通过：「任务 {id} 验收通过。解锁 {packages} {minutes} 分钟。」
 - 播报统一走 `QUEUE_FLUSH`，静音/引擎不可用时降级为高优先级通知 + 界面大字展示。
+
+
+## 阶段 1 实现映射
+
+发布任务→`state.json` 与 `SyncWorker`；提交证据→通道 A 聊天归档（阶段 3 才做 APP 内 outbox）；审核→`docs/验收手册.md` + `reviews[]`/`decisions/`；奖励→`unlocks[]`（阶段 3 前 UnlockGate 只做结构校验、不放行）；UI→`ui/SystemScreen.kt` 渲染任务/审核/解锁状态。端到端细节见 `docs/implementation-notes.md`，中转仓结构见私有仓 `docs/中转仓设计.md`。
