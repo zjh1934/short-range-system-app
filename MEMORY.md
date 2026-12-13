@@ -35,3 +35,20 @@
 - `GITHUB_TOKEN` 做的 push 不会触发下游工作流；跨仓/外部触发需 PAT 或 GitHub App。
 - Actions `schedule` 实测可延迟 8–14 小时甚至漏跑，只能做 nightly，不能做实时指令通道。
 - 目录权限固定 777，改不动；敏感文件的隔离靠「不落仓、不回显、不交付」，别同步到别处。
+
+## 用户口径（本轮新增，已确认）
+
+- 核心代码要「拿来主义」：多去 GitHub 看**新的**项目（太老的少看），把别人好的代码微调适配，不喜欢手搓；理由：训练语料对现实互联网有延迟，逻辑可以盘，资料要现查。
+- APP 包名必须**一开始跑 CI 就固定**，且升级不能每次卸载重装（=固定 applicationId + 固定签名证书 + versionCode 递增）。
+- 不是一次调研完：中间遇到拿不准/可能有更好方案，随时上网补最新资料与代码；上下文不够就读工程文件/上网补，不要硬猜着干。
+- 工程文件每轮都要维护。
+
+## 技术结论（本轮新增）
+
+- 固定签名是「能升级的产品」的前提：不同签名覆盖安装会 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`；GitHub runner 各自的 debug key 每次不同，**debug 包绝不能分发**；4 个 Secrets + `apksigner verify --print-certs` 比对指纹是 2026 成熟做法。[citation:12][citation:17]
+- versionCode 用 `git rev-list --count HEAD`（fetch-depth: 0）或 `github.run_number` 注入，不在源码里手改。[citation:3][citation:19]
+- Android 11+ 包可见性：默认过滤已装应用；`QUERY_ALL_PACKAGES` 的官方允许用例含无障碍应用、设备管理应用；Play 政策会审，但本项目侧载分发。稳妥写法 `<queries>` + launcher intent + `queryIntentActivities`。[citation:1][citation:2][citation:13]
+- 全屏 intent：targetSdk 29+ 需 `USE_FULL_SCREEN_INTENT` 权限 + `setFullScreenIntent`。[citation:6]
+- 拿来主义素材（本轮实际下载精读）：stopscrolling 的 `AppInfoHelper`/`GuardAccessibilityService`/`RomCompat`；Halt 的 `Enforcer`/`OverlayController`/`ClockGuard`/`EnforcerTest`；camPush 的 `android.yml`；BerryFCM 的 `build-apk.yml` 与 SIGNING.md；Ascend 的 `SystemComponents`/`AppGuard`/`Model`（仅读思路）。
+- Kotlin 坑：尾随 lambda 会落到**最后一个参数**（若最后是 `durationMs: Long` 就报 Function0→Long 类型不匹配），要用具名参数；Python 生成 Kotlin 源码时字符串里的 `\n` 会变成真实换行，必须写转义。
+- 单测暴露的真问题：无缓存快照时若按「未受管放行」会 fail-open；改为拦非白名单应用并标 `OFFLINE`。
