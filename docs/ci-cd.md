@@ -46,3 +46,12 @@ Release 签名：4 个 Repository Secrets（ANDROID_KEYSTORE_BASE64 / ANDROID_ST
 ## 产物分发
 
 Actions Artifact（默认保留期）→ 手动下载安装；稳定后走 GitHub Release 附 APK + SHA256SUMS。侧载分发，不上 Play（无障碍权限用途在 Play 政策下受限）。国内下载慢可在 Release 里同时放镜像链接，但镜像不承载任何权威状态。
+
+
+## 阶段 1 已落地（取代上方草案）
+
+`.github/workflows/build-apk.yml` 已生效：push main / workflow_dispatch，JDK 17 + `gradle/actions/setup-gradle@v4`(8.9) + `android-actions/setup-android@v4`；`Compute version` 用 `git rev-list --count HEAD` 注入 `-PappVersionCode/-PappVersionName`；`Decode fixed signing key` 从 4 Secrets 解码到 `$RUNNER_TEMP`；`:app:testDebugUnitTest :app:assembleRelease`；`aapt dump badging` 断言包名、`apksigner verify --print-certs` 验签、`sha256sum`；artifact 保留 30 天。**失败时自动把 Gradle 日志报到 issue**（`issues: write`），本轮靠它定位 2 个编译错误 + 1 个单测漏洞。
+
+证书 SHA-256（公开可核对）：`E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98`。keystore 本地在 `signing/`（不入库、不交付、需离线备份）；丢失则无法再发可覆盖升级的包。
+
+CI 验收：run 49155387483 success。GitHub annotation 提示 setup-java@v4 已弃用、Node20 被强制迁到 Node24，后续可迁 v5，不影响当前构建。
