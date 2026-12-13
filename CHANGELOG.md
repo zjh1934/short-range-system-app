@@ -67,3 +67,8 @@
 - app commit `630034d`：ADR-0017/0018、`docs/手与面板设计.md`、PROJECT 手与面板不变量、DECISIONS、stage-5 计划、docs-check。
 - 代码轮：`StateModels` v3、`SnapshotSeal`（固定向量 6 单测，与签名工具对齐）、`HandPolicy`（9 单测）、`PanelRepository` + `PanelScreen`（官方 WebView 安全配置 + 4 方法 JS 桥）、`LogBook` + `LogUploadWorker`、`SyncWorker` 验签/日志、`GuardService` 接入手与日志、`MainActivity`/`SystemScreen`/`BindingScreen` 接线。
 - 设计要点：写日志凭据不能按目录限权 ⇒ 整份快照 seal + 面板 sha256 双重兜底；验签失败拒绝整份快照并回落，不误拦所有应用；日志脱敏、只本地队列上限 500 行、成功才 ack。
+
+- **红灯复盘（重要）**：`04b41b1` 起连续 7 个 commit 的 CI 全报 `TokenVault.kt ... Missing '}'`。前几轮误判为"Kotlin 模板歧义"，改 mask 行无效；逐行打印 GitHub 上的文件才发现**真因是 object 缺少闭合大括号**（生成脚本截断）。commit `c515e13` 补括号 → 编译通过 → 暴露 1 个单测时间口径错误（`nowWallMs` 用 1970 相对毫秒 vs `OffsetDateTime` 绝对 epoch），`4587853` 修复 → run 49163345819 success（61 单测）。
+- 自查再加一层：新增 `SnapshotSealFullTest` 全字段合成向量（任务/规则/裁决/解封/播报/档案数值全覆盖），验证 Kotlin `canonical()` 与中转仓 `tools/sign_state.py` 顺序一致，`bc4f99c` 的 step 8 通过（64 单测）；该 run 仅 `upload-artifact` 瞬时失败，rerun attempt 2 全绿并发布 `v0.1.103`。
+- 最终验收：relay v3 快照 seal 用 workspace 公钥离线验签 OK（公钥与 APK 内置常量一致）、`panel/index.html` sha256 与 `panel.sha256` 一致、公开仓 100+ 文件 / 18 ADR、订阅源、Release、topics、敏感扫描全部核对；issue 全关。
+- 诚实边界：用户之前真机装的是 `v0.1.89` 之前的旧包（没有激活闸门，所以一开无障碍就全应用被踢）；**`v0.1.103` 是第一个同时含激活闸门 + 手 + HTML 面板 + 日志且 CI 全绿的版本**。

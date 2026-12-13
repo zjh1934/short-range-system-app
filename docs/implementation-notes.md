@@ -62,4 +62,5 @@
 - 封印：`verify/SnapshotSeal.kt` 的 `len-prefixed-v3` 规范化与中转仓 `tools/sign_state.py` 固定向量对齐（6 个单测）；`SyncWorker` 验签失败即拒绝整份快照、回落最后已知已验签状态、写 `seal_reject`，不误拦所有应用。
 - 面板：`sync/PanelRepository.kt`（拉 HTML + sha256 校验 + 缓存 + 日志）+ `ui/PanelScreen.kt`（AndroidView WebView，官方安全配置：关文件访问/混合内容、拦外跳、4 个 JS 桥方法、evaluateJavascript 注入 onHand/onStatus/onLog）。中转仓 `panel/index.html` 是第一版。
 - 日志：`data/LogBook.kt`（JSONL 环形队列 500 行、令牌前缀脱敏、ack 只清已传段）+ `sync/LogUploadWorker.kt`（PUT contents API 带 blob sha、409 重取重试、成功才 ack）；绑定屏加第二把令牌与「立即上传」「最近日志」；面板/主面板/无障碍连接三处触发。
+- 全字段合成向量单测确保两端规范化串一致；红灯复盘：前几轮 CI 是 `TokenVault.kt` 缺 object 闭合括号，补上后 64 单测全过。
 - 事件类型：bind/unbind/permission_change/sync_result/hand_decision/block/panel_load/panel_reject/seal_reject/log_upload/panel_bridge 等，规范在 relay `logs/README.md` 与 `docs/日志规范.md`。

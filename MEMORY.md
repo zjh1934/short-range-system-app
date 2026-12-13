@@ -96,3 +96,10 @@
 - WebView 只加载可信内容：关 `allowFileAccess`/`allowFileAccessFromFileURLs`/`allowUniversalAccessFromFileURLs`、`MIXED_CONTENT_NEVER_ALLOW`、`loadDataWithBaseURL` 指定源、`shouldOverrideUrlLoading` 拦外跳、JS 桥最小化。
 - contents API 更新文件必须带 blob `sha`，409/422 重取一次 sha 重试；认证 5000 次/小时，15 分钟批量日志上传约 8 次/小时。
 - JSON 签名必须先规范化（JCS/RFC8785 思路）；本仓用长度前缀叶子串避免两端 JSON 序列化差异，签名元数据本身不进被签内容但标识要校验防降级。
+
+## 踩坑备忘（手与面板轮）
+
+- Kotlin 报 `Syntax error: Missing '}'` 且位置在文件末尾 ⇒ 优先**逐行打印远端实际文件**，检查是不是生成脚本漏了闭合大括号；不要只盯着最后编辑的那一行的模板语法。本次 `TokenVault.kt` 从首次创建就缺 object 结尾 `}`，连续 7 次红灯。
+- 单测里时间窗必须用与生产同口径的绝对 epoch 毫秒（`SignatureVerifier.untilMillis(ISO)`），别用 `h*3600_000L` 这种 1970 相对值。
+- 跨语言签名规范化必须用**覆盖全字段的合成向量**在 CI 单测里对齐；只验默认空结构会漏掉字段顺序偏差，真机上会静默验签失败。
+- `upload-artifact@v4` 偶发瞬时失败可 rerun 解决，不代表单测/打包失败；看 step 结论再判断。
