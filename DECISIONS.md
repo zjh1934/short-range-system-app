@@ -17,3 +17,4 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0011 | UI 采用 GitHub 上的 Material 3 Expressive skill（map onto their theme） | Accepted |
 | 0012 | specialUse FGS + 15 分钟自检 + ROM 白名单引导 | Accepted |
 | 0013 | Ed25519 验签闭环落地，deviceHash 为可选增强绑定 | Accepted |
+| 0014 | 安装包分发用 GitHub Release + Atom 订阅，asset 名固定 | Accepted |

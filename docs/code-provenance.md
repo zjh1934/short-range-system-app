@@ -42,3 +42,7 @@
 - [x] 句子式第二人称文案、动词按钮、状态不只靠颜色（同时有文字标签）
 - [x] 未升级依赖、未换品牌/字体库（skill 第 0 步与 Don't 条款）
 - [ ] 亮色主题、expanded 布局（平板/折叠屏）、200% 字体缩放与 RTL 真机验证、haptics、形状库 morph —— 尚未真机验证，不做虚假勾选
+
+## 发布通道新增（2026-12-14）
+
+`tools/update_release_feed.py` 为本仓自写；`gh release create` 为 GitHub CLI 官方命令；`/releases/latest/download/<asset>` 与 `releases.atom` 均为 GitHub 官方公开能力，无第三方依赖、无新增许可义务。

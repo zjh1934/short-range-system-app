@@ -60,3 +60,7 @@ CI 验收：run 49155387483 success。GitHub annotation 提示 setup-java@v4 已
 ## 阶段 3 最新验收
 
 run **49158004517 success**（commit `cd4ce94`），artifact `short-range-system-0.1.79-79`（7,882,580 B），30 个 JVM 单测全过。本轮起改用 Git Data API 一次批量 commit 推送多文件，避免逐文件 PUT 触发一串 CI 被 concurrency 取消。
+
+## 发布与订阅（ADR-0014）
+
+CI 绿灯后同一 job 发 Release（tag `v0.1.<versionCode>`，asset 名固定 `short-range-system.apk`），再跑 `tools/update_release_feed.py` 回写 `feeds/release.atom`。订阅地址 `releases.atom`，附件直链 `/releases/latest/download/short-range-system.apk`。artifact 保留 30 天仅作内部留痕。

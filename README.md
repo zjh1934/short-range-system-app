@@ -25,9 +25,31 @@
 
 UI 按 GitHub 上的 skill `dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0）的 M3E 准则改版，详见 ADR-0011。
 
+## 拿最新版安装包
+
+**订阅地址**（填进 RSS / Atom / JSON Feed 订阅器）：
+
+```
+https://github.com/zjh1934/short-range-system-app/releases.atom
+```
+
+**带 APK 附件直链的订阅源**（订阅器支持 enclosure 时用这个，条目里直接给下载地址）：
+
+```
+https://raw.githubusercontent.com/zjh1934/short-range-system-app/main/feeds/release.atom
+```
+
+**安装包直链**（永远指向最新版，浏览器/下载器直接打开）：
+
+```
+https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk
+```
+
+每次 CI 绿灯会自动发一个 `v0.1.<versionCode>` Release，附件固定为 `short-range-system.apk` + `SHA256SUMS.txt`。固定签名 ⇒ **覆盖升级即可，不要先卸载**。发布通道决策见 ADR-0014。
+
 ## 构建
 
-GitHub Actions `build-apk.yml`：单测 + `assembleRelease` + aapt 包名断言 + `apksigner verify --print-certs` + SHA256SUMS + artifact。push main 或 `workflow_dispatch` 触发；密钥未配置直接失败，拒绝临时签名包。细节见 `docs/ci-cd.md`。
+GitHub Actions `build-apk.yml`：单测 + `assembleRelease` + aapt 包名断言 + `apksigner verify --print-certs` + SHA256SUMS + artifact + 发 GitHub Release + 回写订阅源。push main 或 `workflow_dispatch` 触发；密钥未配置直接失败，拒绝临时签名包。细节见 `docs/ci-cd.md`。
 
 ## 工程文件索引（只信文件，不信上下文）
 

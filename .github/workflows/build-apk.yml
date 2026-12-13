@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write          # 发 Release + 回写 feeds/release.atom
   issues: write
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -28,6 +28,7 @@ jobs:
           CODE="$(git rev-list --count HEAD)"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "name=0.1.$CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=v0.1.$CODE" >> "$GITHUB_OUTPUT"
           echo "Version 0.1.$CODE ($CODE)"
       - name: Decode fixed signing key
         env:
@@ -59,7 +60,8 @@ jobs:
         run: |
           set -e
           mkdir -p artifacts
-          OUT="artifacts/short-range-system-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}.apk"
+          # asset 文件名固定，保证 /releases/latest/download/short-range-system.apk 永远指向最新包
+          OUT="artifacts/short-range-system.apk"
           cp app/build/outputs/apk/release/app-release.apk "$OUT"
           AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)"
           "$AAPT" dump badging "$OUT" | grep -F "package: name='com.yuanbao.shortrange'"
@@ -71,3 +73,51 @@ jobs:
           name: short-range-system-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}
           path: artifacts/
           retention-days: 30
+      - name: Publish GitHub Release (public APK + checksum)
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VNAME: ${{ steps.version.outputs.name }}
+          VCODE: ${{ steps.version.outputs.code }}
+          CERT: E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98
+        run: |
+          set -e
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          ## 短距离系统 $VNAME (versionCode $VCODE)
+
+          固定签名 Release 包，**覆盖升级即可，不要先卸载**（卸载会清掉已验签窗口与权限配置）。
+
+          - 包名：\`com.yuanbao.shortrange\`
+          - 签名证书 SHA-256：\`$CERT\`
+          - 校验：\`sha256sum -c SHA256SUMS.txt\`
+
+          ### 拿最新版
+          - 安装包直链（永远最新）：https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk
+          - 订阅地址（Atom / RSS 阅读器）：https://github.com/zjh1934/short-range-system-app/releases.atom
+          - 带附件直链的订阅源：https://raw.githubusercontent.com/zjh1934/short-range-system-app/main/feeds/release.atom
+
+          ### 装完之后
+          开 L0 权限（无障碍 / 悬浮窗 / 通知 / 使用情况访问），填只读 PAT；进阶再接 Shizuku / Dhizuku 与 ntfy 唤醒。详见仓库 README 与 \`docs/\`。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，覆盖上传 assets"
+            gh release upload "$TAG" artifacts/short-range-system.apk artifacts/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" artifacts/short-range-system.apk artifacts/SHA256SUMS.txt \
+              --title "短距离系统 $VNAME" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Regenerate APK Atom feed with enclosure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          python3 tools/update_release_feed.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feeds/release.atom
+          if git diff --cached --quiet; then echo "feed 无变化，跳过回写"; exit 0; fi
+          # GITHUB_TOKEN 的 push 不会触发下游工作流，天然避免循环出包
+          git commit -m "chore(feed): 同步最新 APK 订阅源 [skip ci]"
+          git push origin HEAD:main
