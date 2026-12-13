@@ -1,0 +1,48 @@
+# CI/CD：GitHub Actions 出 APK
+
+> 用户设想「在 GitHub 跑 CI 就可以打包了」——成立，且公开仓用标准托管运行器**免费**（私有仓 Free 套餐 2000 分钟/月、500MB 制品）。
+
+## 出包工作流（阶段 1 随源码落地，此处为定稿草案）
+
+```yaml
+name: build-apk
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: read          # 工作流级地板，按 job 收窄
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }        # versionCode = git rev-list --count origin/main
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+```
+
+Release 签名：4 个 Repository Secrets（ANDROID_KEYSTORE_BASE64 / ANDROID_STORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD），CI 里 `base64 -d` 解码并追加到 runner 的 `gradle.properties`，构建结束随 runner 销毁；keystore 永不提交。本地构建时这些值放 `~/.gradle/gradle.properties`。`push tag v*` 可自动创建 Release 并附 APK + SHA256SUMS。
+
+## 触发策略
+
+- **push / workflow_dispatch 可靠**；`schedule` 只用于 nightly，且避开整点 —— 实测新账号/低流量免费仓可延迟 8–14 小时甚至整天漏跑，**绝不用于准实时指令或每日必达构建**。
+- `GITHUB_TOKEN` 做的 push 不会触发下游工作流（防循环）；需要跨仓触发用 PAT / GitHub App 的 `repository_dispatch`（`client_payload` 顶层属性 ≤10）。
+- Fork 的 PR 只有只读 token、无 secrets；`pull_request_target` 不 checkout PR head。
+
+## 唤醒工作流（relay 私密仓，草案）
+
+`on: push(paths: [state.json])` → 读取推送配置（Secrets）→ 向自建 ntfy 主题发**无语义 tick**。消息不含任务、包名、解锁指令；topic 与发布凭据放 Secrets。这是 ADR-0002 的落地。
+
+## 本仓已有 CI
+
+`.github/workflows/docs-check.yml`：检查 14 份工程文件齐全、无凭据类文件入库、ADR ≥6 份。阶段 0 就能绿灯，作为「工程文件完整性」的验收信号，不假装能出 APK。
+
+## 产物分发
+
+Actions Artifact（默认保留期）→ 手动下载安装；稳定后走 GitHub Release 附 APK + SHA256SUMS。侧载分发，不上 Play（无障碍权限用途在 Play 政策下受限）。国内下载慢可在 Release 里同时放镜像链接，但镜像不承载任何权威状态。
