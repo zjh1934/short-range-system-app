@@ -1,6 +1,6 @@
 package com.yuanbao.shortrange.verify
 
-import android.util.Base64
+import java.util.Base64
 import com.google.crypto.tink.subtle.Ed25519Verify
 import com.yuanbao.shortrange.data.UnlockItem
 import java.security.MessageDigest
@@ -21,7 +21,7 @@ object SignatureVerifier {
 
     /** 公钥指纹多点校验：常量与资源各存一份，防止单点替换内置公钥。 */
     fun builtInKeyValid(extraFingerprint: String = PUBKEY_SHA256): Boolean = runCatching {
-        val pub = Base64.decode(PUBKEY_B64, Base64.DEFAULT)
+        val pub = Base64.getDecoder().decode(PUBKEY_B64)
         pub.size == 32 && fingerprint(pub) == PUBKEY_SHA256 && fingerprint(pub) == extraFingerprint
     }.getOrDefault(false)
 
@@ -44,9 +44,9 @@ object SignatureVerifier {
     ): Boolean {
         if (!builtInKeyValid(extraFingerprint)) return false
         if (u.sig.isBlank() || u.nonce.isBlank() || u.packages.isEmpty()) return false
-        val sig = runCatching { Base64.decode(u.sig, Base64.DEFAULT) }.getOrNull() ?: return false
+        val sig = runCatching { Base64.getDecoder().decode(u.sig) }.getOrNull() ?: return false
         if (sig.size != 64) return false
-        val pub = runCatching { Base64.decode(PUBKEY_B64, Base64.DEFAULT) }.getOrNull() ?: return false
+        val pub = runCatching { Base64.getDecoder().decode(PUBKEY_B64) }.getOrNull() ?: return false
         val ok = runCatching {
             Ed25519Verify(pub).verify(sig, canonical(u).toByteArray(Charsets.UTF_8)); true
         }.getOrDefault(false)

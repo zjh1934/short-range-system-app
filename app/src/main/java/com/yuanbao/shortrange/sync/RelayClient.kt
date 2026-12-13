@@ -1,6 +1,6 @@
 package com.yuanbao.shortrange.sync
 
-import android.util.Base64
+import java.util.Base64
 import com.yuanbao.shortrange.data.Snapshot
 import com.yuanbao.shortrange.data.SnapshotJson
 import com.yuanbao.shortrange.data.SyncStore
@@ -56,6 +56,6 @@ class RelayClient(private val store: SyncStore) {
     private fun decodeContent(body: String): String? = runCatching {
         val obj = SnapshotJson.decodeFromString<JsonObject>(body)
         val b64 = obj["content"]?.jsonPrimitive?.content ?: return null
-        String(Base64.decode(b64.replace(Regex("\\s"), ""), Base64.DEFAULT), Charsets.UTF_8)
+        String(Base64.getMimeDecoder().decode(b64), Charsets.UTF_8)
     }.getOrNull()
 }
