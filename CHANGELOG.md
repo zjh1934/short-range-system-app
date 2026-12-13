@@ -17,3 +17,13 @@
 - 私有仓落 `state.json` v1、`protocol/state.schema.json`、`docs/指令写入规范.md`、`docs/验收手册.md`、`docs/任务模板.md` 及各归档目录 README。
 - 调研：3 轮检索（官方文档/2026 新资料/开源项目）+ Android 前台服务变更页精读，结论写入调研报告。
 - 验收口径：以本仓与私有仓文件列表、commit 为准；`docs-check.yml` 绿灯为工程完整性信号。
+
+## 2026-12-14 · 阶段 1（固定身份 + 拿来主义核心代码）
+
+- 自查上下文：按 AGENTS.md 顺序读 STATE/MEMORY/PROJECT，再补 3 类检索 + GitHub API 按 pushed 时间筛 2026 新项目，下载 20 份源码到 `research_snippets/`（本地参考，不入库）。
+- 新查到的 2026 项目：zspro/stopscrolling（2026-10，MIT）、KlayPeter/Halt（2026-11，MIT）、bhumax-m/Ascend（2026-12-11）、QuestPhone（2026-08，GPL-3.0）、mbpz/camPush（2026-10 CI 版本注入）、jarod360/Berry-FCM-OS7（2026-11 固定签名实践）。GPL/无许可项目只借鉴思路不复制代码。
+- 固定身份：生成 PKCS12 keystore，4 个 Actions Secrets 经 sealed-box 加密配置；`app/build.gradle.kts` 写死 applicationId，CI 注入 `-PappVersionCode`；debug 与 release 共用固定 signingConfig。
+- 落地 26 个代码/配置文件：Gradle/CI/Manifest/资源 + data/sync/engine/apps/tts/verify/ui 各层 Kotlin + 8 个 JVM 单测。
+- 工程文件维护：STATE/CHANGELOG/MEMORY/DECISIONS、ADR 0007–0009、code-provenance、implementation-notes、调研报告增补、stage-1 打勾/stage-2 计划、ci-cd/architecture/permissions/collab-protocol/README 同步。
+- 私有仓：新增 `docs/中转仓设计.md`、`docs/dry-run-端到端示例.md`，更新写入规范与 README。
+- 验收：CI 首次红灯 → 靠失败日志 issue 定位 2 个 Kotlin 编译错误 → 修复 → 单测暴露 fail-open 漏洞 → 修复 → **run 49155387483 success**，artifact `short-range-system-0.1.N-N`。可核对路径：`.github/workflows/build-apk.yml`、`app/src/test/java/.../EnforcerTest.kt`、issue #1/#2（已关闭）。
