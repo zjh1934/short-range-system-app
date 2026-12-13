@@ -41,7 +41,7 @@ object SystemCopy {
         429 -> "请求过于频繁：已按系统时间退避。"
         -1 -> "网络不可达：检查网络后点「接收系统指令」重试。"
         0 -> "尚未接收过系统指令。填入令牌后点「接收系统指令」。"
-        else -> "指令接收失败（$code）：${message.ifBlank { "稍后自动重试" }}"
+        else -> "指令接收失败（$code）：" + message.ifBlank { "稍后自动重试" }
     }
 
     fun bound(mask: String): String = "${DING}系统终端绑定成功。令牌 $mask，正在接收系统指令。"

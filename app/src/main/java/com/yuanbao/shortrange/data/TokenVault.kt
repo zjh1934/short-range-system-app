@@ -56,4 +56,4 @@ object TokenVault {
 
     /** 只给宿主看末 4 位，绝不回显全文。 */
     fun mask(plain: String): String =
-        if (plain.length <= 4) "••••" else "••••${plain.takeLast(4)}"
+        if (plain.length <= 4) "••••" else "••••" + plain.takeLast(4)

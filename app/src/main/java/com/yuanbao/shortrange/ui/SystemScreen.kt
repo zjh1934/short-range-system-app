@@ -249,7 +249,7 @@ private fun TaskRow(task: TaskItem) {
 }
 
 @Composable
-private fun StateCard(eyebrow: String, title: String, body: String,
+fun StateCard(eyebrow: String, title: String, body: String,
                       containerColor: androidx.compose.ui.graphics.Color,
                       onColor: androidx.compose.ui.graphics.Color) {
     Card(shape = SystemTokens.ShapeXl, colors = CardDefaults.cardColors(containerColor = containerColor),
