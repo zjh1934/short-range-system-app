@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  issues: write
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -42,10 +43,18 @@ jobs:
           SHORTRANGE_KEY_ALIAS: ${{ secrets.SHORTRANGE_KEY_ALIAS }}
           SHORTRANGE_KEY_PASSWORD: ${{ secrets.SHORTRANGE_KEY_PASSWORD }}
         run: |
+          set -o pipefail
           gradle --no-daemon --console=plain \
             :app:testDebugUnitTest :app:assembleRelease \
             -PappVersionCode=${{ steps.version.outputs.code }} \
-            -PappVersionName=${{ steps.version.outputs.name }}
+            -PappVersionName=${{ steps.version.outputs.name }} 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+      - name: Report failure log for triage
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -c 60000 "$RUNNER_TEMP/gradle.log" > "$RUNNER_TEMP/slice.txt" || true
+          gh issue create --title "CI log ${{ github.run_id }}" --body-file "$RUNNER_TEMP/slice.txt" || true
       - name: Verify identity, certificate and stage artifact
         run: |
           set -e
