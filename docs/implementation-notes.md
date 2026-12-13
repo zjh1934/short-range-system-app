@@ -54,3 +54,12 @@
 - 绑定屏：`ui/BindingScreen.kt` —— 密码输入框、绑定/解除、权限状态条、接收指令按钮、同步结果卡；入口在面板一级按钮。
 - 反馈：`ui/PermissionStatus.kt` 的 `rememberResumeTick()`（ON_RESUME 刷新，官方 Compose 生命周期思路）+ 1s 轮询同步结果；全局 Snackbar；`SyncWorker` 结果人话 `SystemCopy.syncResult`、失败 5 分钟节流通知、新公告 `taskNotification`；`GuardService`/`GuardianService` 口吻不变。
 - 单测：`ActivationTest`（4）+ `EnforcerTest` 扩展（5）+ `SystemCopyTest` 扩展（2）。
+
+## 11. 系统之手 / HTML 面板 / 详细日志（2026-12-14，ADR-0017/0018）
+
+- 协议 v3：`hand`（default + 带时间窗 rules）、`panel`（path/version/sha256）、`seal`（Ed25519 整份封印）；`StateModels.kt` 全加默认值，v1/v2 快照仍可解析。
+- 手：`engine/HandPolicy.kt` 纯函数（9 个单测）+ `GuardService` 接入，判定写 `hand_decision` / `block` 日志；`Enforcer` 保留为 v2 兼容备用。
+- 封印：`verify/SnapshotSeal.kt` 的 `len-prefixed-v3` 规范化与中转仓 `tools/sign_state.py` 固定向量对齐（6 个单测）；`SyncWorker` 验签失败即拒绝整份快照、回落最后已知已验签状态、写 `seal_reject`，不误拦所有应用。
+- 面板：`sync/PanelRepository.kt`（拉 HTML + sha256 校验 + 缓存 + 日志）+ `ui/PanelScreen.kt`（AndroidView WebView，官方安全配置：关文件访问/混合内容、拦外跳、4 个 JS 桥方法、evaluateJavascript 注入 onHand/onStatus/onLog）。中转仓 `panel/index.html` 是第一版。
+- 日志：`data/LogBook.kt`（JSONL 环形队列 500 行、令牌前缀脱敏、ack 只清已传段）+ `sync/LogUploadWorker.kt`（PUT contents API 带 blob sha、409 重取重试、成功才 ack）；绑定屏加第二把令牌与「立即上传」「最近日志」；面板/主面板/无障碍连接三处触发。
+- 事件类型：bind/unbind/permission_change/sync_result/hand_decision/block/panel_load/panel_reject/seal_reject/log_upload/panel_bridge 等，规范在 relay `logs/README.md` 与 `docs/日志规范.md`。

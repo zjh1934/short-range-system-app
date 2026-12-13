@@ -3,10 +3,13 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**系统流角色定位纠偏完成（ADR-0015）+ 协议 v2 + 面板改版 + 第一条真实主线任务下发 → 真机配置与 L2 Binder 代理待推进**
+- 当前阶段：**协议 v3「系统之手 + HTML 面板 + 详细日志 + 快照封印」落地（ADR-0017/0018）→ 真机配置与 L2 Binder 代理待推进**
+- 方向：APP = 系统的手（执行放行规则）+ 系统的面板（加载我发布的 HTML）；改前端不发版
+- 中转仓 `state.json` **v3 带 seal**，已发布 `panel/index.html` v1（sha256 校验通过）、`logs/` 规范与 `tools/sign_state.py`
+- 凭据四把：只读 PAT（拉快照/HTML）、日志细粒度 PAT（只写 logs/）、CI 签名 Secrets、workspace 签发私钥
 - 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
 - 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
-- 最新发布：`v0.1.89`（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
+- 最新发布：待本轮 CI 出包（上一版 `v0.1.89`）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
 - 订阅地址（推荐）：`https://github.com/zjh1934/short-range-system-app/releases.atom`（实时）；国内备选 CDN 版带附件直链但缓存可能滞后数小时
 - 安装包直链：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk`
 - 仓库：公开 `zjh1934/short-range-system-app`（描述与 topics 已同步维护），私密 `zjh1934/short-range-system-relay`

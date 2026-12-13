@@ -84,3 +84,15 @@
 - 协议 v2 兼容策略：v1 全部必填字段保留，新字段（system/type/difficulty/narrative/tts_line/penalty/xp/reward 文案）均可选，APP `ignoreUnknownKeys` ⇒ 旧快照仍可解析，不破坏锁机/验签链路。
 - Kotlin 坑：`"$DING中文"` 中中文字符会被并入标识符（Unresolved reference 'DING中文'），必须写 `"${DING}中文"`；已写进单测与 code-provenance 备忘。
 - 系统播报去重：任务 id 集合 + 裁决 version 水位，避免每次 200 都念「叮」；`tts[]` 保留作 v1 兼容回退。
+
+## 手与面板口径（2026-12-14，最高优先级方向修订）
+
+- 用户明确：**APP 是系统的「手」**（我控制什么时候什么软件可用）+ **系统的「面板」**（加载我发布过的 HTML，前端交互做成 HTML 想怎么改就怎么改，改前端不发版）。详细日志上传中转仓。TTS 不做也行（代码保留、不作主通道）。
+- 协议 v3 三件套：`hand`（default + 带时间窗 rules）、`panel`（path/version/sha256）、`seal`（整份快照 Ed25519 封印，规范化 `len-prefixed-v3`）。
+- 安全因果链：GitHub 细粒度 PAT 的 `Contents: write` **不能按目录限权** ⇒ 日志上传用的只写令牌理论上能改 state.json ⇒ 必须给权威快照加签、给 HTML 加 sha256 校验，否则"能写仓"就等于"能给自己解封"。
+
+## 技术结论（手与面板轮新增）
+
+- WebView 只加载可信内容：关 `allowFileAccess`/`allowFileAccessFromFileURLs`/`allowUniversalAccessFromFileURLs`、`MIXED_CONTENT_NEVER_ALLOW`、`loadDataWithBaseURL` 指定源、`shouldOverrideUrlLoading` 拦外跳、JS 桥最小化。
+- contents API 更新文件必须带 blob `sha`，409/422 重取一次 sha 重试；认证 5000 次/小时，15 分钟批量日志上传约 8 次/小时。
+- JSON 签名必须先规范化（JCS/RFC8785 思路）；本仓用长度前缀叶子串避免两端 JSON 序列化差异，签名元数据本身不进被签内容但标识要校验防降级。

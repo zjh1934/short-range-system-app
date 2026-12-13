@@ -58,3 +58,12 @@
 
 - 订阅通道再完善：实测发版后仓库内 feed 立即更新但 jsDelivr `@main` 缓存滞后（仍显示旧版）⇒ 订阅**主推官方 `releases.atom`**（实时），CDN 版标注为国内备选；CI 增加 best-effort `purge.jsdelivr.net` 刷新步骤（失败只 warning），并把"条目/说明里的直链永远最新"写进 ADR-0014 补记。commit `35d7a37`，run **49160777549 success**（14 步全绿），Release `v0.1.89`。
 - 本轮累计红灯一次（Kotlin `$DING中文` 模板歧义，issue #5 已关）、绿灯三次；工程文件与 GitHub 界面每轮同步，敏感扫描实质 CLEAN（命中项为 docs-check 的禁用文件名规则本身）。
+
+## 2026-12-14 · 系统之手 / HTML 面板 / 详细日志（ADR-0017/0018）
+
+- 用户新方案：APP 是「我的手」（控制什么时候什么软件可用）+「我的面板」（加载我发布的 HTML，前端随便改），日志上传中转仓，TTS 不做也行。
+- 第六轮补资料：官方 WebView 不安全文件包含与构建 Web 应用、contents REST 端点（Contents: write + blob sha）、细粒度 PAT 权限模型、JCS/RFC8785 Ed25519 收据与审计链实践，以及 2026 年"contents:write 也能重写代码"的权限粒度风险文。
+- relay commit `6b3932b`：state.json v3（含真实 Ed25519 seal）、`panel/index.html` 第一版、schema v3、`logs/README.md`、日志/面板规范、`tools/sign_state.py`、写入规范/中转仓设计/README 同步。
+- app commit `630034d`：ADR-0017/0018、`docs/手与面板设计.md`、PROJECT 手与面板不变量、DECISIONS、stage-5 计划、docs-check。
+- 代码轮：`StateModels` v3、`SnapshotSeal`（固定向量 6 单测，与签名工具对齐）、`HandPolicy`（9 单测）、`PanelRepository` + `PanelScreen`（官方 WebView 安全配置 + 4 方法 JS 桥）、`LogBook` + `LogUploadWorker`、`SyncWorker` 验签/日志、`GuardService` 接入手与日志、`MainActivity`/`SystemScreen`/`BindingScreen` 接线。
+- 设计要点：写日志凭据不能按目录限权 ⇒ 整份快照 seal + 面板 sha256 双重兜底；验签失败拒绝整份快照并回落，不误拦所有应用；日志脱敏、只本地队列上限 500 行、成功才 ack。

@@ -15,6 +15,8 @@ import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.tts.SystemSpeaker
 import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.util.Notifications
+import com.yuanbao.shortrange.verify.SnapshotSeal
+import com.yuanbao.shortrange.data.LogBook
 import com.yuanbao.shortrange.verify.DeviceIdentity
 import com.yuanbao.shortrange.verify.UnlockGate
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,14 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 Result.success()
             }
             is RelayClient.FetchResult.Changed -> {
-                if (r.snapshot.version <= store.version()) {
+                // ADR-0018：整份快照封印校验，失败即拒绝，回落最后已知已验签快照
+                if (!SnapshotSeal.verify(r.snapshot)) {
+                    val msg = "叮——快照封印校验失败，已拒绝整份指令，回落上次已验签状态。"
+                    store.markSync(422, msg)
+                    LogBook.append(applicationContext, "seal_reject", detail = msg, version = r.snapshot.version, code = 422)
+                    SystemSpeaker(applicationContext).announce(msg)
+                    Result.success()
+                } else if (r.snapshot.version <= store.version()) {
                     // version 必须单调，拒绝回退快照
                     store.save(r.etag, store.version(), r.rawJson)
                 } else {
@@ -70,11 +79,15 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     }
                 }
                 store.markSync(200, SystemCopy.syncResult(200) + " 当前 V${r.snapshot.version}")
+                LogBook.append(applicationContext, "sync_result", detail = "已接收系统指令 V" + r.snapshot.version,
+                    version = r.snapshot.version, code = 200)
+                LogUploadWorker.enqueue(applicationContext)
                 Result.success()
             }
             is RelayClient.FetchResult.Failure -> {
                 val detail = SystemCopy.syncResult(r.code, r.message)
                 store.markSync(r.code, detail)
+                LogBook.append(applicationContext, "sync_result", detail = detail, code = r.code)
                 // 失败也要有宿主可见反馈：5 分钟节流，不刷屏
                 val now = System.currentTimeMillis()
                 if (now - store.lastSyncFailureAlertAt() > 5 * 60_000L) {

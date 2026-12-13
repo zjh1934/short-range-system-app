@@ -12,6 +12,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.SyncWorker
+import com.yuanbao.shortrange.sync.LogUploadWorker
+import com.yuanbao.shortrange.data.LogBook
 import kotlinx.coroutines.delay
 
 /** 「终端绑定」屏：填令牌 → 开权限 → 接收指令，一条能走通的真机路径（ADR-0016）。 */
@@ -21,6 +23,7 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
                   onOpenPermissions: () -> Unit) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
+    var logText by remember { mutableStateOf("") }
     var poll by remember { mutableStateOf(0) }
     val tick = rememberResumeTick()
     LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
@@ -29,6 +32,8 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
     val perms = remember(tick, poll) { readPermissions(ctx) }
     val detail = remember(tick, poll) { store.lastSyncDetail() }
     val code = remember(tick, poll) { store.lastSyncCode() }
+    val logMask = remember(tick, poll) { store.logTokenMasked() }
+    val logTail = remember(tick, poll) { LogBook.tail(ctx, 6) }
 
     Scaffold(
         containerColor = SystemTokens.Page,
@@ -68,6 +73,34 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
                 }, shape = SystemTokens.ShapeFull, modifier = Modifier.height(48.dp)) { Text("解除绑定") }
             }
 
+            Card(shape = SystemTokens.ShapeXl,
+                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(SystemTokens.Space4)) {
+                    Text("LOG CHANNEL · $logMask", style = SystemTokens.Eyebrow)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    Text("日志令牌只写中转仓 logs/；不填则日志仅存本机。",
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    OutlinedTextField(value = logText, onValueChange = { logText = it },
+                        label = { Text("日志令牌（可选，仅中转仓 Contents: write）") },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(), shape = SystemTokens.ShapeMd)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                        FilledTonalButton(onClick = {
+                            store.saveLogToken(logText); logText = ""
+                            onMessage("叮——日志通道已配置：" + store.logTokenMasked())
+                            LogUploadWorker.enqueue(ctx)
+                        }, shape = SystemTokens.ShapeFull, modifier = Modifier.height(48.dp)) { Text("保存日志令牌") }
+                        OutlinedButton(onClick = {
+                            LogUploadWorker.enqueue(ctx); onMessage("叮——日志上传请求已提交")
+                        }, shape = SystemTokens.ShapeFull, modifier = Modifier.height(48.dp)) { Text("立即上传") }
+                    }
+                }
+            }
+
             PermissionStatusRow(perms)
             FilledTonalButton(onClick = onOpenPermissions, shape = SystemTokens.ShapeFull,
                 modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("去开启权限（${perms.grantedCount}/4 已获取）") }
@@ -77,6 +110,17 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
             }, shape = SystemTokens.ShapeFull, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text("立即接收系统指令")
             }
+            Card(shape = SystemTokens.ShapeXl,
+                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(SystemTokens.Space4)) {
+                    Text("LOCAL LOG · 最近几条", style = SystemTokens.Eyebrow)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    Text(logTail.ifBlank { "暂无日志" }, style = MaterialTheme.typography.bodySmall,
+                        color = SystemTokens.OnSurfaceVariant)
+                }
+            }
+
             Card(shape = SystemTokens.ShapeXl,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
                 modifier = Modifier.fillMaxWidth()) {

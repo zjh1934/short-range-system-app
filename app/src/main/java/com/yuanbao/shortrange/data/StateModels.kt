@@ -13,6 +13,12 @@ data class Snapshot(
     @SerialName("updated_at") val updatedAt: String = "",
     val system: SystemState? = null,
     @SerialName("lock_policy") val lockPolicy: LockPolicy = LockPolicy(),
+    /** v3：系统之手（什么时候什么软件可用），默认值保证 v1/v2 快照仍可解析。 */
+    val hand: HandState = HandState(),
+    /** v3：系统下发的 HTML 面板；null 表示旧协议无面板。 */
+    val panel: PanelSpec? = null,
+    /** v3：整份快照封印；null 表示旧协议未封印（向后兼容，不强制验签）。 */
+    val seal: Seal? = null,
     val tts: List<TtsItem> = emptyList(),
     val tasks: List<TaskItem> = emptyList(),
     val reviews: List<ReviewItem> = emptyList(),
@@ -41,6 +47,29 @@ data class HostState(
 )
 
 @Serializable data class BroadcastItem(val id: String, val text: String, val kind: String = "system")
+
+/** v3 系统之手：未命中放行规则时按 default；规则命中则在时间窗内放行。 */
+@Serializable data class HandState(val default: String = "allow", val rules: List<AccessRule> = emptyList())
+
+@Serializable data class AccessRule(
+    val id: String,
+    val packages: List<String> = emptyList(),
+    val from: String = "",
+    val until: String = "",
+    val reason: String = "",
+    @SerialName("task_id") val taskId: String = ""
+)
+
+/** v3 HTML 面板指针：APP 只加载 sha256 匹配的 HTML。 */
+@Serializable data class PanelSpec(val path: String = "", val version: Int = 0, val sha256: String = "")
+
+/** v3 封印：对规范化串的 SHA-256 做 Ed25519 签名，防止写日志凭据改写权威快照。 */
+@Serializable data class Seal(
+    val algorithm: String = "",
+    val canonicalization: String = "",
+    @SerialName("payload_sha256") val payloadSha256: String = "",
+    val sig: String = ""
+)
 
 @Serializable
 data class LockPolicy(

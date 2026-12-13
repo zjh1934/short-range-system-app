@@ -52,6 +52,30 @@ class RelayClient(private val store: SyncStore) {
         }
     }
 
+    /** v3 面板：用同一把只读令牌拉中转仓内任意 HTML 文件，私有仓不能走 raw.githubusercontent.com。 */
+    fun fetchFile(path: String): FileResult {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/${SyncStore.RELAY_OWNER}/${SyncStore.RELAY_REPO}/contents/$path?ref=main")
+            .header("Authorization", "Bearer " + store.token())
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .build()
+        return try {
+            client.newCall(req).execute().use { resp ->
+                if (resp.code == 200) {
+                    val raw = decodeContent(resp.body?.string().orEmpty())
+                    if (raw == null) FileResult.Failure(200, "content decode failed")
+                    else FileResult.Ok(raw)
+                } else FileResult.Failure(resp.code, resp.message)
+            }
+        } catch (e: Exception) { FileResult.Failure(-1, e.message.orEmpty()) }
+    }
+
+    sealed interface FileResult {
+        data class Ok(val text: String) : FileResult
+        data class Failure(val code: Int, val message: String) : FileResult
+    }
+
     /** contents API 默认返回 base64 的 content 字段；私有仓不能走 raw.githubusercontent.com。 */
     private fun decodeContent(body: String): String? = runCatching {
         val obj = SnapshotJson.decodeFromString<JsonObject>(body)

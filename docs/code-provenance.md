@@ -69,3 +69,13 @@
 | `TokenVault` 用 AndroidKeyStore AES-GCM | 官方 `androidx.security.crypto` API 参考（2026-12-08 标注 EncryptedSharedPreferences/MasterKey deprecated，建议 KeyGenerator + AndroidKeyStore）；Netguru《AndroidX Security in 2026》 | 官方文档，未引入废弃库 |
 | 同步结果反馈与 1s 轮询 | 官方《Observe intermediate worker progress》（WorkInfo/outputData/setProgress）；2026 实践文的 1 秒间隔去重思路 | 官方文档，采用等价本地状态路径 |
 | `Activation` / `BindingScreen` / `PermissionStatusRow` / `SyncResultCard` | 本仓自写，按 ADR-0016 与产品宪法落 | 本仓 |
+
+## 手与面板轮新增来源（2026-12-14，ADR-0017/0018）
+
+| 本轮改动 | 依据 | 许可/性质 |
+| --- | --- | --- |
+| `PanelScreen` WebView 安全配置 | 官方《WebView - 不安全的文件包含》《在 WebView 中构建 Web 应用》 | 官方文档 |
+| `loadDataWithBaseURL` 指定源 | 2026 实践文（空源 XHR 被拦） | 公开资料 |
+| `LogUploadWorker` PUT contents 带 sha | 官方 REST contents 端点文档 | 官方文档 |
+| `SnapshotSeal` 规范化与验签 | JCS/RFC8785 思路、微软 AI 代理加密收据、ADR-0047 证据签名、avr/1 收据、protect-mcp 审计链 | 公开资料，思路参考 |
+| `HandPolicy` / `PanelRepository` / `LogBook` / `panel/index.html` | 本仓 / 中转仓自写 | 本仓 |

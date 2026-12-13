@@ -30,6 +30,20 @@ class SyncStore(context: Context) {
     fun saveToken(value: String) = p.edit()
         .putString(KEY_TOKEN, runCatching { TokenVault.encrypt(value.trim()) }.getOrDefault("")).apply()
     fun hasToken(): Boolean = !p.getString(KEY_TOKEN, "").isNullOrBlank()
+
+    /** 第二把钥匙：仅授权中转仓、Contents: write，只用于 logs/ 上传（ADR-0018）。 */
+    fun logToken(): String = runCatching { TokenVault.decrypt(p.getString(KEY_LOG_TOKEN, "") ?: "") }.getOrDefault("")
+    fun saveLogToken(value: String) = p.edit()
+        .putString(KEY_LOG_TOKEN, runCatching { TokenVault.encrypt(value.trim()) }.getOrDefault("")).apply()
+    fun hasLogToken(): Boolean = !p.getString(KEY_LOG_TOKEN, "").isNullOrBlank()
+    fun logTokenMasked(): String = if (!hasLogToken()) "未配置" else TokenVault.mask(logToken())
+
+    /** 已验签通过的 HTML 面板缓存（离线也能显示面板）。 */
+    fun panelHtml(): String = p.getString(KEY_PANEL_HTML, "") ?: ""
+    fun savePanelHtml(html: String, version: Int) = p.edit()
+        .putString(KEY_PANEL_HTML, html).putInt(KEY_PANEL_VERSION, version).apply()
+    fun panelVersion(): Int = p.getInt(KEY_PANEL_VERSION, 0)
+
     fun tokenMasked(): String = if (!hasToken()) "未绑定" else TokenVault.mask(token())
 
     /** ADR-0016：最后已知受管名单，供已激活态离线回落使用。 */
@@ -113,6 +127,9 @@ class SyncStore(context: Context) {
         private const val KEY_LAST_DETAIL = "last_sync_detail"
         private const val KEY_LAST_FAIL_ALERT = "last_fail_alert"
         private const val KEY_KNOWN_MANAGED = "known_managed"
+        private const val KEY_LOG_TOKEN = "log_pat"
+        private const val KEY_PANEL_HTML = "panel_html"
+        private const val KEY_PANEL_VERSION = "panel_version"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }

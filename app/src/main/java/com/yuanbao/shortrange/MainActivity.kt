@@ -20,8 +20,10 @@ import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.GuardHealthWorker
 import com.yuanbao.shortrange.engine.GuardianService
 import com.yuanbao.shortrange.sync.SyncWorker
+import com.yuanbao.shortrange.sync.LogUploadWorker
 import com.yuanbao.shortrange.ui.AppPickerScreen
 import com.yuanbao.shortrange.ui.BindingScreen
+import com.yuanbao.shortrange.ui.PanelScreen
 import com.yuanbao.shortrange.ui.PermissionGuideScreen
 import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.ui.SystemScreen
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
         SyncWorker.enqueue(this)                 // 开屏 catch-up 是权威路径
         GuardHealthWorker.schedule(this)
         GuardianService.start(this)
+        LogUploadWorker.enqueue(this)
         setContent {
             var screen by remember { mutableStateOf(Screen.SYSTEM) }
             val snackbar = remember { SnackbarHostState() }
@@ -62,7 +65,12 @@ class MainActivity : ComponentActivity() {
                             onOpenApps = { screen = Screen.APPS },
                             onOpenPermissions = { screen = Screen.PERMISSIONS },
                             onBind = { screen = Screen.BINDING },
+                            onOpenPanel = { screen = Screen.PANEL },
+                            onUploadLogs = { LogUploadWorker.enqueue(this@MainActivity); onMessage("叮——日志上传请求已提交") },
                             onMessage = onMessage)
+                        Screen.PANEL -> PanelScreen(store = store,
+                            onBack = { screen = Screen.SYSTEM }, onMessage = onMessage,
+                            onOpenBinding = { screen = Screen.BINDING })
                         Screen.BINDING -> BindingScreen(store = store,
                             onBack = { screen = Screen.SYSTEM },
                             onMessage = onMessage,
@@ -75,5 +83,5 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private enum class Screen { SYSTEM, BINDING, APPS, PERMISSIONS }
+    private enum class Screen { SYSTEM, PANEL, BINDING, APPS, PERMISSIONS }
 }

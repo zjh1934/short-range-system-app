@@ -31,7 +31,8 @@ import com.yuanbao.shortrange.util.PermissionChecker
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
-                 onOpenPermissions: () -> Unit, onBind: () -> Unit, onMessage: (String) -> Unit) {
+                 onOpenPermissions: () -> Unit, onBind: () -> Unit, onOpenPanel: () -> Unit,
+                 onUploadLogs: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val speaker = remember { SystemSpeaker(ctx) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
@@ -79,6 +80,22 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
             }
 
             item { PermissionStatusRow(perms) }
+
+            item {
+                val hand = snap?.hand
+                Card(shape = SystemTokens.ShapeXl,
+                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
+                    modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(SystemTokens.Space4)) {
+                        Text("HAND · 系统之手", style = SystemTokens.Eyebrow)
+                        Spacer(Modifier.height(SystemTokens.Space2))
+                        Text("放行规则 ${hand?.rules?.size ?: 0} 条 · 默认 ${hand?.default ?: "allow"}",
+                            style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurface)
+                        Text("面板 v${snap?.panel?.version ?: 0} · 日志 ${if (store.hasLogToken()) "已配置上传" else "仅本地记录"}",
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    }
+                }
+            }
 
             item {
                 Card(shape = SystemTokens.ShapeXl,
@@ -148,6 +165,15 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
                         modifier = Modifier.height(48.dp)) { Text("权限引导") }
                     OutlinedButton(onClick = onOpenApps, shape = SystemTokens.ShapeFull,
                         modifier = Modifier.height(48.dp)) { Text("应用清单") }
+                }
+            }
+
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                    FilledTonalButton(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
+                        modifier = Modifier.height(48.dp)) { Text("系统面板 HTML") }
+                    FilledTonalButton(onClick = onUploadLogs, shape = SystemTokens.ShapeFull,
+                        modifier = Modifier.height(48.dp)) { Text("上传日志") }
                 }
             }
 
