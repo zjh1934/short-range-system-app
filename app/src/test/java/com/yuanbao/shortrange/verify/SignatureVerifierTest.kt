@@ -25,7 +25,7 @@ class SignatureVerifierTest {
     @Test fun `已用过的nonce拒绝`() = assertFalse(verify(item(), seen = { true }))
     @Test fun `撤销名单拒绝`() = assertFalse(verify(item(), revoked = { true }))
     @Test fun `设备指纹不匹配拒绝`() = assertFalse(SignatureVerifier.verify(item(), now, "OTHERDEVICE", { false }, { false }))
-    @Test fun `设备指纹为空时跳过绑定`() = assertTrue(SignatureVerifier.verify(item(device = ""), now, "OTHERDEVICE", { false }, { false }))
+    @Test fun `设备指纹为空时跳过绑定`() = assertTrue(SignatureVerifier.verify(item(device = "", sig = TV_SIG_EMPTY), now, "OTHERDEVICE", { false }, { false }))
     @Test fun `签名格式错误拒绝`() = assertFalse(verify(item(sig = "bm90LXNpZw==")))
     @Test fun `规范化串稳定`() = assertEquals(
         "test-unlock-1|task-test|com.example.game|2099-01-01T00:00:00+08:00|test-nonce-0001|TESTDEVICEHASH",
@@ -33,5 +33,6 @@ class SignatureVerifierTest {
     )
     @Test fun `ISO时间解析`() = assertNotNull(SignatureVerifier.untilMillis("2099-01-01T00:00:00+08:00"))
 
-    companion object { const val TV_SIG = "1QdqZFB1T5Lc197S2A7m6IKMqGpWdfxk5VH2HDn2dBERLKv1oA0EModFo4M0nKMYQ/V8irnfscgAOUSvLSxRDg==" }
+    companion object { const val TV_SIG = "1QdqZFB1T5Lc197S2A7m6IKMqGpWdfxk5VH2HDn2dBERLKv1oA0EModFo4M0nKMYQ/V8irnfscgAOUSvLSxRDg=="
+        const val TV_SIG_EMPTY = "0x+dHzqYZ/zOT8dJwrVCSk9amtwKzZ57iY2pg7OYIBh3GVZzBroBbKa0HpBMqnhpZKOqn9iZCyM6zMSgfwFsCA==" }
 }
