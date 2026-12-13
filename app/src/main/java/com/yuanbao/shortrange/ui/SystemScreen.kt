@@ -35,8 +35,7 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit) {
                 item { SystemCard("当前无进行中任务", "等待系统发布任务。") }
             } else {
                 items(active) { t ->
-                    SystemCard(t.title, "截止 ${t.deadline} · 证据 ${t.evidence.joinToString("/")}
-状态 ${t.status}")
+                    SystemCard(t.title, "截止 ${t.deadline} · 证据 ${t.evidence.joinToString("/")}\n状态 ${t.status}")
                 }
             }
             snap?.reviews?.lastOrNull()?.let { r ->
