@@ -10,7 +10,9 @@
 - 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
 - 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
 - 最新发布：`v0.1.103`（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
-- 订阅地址（推荐）：`https://github.com/zjh1934/short-range-system-app/releases.atom`（实时）；国内备选 CDN 版带附件直链但缓存可能滞后数小时
+- 订阅地址（**自动下载主推，ADR-0019**）：`https://zjh1934.github.io/short-range-system-app/feeds/release.atom`（GitHub Pages，带 enclosure、无 CDN 缓存）
+- 只看更新说明：`https://github.com/zjh1934/short-range-system-app/releases.atom`（官方源实时但**不含附件**，开自动下载必失败）
+- 已废弃：`cdn.jsdelivr.net/gh/...@main/feeds/release.atom`（purge 403、缓存卡在 v0.1.81）、`raw.githubusercontent.com`（国内不可达）
 - 安装包直链：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk`
 - 仓库：公开 `zjh1934/short-range-system-app`（描述与 topics 已同步维护），私密 `zjh1934/short-range-system-relay`
 - 固定身份：`applicationId = com.yuanbao.shortrange`；`versionCode = git rev-list --count HEAD`；固定证书 SHA-256 `E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98`

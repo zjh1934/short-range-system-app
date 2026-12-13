@@ -12,6 +12,7 @@ ASSET = "short-range-system.apk"
 LATEST_URL = f"https://github.com/{OWNER}/{REPO}/releases/latest/download/{ASSET}"
 FEED_ID = f"tag:github.com,2008:https://github.com/{OWNER}/{REPO}/releases"
 OUT = "feeds/release.atom"
+OUT_PAGES = "docs/feeds/release.atom"
 MAX_ITEMS = 20
 
 def api(path):
@@ -69,6 +70,7 @@ def main():
         ]
     lines += ['</feed>', '']
     os.makedirs("feeds", exist_ok=True)
+    os.makedirs("docs/feeds", exist_ok=True)
     text = "\n".join(lines)
     old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
     if old == text:
@@ -76,6 +78,12 @@ def main():
         return 0
     open(OUT, "w", encoding="utf-8").write(text)
     print(f"feed written: {len(releases)} entries -> {OUT}")
+    # GitHub Pages 副本：CI 与订阅器之间不再经过 jsDelivr 缓存（ADR-0019）
+    try:
+        with open(OUT_PAGES, "w", encoding="utf-8") as fp: fp.write(new)
+        print(f"pages mirror written -> {OUT_PAGES}")
+    except OSError as e:
+        print("pages mirror skipped:", e)
     return 0
 
 if __name__ == "__main__":

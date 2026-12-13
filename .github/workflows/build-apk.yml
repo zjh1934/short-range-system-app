@@ -94,8 +94,8 @@ jobs:
 
           ### 拿最新版
           - 安装包直链（永远最新）：https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk
-          - 订阅地址（Atom / RSS 阅读器）：https://github.com/zjh1934/short-range-system-app/releases.atom
-          - 带附件直链的订阅源：https://raw.githubusercontent.com/zjh1934/short-range-system-app/main/feeds/release.atom
+          - 订阅地址（开「自动下载」必用这个，带 APK 附件直链、无缓存）：https://zjh1934.github.io/short-range-system-app/feeds/release.atom
+          - 只看更新说明（官方 atom，不含附件，请勿开自动下载）：https://github.com/zjh1934/short-range-system-app/releases.atom
 
           ### 装完之后
           开 L0 权限（无障碍 / 悬浮窗 / 通知 / 使用情况访问），填只读 PAT；进阶再接 Shizuku / Dhizuku 与 ntfy 唤醒。详见仓库 README 与 \`docs/\`。
@@ -116,14 +116,18 @@ jobs:
           python3 tools/update_release_feed.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add feeds/release.atom
+          git add feeds/release.atom docs/feeds/release.atom
           if git diff --cached --quiet; then echo "feed 无变化，跳过回写"; exit 0; fi
           # GITHUB_TOKEN 的 push 不会触发下游工作流，天然避免循环出包
           git commit -m "chore(feed): 同步最新 APK 订阅源 [skip ci]"
           git push origin HEAD:main
-      - name: Purge CDN feed cache (best effort)
+      - name: Verify Pages feed (best effort)
         if: always()
         run: |
-          curl -sS --max-time 20 -X POST \
-            "https://purge.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom" \
-            || echo "::warning::CDN 缓存刷新失败；订阅器下次轮询仍会拿到更新，安装包直链不受影响"
+          # ADR-0019：jsDelivr 的 purge 接口已返回 403 policy_default_denied，@main 缓存实测滞后 20+ 版本，
+          # 不再作为订阅通道；Pages 由 main/docs 直接构建，无第三方缓存。
+          curl -sS --max-time 25 -o /tmp/pages-feed.atom \
+            "https://zjh1934.github.io/short-range-system-app/feeds/release.atom" \
+            && grep -q "$TAG" /tmp/pages-feed.atom \
+            && echo "Pages feed 已含 $TAG" \
+            || echo "::warning::Pages feed 部署延迟（通常 1-2 分钟），订阅器下次轮询会拿到；APK 直链不受影响"

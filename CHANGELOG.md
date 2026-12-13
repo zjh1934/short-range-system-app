@@ -72,3 +72,11 @@
 - 自查再加一层：新增 `SnapshotSealFullTest` 全字段合成向量（任务/规则/裁决/解封/播报/档案数值全覆盖），验证 Kotlin `canonical()` 与中转仓 `tools/sign_state.py` 顺序一致，`bc4f99c` 的 step 8 通过（64 单测）；该 run 仅 `upload-artifact` 瞬时失败，rerun attempt 2 全绿并发布 `v0.1.103`。
 - 最终验收：relay v3 快照 seal 用 workspace 公钥离线验签 OK（公钥与 APK 内置常量一致）、`panel/index.html` sha256 与 `panel.sha256` 一致、公开仓 100+ 文件 / 18 ADR、订阅源、Release、topics、敏感扫描全部核对；issue 全关。
 - 诚实边界：用户之前真机装的是 `v0.1.89` 之前的旧包（没有激活闸门，所以一开无障碍就全应用被踢）；**`v0.1.103` 是第一个同时含激活闸门 + 手 + HTML 面板 + 日志且 CI 全绿的版本**。
+
+## 2026-12-14 · 订阅源纠偏（ADR-0019，用户截图反馈）
+
+- 现象：订阅器 6 个版本列表里 `0.1.103/0.1.101/0.1.92` 三条「失败」，详情「服务器返回了网页，而不是要下载的文件」「0 B」「HTTP github.com」。
+- 逐项实测定位：官方 `releases.atom` 6 entry 与截图一一对应、**无 enclosure**，entry link 是 `type="text/html"` 的 tag 网页；阅读器「自动下载」抓网页当附件 → 0 B 失败。此前把官方源列为"主推"是口径错误。
+- 顺带查实备选通道同样坏：`purge.jsdelivr.net` POST 返回 `403 policy_default_denied`，CDN `@main` 的 `age≈3398s`、内容停在 **v0.1.81**（1 条 entry），滞后 5 版；`raw.githubusercontent.com` 超时。若自动下载走 CDN 版会装回没有激活闸门的旧包，正是「开无障碍全被踢」的那类包。
+- 修复：启用 GitHub Pages（legacy, `main:/docs`），feed 镜像到 `docs/feeds/release.atom`，对外 `https://zjh1934.github.io/short-range-system-app/feeds/release.atom`；`update_release_feed.py` 双写、CI 双 add、purge 步骤换「Verify Pages feed」best-effort；新增 `docs/index.html` 下载页；README / Release notes / STATE / DECISIONS / docs-check 口径全部改为「自动下载用 Pages 源，官方 atom 仅阅读」。
+- 不改 APK：本轮是发布通道修复，`v0.1.103` 仍是最新可用包。

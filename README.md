@@ -35,22 +35,24 @@ UI 按 GitHub 上的 skill `dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0
 
 ## 拿最新版安装包
 
-**订阅地址**（填进 RSS / Atom / JSON Feed 订阅器，官方源实时、零缓存）：
+**订阅地址**（开「自动下载」必用：带 APK 附件直链、无 CDN 缓存滞后）：
+
+```
+https://zjh1934.github.io/short-range-system-app/feeds/release.atom
+```
+
+只看更新说明（GitHub 官方 atom，实时但**不含附件**）：
 
 ```
 https://github.com/zjh1934/short-range-system-app/releases.atom
 ```
 
-国内备选（带 APK 附件直链；CDN 缓存可能滞后数小时，但条目里的直链永远最新）：
-
-```
-https://cdn.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom
-```
-
-**带 APK 附件直链的订阅源**（订阅器支持 enclosure 时用这个，条目里直接给下载地址）：
+仓库内源（raw，国内可能不可达，仅作镜像）：
 
 ```
 https://raw.githubusercontent.com/zjh1934/short-range-system-app/main/feeds/release.atom
+
+> 阅读器开「自动下载」时若订阅官方 `releases.atom`，会把 release 网页当文件抓，报「服务器返回了网页，而不是要下载的文件」且 0 B —— 这是官方源无 enclosure 导致的，换成上面的 Pages 源即可。
 ```
 
 **安装包直链**（永远指向最新版，浏览器/下载器直接打开）：

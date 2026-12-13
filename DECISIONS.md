@@ -22,3 +22,4 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0016 | 激活闸门：未绑定不拦截 + 真机可用性反馈闭环 | Accepted |
 | 0017 | 系统之手（hand 规则）与 HTML 面板分离，改前端不发版 | Accepted |
 | 0018 | 日志上传中转仓 + 整份快照 Ed25519 封印，写凭据不能伪造指令 | Accepted |
+| 0019 | 订阅源纠偏：自动下载必须走带 enclosure 的无缓存 Pages 源 | Accepted |

@@ -68,3 +68,8 @@ run **49158004517 success**（commit `cd4ce94`），artifact `short-range-system
 ## 发布与订阅（ADR-0014）
 
 CI 绿灯后同一 job 发 Release（tag `v0.1.<versionCode>`，asset 名固定 `short-range-system.apk`），再跑 `tools/update_release_feed.py` 回写 `feeds/release.atom`。订阅地址 `releases.atom`，附件直链 `/releases/latest/download/short-range-system.apk`。artifact 保留 30 天仅作内部留痕。本轮验收：run 49159061115 success，Release `v0.1.81`（APK 8,288,877 B）、官方 atom 1 entry、自建 feed 1 enclosure；回写 feed 的 `[skip ci]` commit 未触发循环出包。
+
+
+## 订阅源纠偏补记（ADR-0019）
+
+官方 `releases.atom` 不含 enclosure，只适合阅读；**开启自动下载的订阅器必须订阅 `https://zjh1934.github.io/short-range-system-app/feeds/release.atom`**（Pages，`main:/docs`，CI 双写镜像）。jsDelivr purge 接口已 403、`@main` 缓存实测滞后到 v0.1.81，不再作为订阅通道；`raw` 仅作镜像。CI 的「Verify Pages feed」允许 1–2 分钟部署延迟，只 warning 不红灯。
