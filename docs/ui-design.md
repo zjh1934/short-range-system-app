@@ -1,5 +1,9 @@
 # UI 设计规格
 
+## 方向（ADR-0015）
+
+UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公告 → 系统日志 → 奖惩状态。工程细节收进"终端诊断"次级区。角色与口吻规范见 `docs/系统设定.md`。
+
 ## 视觉基调
 
 「系统终端」感：深色底（近黑）、单一强调色（冷青/琥珀）、大字号高对比、Material 3、少量弹性动效（参考 Brig 的 M3 Expressive 与 Halt 的呼吸冷静倒计时）。信息密度低、一眼看懂现在该干什么。
@@ -8,14 +12,15 @@
 
 | 组件 | 内容 | 状态来源 |
 | --- | --- | --- |
-| `TaskHomeScreen` | 当前任务大卡：标题、deadline 倒计时、证据要求 chips、「提交验收」按钮 | `tasks[]` 中 status=issued/in_progress |
+| `HostStatusBar` | 宿主代号、等级、称号、XP 进度、连续完成、累计通过 | `system.host` |
+| `TaskHomeScreen` | 系统公告大卡：编号/类型/难度、叙事、播报词、时限、证据、失败惩罚预告、成功奖励预告、XP、重播按钮 | `tasks[]` + `tts_line` |：标题、deadline 倒计时、证据要求 chips、「提交验收」按钮 | `tasks[]` 中 status=issued/in_progress |
 | `TtsBanner` | 播报文案 + 重播按钮；静音时显示「TTS 不可用，已降级为通知」 | `tts[]` |
 | `ReviewScreen` | approved/rejected 徽标 + `reason` 全文 + 重交入口 | `reviews[]` |
 | `UnlockBar` | 剩余解锁时长进度条 + 已放行的应用名；归零自动回锁 | `unlocks[]`（验签后） |
 | `LockOverlay` | 全屏遮罩：当前任务、冷静倒计时、返回专注按钮；不可简单划走 | `Enforcer.decide()=Block` |
 | `SubmitSheet` | 选图/拍照/文字输入 + 提交状态（outbox 排队/已提交/失败） | 本地 outbox |
 | `PermissionGuide` | 分级权限清单（L0/L1/L2）+ 机型识别的一键跳转 + 自检结果 | 权限探活 |
-| `DiagnosticsScreen` | ETag、version、上次同步、剩余配额头、`WorkInfo`、后端存活 | 本地诊断 |
+| `DiagnosticsScreen`（次级） | ETag、version、上次同步、剩余配额头、`WorkInfo`、后端存活；**不进入一级信息层** | 本地诊断 |
 | 常驻通知 | 进行中任务 + 剩余时间；预警；服务存活状态 | 本地状态 |
 | 锁屏 widget（Glance） | 当前任务 + 剩余时间，点击进 APP | Room Flow |
 
