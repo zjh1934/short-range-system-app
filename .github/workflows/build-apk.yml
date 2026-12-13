@@ -121,3 +121,9 @@ jobs:
           # GITHUB_TOKEN 的 push 不会触发下游工作流，天然避免循环出包
           git commit -m "chore(feed): 同步最新 APK 订阅源 [skip ci]"
           git push origin HEAD:main
+      - name: Purge CDN feed cache (best effort)
+        if: always()
+        run: |
+          curl -sS --max-time 20 -X POST \
+            "https://purge.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom" \
+            || echo "::warning::CDN 缓存刷新失败；订阅器下次轮询仍会拿到更新，安装包直链不受影响"
