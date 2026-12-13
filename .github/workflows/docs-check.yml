@@ -13,7 +13,7 @@ jobs:
       - name: 工程文件完整性
         run: |
           set -e
-          for f in AGENTS.md PROJECT.md STATE.md MEMORY.md DECISIONS.md CHANGELOG.md                    docs/architecture.md docs/sync-spec.md docs/permissions.md                    docs/collab-protocol.md docs/ui-design.md docs/security.md                    docs/ci-cd.md docs/research/2026-12-技术调研.md                    docs/plans/stage-1.md; do
+          for f in AGENTS.md PROJECT.md STATE.md MEMORY.md DECISIONS.md CHANGELOG.md                    docs/architecture.md docs/sync-spec.md docs/permissions.md                    docs/collab-protocol.md docs/ui-design.md docs/security.md                    docs/ci-cd.md docs/research/2026-12-技术调研.md                    docs/plans/stage-1.md docs/真机可用性审计.md docs/系统设定.md; do
             test -s "$f" || { echo "MISSING $f"; exit 1; }
           done
           echo "OK: 工程文件齐全"
@@ -28,4 +28,4 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 15
+          test "$n" -ge 16

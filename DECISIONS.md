@@ -19,3 +19,4 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0013 | Ed25519 验签闭环落地，deviceHash 为可选增强绑定 | Accepted |
 | 0014 | 安装包分发用 GitHub Release + Atom 订阅，asset 名固定 | Accepted |
 | 0015 | 系统流金手指角色定位纠偏（我=系统/用户=宿主/APP=系统面板），协议 v2 | Accepted |
+| 0016 | 激活闸门：未绑定不拦截 + 真机可用性反馈闭环 | Accepted |
