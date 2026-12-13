@@ -1,0 +1,29 @@
+package com.yuanbao.shortrange.engine
+
+import com.yuanbao.shortrange.data.LockPolicy
+import com.yuanbao.shortrange.data.Snapshot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 纯函数边界测试，借鉴 Halt 的 EnforcerTest.kt（MIT）写法。 */
+class EnforcerTest {
+    private val managed = "com.ss.android.ugc.aweme"
+    private val snap = Snapshot(version = 1, lockPolicy = LockPolicy(packages = listOf(managed)))
+
+    private fun input(pkg: String? = managed, s: Snapshot? = snap, clockSkew: Boolean = false,
+                      unlocked: Set<String> = emptySet()) =
+        GuardInput(pkg, s, unlockedPackages = unlocked, clockSkew = clockSkew)
+
+    @Test fun `永不受拦的拨号放行`() = assertTrue(Enforcer.decide(input("com.android.dialer")) is Decision.Allow)
+    @Test fun `系统UI放行`() = assertTrue(Enforcer.decide(input("com.android.systemui")) is Decision.Allow)
+    @Test fun `未受管应用放行`() = assertTrue(Enforcer.decide(input("com.tencent.mm")) is Decision.Allow)
+    @Test fun `受管应用默认拦截`() {
+        val d = Enforcer.decide(input())
+        assertTrue(d is Decision.Block); assertEquals(BlockReason.MANAGED, (d as Decision.Block).reason)
+    }
+    @Test fun `验签通过的解锁窗口放行`() = assertTrue(Enforcer.decide(input(unlocked = setOf(managed))) is Decision.Allow)
+    @Test fun `改系统时间时受管应用仍拦截`() = assertEquals(BlockReason.CLOCK_SKEW, (Enforcer.decide(input(clockSkew = true)) as Decision.Block).reason)
+    @Test fun `离线回落锁定受管包`() = assertEquals(BlockReason.OFFLINE, (Enforcer.decide(input(s = null)) as Decision.Block).reason)
+    @Test fun `无前台包放行`() = assertTrue(Enforcer.decide(input(pkg = null)) is Decision.Allow)
+}
