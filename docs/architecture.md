@@ -55,3 +55,8 @@
 ## 技术栈（阶段 1 起）
 
 Kotlin + Jetpack Compose（Material 3）、Room + DataStore、WorkManager、OkHttp + kotlinx.serialization、android.speech.tts.TextToSpeech、Jetpack Glance（锁屏 widget）、Ed25519 验签用成熟库（Tink / BouncyCastle，公钥内置）、Shizuku / Dhizuku API 作为可选后端。JDK 17（CI 用 Temurin 17，与主流开源项目一致）。
+
+
+## 阶段 1 代码落地映射（2026-12-14）
+
+`data/`（StateModels、SyncStore）→ `sync/`（RelayClient、SyncWorker、BootReceiver）→ `engine/`（Enforcer、GuardService、OverlayController、ClockGuard）→ `tts/`、`apps/`、`verify/`、`ui/`。依赖方向单向；纯函数 `Enforcer` 与数据类不依赖 Android，8 个 JVM 单测通过。**存储层按 ADR-0009 调整为 SharedPreferences**，Room outbox 延后阶段 3。来源逐文件见 `docs/code-provenance.md`。
