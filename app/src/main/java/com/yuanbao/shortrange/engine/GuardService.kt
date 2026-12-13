@@ -1,0 +1,68 @@
+package com.yuanbao.shortrange.engine
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+import com.yuanbao.shortrange.MainActivity
+import com.yuanbao.shortrange.data.SyncStore
+import com.yuanbao.shortrange.sync.SyncWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/**
+ * 借鉴 zspro/stopscrolling 的 GuardAccessibilityService.kt（MIT，2026-10）：
+ * 无障碍事件探前台、按包名防抖、无障碍服务豁免后台启动 Activity。
+ * 适配点：决策交给纯函数 Enforcer，解锁窗口只认验签通过的包名。
+ */
+class GuardService : AccessibilityService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val lastTriggerAt = HashMap<String, Long>()
+    private lateinit var overlay: OverlayController
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        serviceInfo = serviceInfo.apply {
+            eventTypes = eventTypes or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        }
+        overlay = OverlayController(this)
+        SyncWorker.schedule(this); SyncWorker.enqueue(this)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val pkg = event?.packageName?.toString() ?: return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (pkg == packageName || pkg == "com.android.systemui") return
+        if (event.className?.toString()?.startsWith("android.") == true) return
+        handle(pkg)
+    }
+
+    private fun handle(pkg: String) {
+        scope.launch {
+            val store = SyncStore(applicationContext)
+            val snap = store.snapshot()
+            val unlocked = snap?.unlocks
+                ?.filter { it.id in store.verifiedUnlockIds() }
+                ?.flatMap { it.packages }?.toSet() ?: emptySet()
+            val d = Enforcer.decide(
+                GuardInput(pkg, snap, unlockedPackages = unlocked, clockSkew = ClockGuard.check(applicationContext))
+            )
+            if (d is Decision.Block) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - (lastTriggerAt[pkg] ?: 0L) < 3_000L) return@launch   // 按包名防抖
+                lastTriggerAt[pkg] = now
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                overlay.show(
+                    "已锁定 · ${d.reason.name}",
+                    d.taskTitle ?: "完成任务并通过审核后解锁",
+                    "返回任务"
+                ) { startActivity(Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+
+    override fun onInterrupt() {}
+}
