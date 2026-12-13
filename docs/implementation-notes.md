@@ -45,3 +45,12 @@
 - 面板：宿主档案条（Lv/称号/XP/streak/累计通过）→ 系统公告大卡（编号/类型/难度/叙事/时限/证据/惩罚预告/奖励预告/XP）→ 系统日志/裁决 → 奖惩状态；工程细节下沉「TERMINAL DIAGNOSTICS」次级卡。
 - 执行端口吻：遮罩「叮——封禁生效」、常驻通知「系统面板 · 执行中」、自检提醒「叮——系统执行端失效」。
 - 第一条真实主线任务 `task-001 系统绑定确认` 已由系统下发到私密仓 v2 快照；APP 拉取后即播报并展示公告。
+
+## 10. 真机可用性与激活闸门（2026-12-14，ADR-0016）
+
+- 审计：`docs/真机可用性审计.md` 逐功能定位四个真机现象的根因。核心 bug：`Enforcer` 在 `snapshot == null` 时对**所有**非白名单包 `Block`，`GuardService` 随即踢 HOME + 遮罩；而 v2 快照 `lock_policy.packages=[]` 时反而全放行。
+- 闸门：`engine/Activation.kt`（`NOT_BOUND / NO_POLICY / ACTIVE` 纯函数）；`Enforcer` 与 `GuardService` 双保险——未激活**一律 Allow、不拦不踢**；已激活离线回落只用 `SyncStore.lastKnownManaged()`。
+- 令牌：`data/TokenVault.kt` 用平台 AndroidKeyStore AES-GCM（不走已废弃 security-crypto），`SyncStore.saveToken/token/tokenMasked/hasToken` 改走密文，只显示末 4 位。
+- 绑定屏：`ui/BindingScreen.kt` —— 密码输入框、绑定/解除、权限状态条、接收指令按钮、同步结果卡；入口在面板一级按钮。
+- 反馈：`ui/PermissionStatus.kt` 的 `rememberResumeTick()`（ON_RESUME 刷新，官方 Compose 生命周期思路）+ 1s 轮询同步结果；全局 Snackbar；`SyncWorker` 结果人话 `SystemCopy.syncResult`、失败 5 分钟节流通知、新公告 `taskNotification`；`GuardService`/`GuardianService` 口吻不变。
+- 单测：`ActivationTest`（4）+ `EnforcerTest` 扩展（5）+ `SystemCopyTest` 扩展（2）。

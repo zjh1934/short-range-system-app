@@ -20,6 +20,7 @@ object Notifications {
     const val ID_TASK = 1002
     const val ID_REVIEW = 1003
     const val ID_WARN = 1004
+    const val ID_SYNC = 1005
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
@@ -16,6 +17,8 @@ import com.yuanbao.shortrange.data.HostState
 import com.yuanbao.shortrange.data.Snapshot
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.data.TaskItem
+import com.yuanbao.shortrange.engine.Activation
+import com.yuanbao.shortrange.engine.ActivationGate
 import com.yuanbao.shortrange.engine.BackendManager
 import com.yuanbao.shortrange.tts.SystemSpeaker
 import com.yuanbao.shortrange.util.PermissionChecker
@@ -27,14 +30,20 @@ import com.yuanbao.shortrange.util.PermissionChecker
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit, onOpenPermissions: () -> Unit) {
-    val snap: Snapshot? = store.snapshot()
+fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
+                 onOpenPermissions: () -> Unit, onBind: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val speaker = remember { SystemSpeaker(ctx) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
-    var accessibility by remember { mutableStateOf(PermissionChecker.accessibilityEnabled(ctx)) }
-    LaunchedEffect(Unit) { accessibility = PermissionChecker.accessibilityEnabled(ctx) }
-    val backend = BackendManager.select(deviceOwner = false, shizuku = false, accessibility = accessibility)
+    val tick = rememberResumeTick()
+    var poll by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
+    val snap: Snapshot? = remember(tick, poll) { store.snapshot() }
+    val perms = remember(tick, poll) { readPermissions(ctx) }
+    val activation = remember(tick, poll) { store.activation() }
+    val syncCode = remember(tick, poll) { store.lastSyncCode() }
+    val syncDetail = remember(tick, poll) { store.lastSyncDetail() }
+    val backend = BackendManager.select(deviceOwner = false, shizuku = false, accessibility = perms.accessibility)
     val active = snap?.tasks?.filter { it.status == "issued" || it.status == "in_progress" }.orEmpty()
     val host = snap?.system?.host ?: HostState()
 
@@ -53,16 +62,42 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit, o
             contentPadding = PaddingValues(bottom = SystemTokens.Space12)
         ) {
             item {
-                Text("SYSTEM PANEL · ${if (snap == null) "OFFLINE" else "V${snap.version}"}", style = SystemTokens.Eyebrow)
+                Text("SYSTEM PANEL · ${if (snap == null) "OFFLINE" else "V${snap.version}"} · ${ActivationGate.label(activation)}",
+                    style = SystemTokens.Eyebrow)
                 Spacer(Modifier.height(SystemTokens.Space1))
                 HostStatusBar(host)
+            }
+
+            // ADR-0016：未绑定/名单未确认时先给明确状态与下一步，绝不静默
+            if (activation != Activation.ACTIVE) {
+                item {
+                    StateCard(eyebrow = activation.name,
+                        title = if (activation == Activation.NOT_BOUND) "叮——系统终端尚未绑定" else "叮——名单尚未确认",
+                        body = ActivationGate.hint(activation),
+                        containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface)
+                }
+            }
+
+            item { PermissionStatusRow(perms) }
+
+            item {
+                Card(shape = SystemTokens.ShapeXl,
+                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
+                    modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(SystemTokens.Space4)) {
+                        Text("SYNC RESULT · $syncCode", style = SystemTokens.Eyebrow)
+                        Spacer(Modifier.height(SystemTokens.Space2))
+                        Text(syncDetail.ifBlank { SystemCopy.syncResult(0) },
+                            style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurface)
+                    }
+                }
             }
 
             if (snap == null) {
                 item { StateCard(eyebrow = "OFFLINE", title = "系统指令暂不可达",
                     body = SystemCopy.offline().removePrefix(SystemCopy.DING) + " 点「接收系统指令」重试。",
                     containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface) }
-            } else if (!accessibility) {
+            } else if (!perms.accessibility) {
                 item { StateCard(eyebrow = "ATTENTION", title = "终端尚未激活",
                     body = "宿主，执行端权限未开启，封禁不会生效。去权限引导把它打开——这是主线任务 task-001 的验收项。",
                     containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface) }
@@ -103,6 +138,9 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit, o
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                    Button(onClick = onBind, shape = SystemTokens.ShapeFull,
+                        colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary, contentColor = SystemTokens.OnPrimary),
+                        modifier = Modifier.height(48.dp)) { Text("绑定系统令牌") }
                     Button(onClick = onSync, shape = SystemTokens.ShapeFull,
                         colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary, contentColor = SystemTokens.OnPrimary),
                         modifier = Modifier.height(48.dp)) { Text("接收系统指令") }

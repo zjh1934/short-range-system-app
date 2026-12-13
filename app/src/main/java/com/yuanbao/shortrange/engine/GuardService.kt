@@ -47,6 +47,9 @@ class GuardService : AccessibilityService() {
     private fun handle(pkg: String) {
         scope.launch {
             val store = SyncStore(applicationContext)
+            // ADR-0016：未绑定 / 名单未确认 ⇒ 直接返回，绝不踢 HOME、绝不盖遮罩
+            val activation = store.activation()
+            if (activation != Activation.ACTIVE) return@launch
             val snap = store.snapshot()
             val unlocked = snap?.unlocks
                 ?.filter { it.id in store.verifiedUnlockIds() }

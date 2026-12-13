@@ -12,6 +12,9 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 
 | 组件 | 内容 | 状态来源 |
 | --- | --- | --- |
+| `PermissionStatusRow` | 四项权限「已获取/未获取」+ 计数，ON_RESUME 即时刷新 | `PermissionChecker` |
+| `BindingScreen` | 终端绑定：令牌密码输入、绑定/解除、权限状态、接收指令、同步结果卡 | `SyncStore` + `WorkManager` |
+| `SyncResultCard` | 同步码 + 人话结果，1s 轻量轮询 | `SyncStore.lastSyncDetail()` |
 | `HostStatusBar` | 宿主代号、等级、称号、XP 进度、连续完成、累计通过 | `system.host` |
 | `TaskHomeScreen` | 系统公告大卡：编号/类型/难度、叙事、播报词、时限、证据、失败惩罚预告、成功奖励预告、XP、重播按钮 | `tasks[]` + `tts_line` |：标题、deadline 倒计时、证据要求 chips、「提交验收」按钮 | `tasks[]` 中 status=issued/in_progress |
 | `TtsBanner` | 播报文案 + 重播按钮；静音时显示「TTS 不可用，已降级为通知」 | `tts[]` |

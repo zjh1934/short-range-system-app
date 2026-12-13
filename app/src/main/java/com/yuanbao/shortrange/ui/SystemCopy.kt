@@ -30,4 +30,23 @@ object SystemCopy {
         if (minutes > 0) "${DING}限时解封已生效：${minutes} 分钟。到点自动回封。" else "${DING}奖励已签发，成长数值已更新。"
     fun offline(): String = "${DING}系统指令暂不可达。封禁维持，等待下一次同步。"
     fun statusUpdated(): String = "${DING}系统状态已更新。"
+
+    /** 同步结果人话：不让宿主面对一个裸数字错误码。 */
+    fun syncResult(code: Int, message: String = ""): String = when (code) {
+        200 -> "已接收系统指令，面板与公告已更新。"
+        304 -> "系统状态未变化，无需重复下发。"
+        401 -> "令牌未授权：检查只读令牌是否正确、是否仍有效。"
+        404 -> "找不到系统指令仓：令牌可能没有被授权读取该私密仓。"
+        403 -> "请求被拒绝：权限或配额不足，稍后会自动重试。"
+        429 -> "请求过于频繁：已按系统时间退避。"
+        -1 -> "网络不可达：检查网络后点「接收系统指令」重试。"
+        0 -> "尚未接收过系统指令。填入令牌后点「接收系统指令」。"
+        else -> "指令接收失败（$code）：${message.ifBlank { "稍后自动重试" }}"
+    }
+
+    fun bound(mask: String): String = "${DING}系统终端绑定成功。令牌 $mask，正在接收系统指令。"
+    fun unbound(): String = "${DING}绑定已解除。封禁同步解除，系统回到未激活态。"
+    fun syncRequested(): String = "${DING}指令接收请求已提交，正在连接系统。"
+    fun emptyToken(): String = "${DING}令牌为空，未绑定。请先填入只读令牌。"
+    fun permissionOk(name: String): String = "${DING}已获取：$name。"
 }

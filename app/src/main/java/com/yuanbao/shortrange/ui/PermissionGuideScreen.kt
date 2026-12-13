@@ -22,14 +22,14 @@ import com.yuanbao.shortrange.util.RomCompat
 @Composable
 fun PermissionGuideScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var tick by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { tick = 1 }
-    val acc = PermissionChecker.accessibilityEnabled(ctx)
-    val overlay = PermissionChecker.canDrawOverlays(ctx)
-    val usage = PermissionChecker.usageAccess(ctx)
-    val notif = PermissionChecker.notifications(ctx)
-    val shizuku = ShizukuBackend.state(ctx)
-    val dhizuku = DeviceOwnerBackend.state(ctx)
+    val tick = rememberResumeTick()
+    val perms = remember(tick) { readPermissions(ctx) }
+    val acc = perms.accessibility
+    val overlay = perms.overlay
+    val usage = perms.usage
+    val notif = perms.notifications
+    val shizuku = remember(tick) { ShizukuBackend.state(ctx) }
+    val dhizuku = remember(tick) { DeviceOwnerBackend.state(ctx) }
     val backend = BackendManager.select(
         deviceOwner = dhizuku == DeviceOwnerBackend.State.READY,
         shizuku = shizuku == ShizukuBackend.State.READY,

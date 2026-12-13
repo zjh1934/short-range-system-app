@@ -17,11 +17,27 @@ class SyncStore(context: Context) {
         runCatching { SnapshotJson.decodeFromString<Snapshot>(it) }.getOrNull()
     }
     fun save(etag: String, version: Int, rawJson: String) {
-        p.edit().putString(KEY_ETAG, etag).putInt(KEY_VERSION, version).putString(KEY_SNAPSHOT, rawJson).apply()
+        val known = runCatching {
+            SnapshotJson.decodeFromString<Snapshot>(rawJson).lockPolicy.packages
+        }.getOrDefault(emptyList())
+        p.edit().putString(KEY_ETAG, etag).putInt(KEY_VERSION, version)
+            .putString(KEY_SNAPSHOT, rawJson)
+            .putStringSet(KEY_KNOWN_MANAGED, known.toSet()).apply()
     }
 
-    fun token(): String = p.getString(KEY_TOKEN, "") ?: ""
-    fun saveToken(value: String) = p.edit().putString(KEY_TOKEN, value).apply()
+    /** 令牌密文存本地，读取时由 AndroidKeystore 解密；RelayClient 是唯一出口。 */
+    fun token(): String = runCatching { TokenVault.decrypt(p.getString(KEY_TOKEN, "") ?: "") }.getOrDefault("")
+    fun saveToken(value: String) = p.edit()
+        .putString(KEY_TOKEN, runCatching { TokenVault.encrypt(value.trim()) }.getOrDefault("")).apply()
+    fun hasToken(): Boolean = !p.getString(KEY_TOKEN, "").isNullOrBlank()
+    fun tokenMasked(): String = if (!hasToken()) "未绑定" else TokenVault.mask(token())
+
+    /** ADR-0016：最后已知受管名单，供已激活态离线回落使用。 */
+    fun lastKnownManaged(): Set<String> = p.getStringSet(KEY_KNOWN_MANAGED, emptySet()) ?: emptySet()
+    fun activation(): com.yuanbao.shortrange.engine.Activation =
+        com.yuanbao.shortrange.engine.ActivationGate.of(
+            hasToken(), snapshot()?.lockPolicy?.packages.orEmpty()
+        )
 
     fun seenNonce(nonce: String): Boolean = (p.getStringSet(KEY_NONCES, emptySet()) ?: emptySet()).contains(nonce)
     fun addNonce(nonce: String) {
@@ -76,9 +92,14 @@ class SyncStore(context: Context) {
         if (nowElapsed > monotonicWatermark()) p.edit().putLong(KEY_WATERMARK, nowElapsed).apply()
     }
 
-    fun markSync(code: Int) = p.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).putInt(KEY_LAST_CODE, code).apply()
+    fun markSync(code: Int, detail: String = "") = p.edit()
+        .putLong(KEY_LAST_SYNC, System.currentTimeMillis())
+        .putInt(KEY_LAST_CODE, code).putString(KEY_LAST_DETAIL, detail).apply()
     fun lastSyncAt(): Long = p.getLong(KEY_LAST_SYNC, 0L)
     fun lastSyncCode(): Int = p.getInt(KEY_LAST_CODE, 0)
+    fun lastSyncDetail(): String = p.getString(KEY_LAST_DETAIL, "") ?: ""
+    fun lastSyncFailureAlertAt(): Long = p.getLong(KEY_LAST_FAIL_ALERT, 0L)
+    fun markSyncFailureAlert() = p.edit().putLong(KEY_LAST_FAIL_ALERT, System.currentTimeMillis()).apply()
 
     companion object {
         private const val KEY_ETAG = "etag"; private const val KEY_VERSION = "version"
@@ -89,6 +110,9 @@ class SyncStore(context: Context) {
         private const val KEY_DEVICE_HASH = "device_hash"
         private const val KEY_ANNOUNCED_TASKS = "announced_tasks"
         private const val KEY_LAST_REVIEW_VERSION = "last_review_version"
+        private const val KEY_LAST_DETAIL = "last_sync_detail"
+        private const val KEY_LAST_FAIL_ALERT = "last_fail_alert"
+        private const val KEY_KNOWN_MANAGED = "known_managed"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }

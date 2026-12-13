@@ -60,3 +60,12 @@
 
 ### 本轮 Kotlin 踩坑备忘
 - `"$DING验收通过"` 中中文字符属于合法标识符字符，编译器找 `DING验收通过` 变量 ⇒ `Unresolved reference`；必须写 `"${DING}验收通过"`。已由 CI 红灯暴露并修复（issue #5）。
+
+## 真机可用性轮新增来源（2026-12-14，ADR-0016）
+
+| 本轮改动 | 依据 | 许可/性质 |
+| --- | --- | --- |
+| `rememberResumeTick()` ON_RESUME 刷新权限 | 官方《Jetpack Compose 中的生命周期》（LifecycleEventEffect/currentStateAsState）；android-remote-control-mcp `PermissionsSettingsScreen.kt` 的 ON_RESUME 逻辑 | 官方文档 / 开源实践参考 |
+| `TokenVault` 用 AndroidKeyStore AES-GCM | 官方 `androidx.security.crypto` API 参考（2026-12-08 标注 EncryptedSharedPreferences/MasterKey deprecated，建议 KeyGenerator + AndroidKeyStore）；Netguru《AndroidX Security in 2026》 | 官方文档，未引入废弃库 |
+| 同步结果反馈与 1s 轮询 | 官方《Observe intermediate worker progress》（WorkInfo/outputData/setProgress）；2026 实践文的 1 秒间隔去重思路 | 官方文档，采用等价本地状态路径 |
+| `Activation` / `BindingScreen` / `PermissionStatusRow` / `SyncResultCard` | 本仓自写，按 ADR-0016 与产品宪法落 | 本仓 |

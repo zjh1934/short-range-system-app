@@ -3,20 +3,31 @@ package com.yuanbao.shortrange
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.GuardHealthWorker
 import com.yuanbao.shortrange.engine.GuardianService
 import com.yuanbao.shortrange.sync.SyncWorker
 import com.yuanbao.shortrange.ui.AppPickerScreen
+import com.yuanbao.shortrange.ui.BindingScreen
 import com.yuanbao.shortrange.ui.PermissionGuideScreen
+import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.ui.SystemScreen
 import com.yuanbao.shortrange.ui.SystemTokens
 import com.yuanbao.shortrange.util.Notifications
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,9 +37,12 @@ class MainActivity : ComponentActivity() {
         SyncWorker.schedule(this)
         SyncWorker.enqueue(this)                 // 开屏 catch-up 是权威路径
         GuardHealthWorker.schedule(this)
-        GuardianService.start(this)             // 前台可见时机启动 FGS，避开 Android 15 后台启动限制
+        GuardianService.start(this)
         setContent {
-            var screen by mutableStateOf(Screen.SYSTEM)
+            var screen by remember { mutableStateOf(Screen.SYSTEM) }
+            val snackbar = remember { SnackbarHostState() }
+            val scope = rememberCoroutineScope()
+            val onMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = SystemTokens.Primary, onPrimary = SystemTokens.OnPrimary,
@@ -38,16 +52,28 @@ class MainActivity : ComponentActivity() {
                     error = SystemTokens.Error, onError = SystemTokens.OnError
                 )
             ) {
-                when (screen) {
-                    Screen.SYSTEM -> SystemScreen(store = store,
-                        onSync = { SyncWorker.enqueue(this) },
-                        onOpenApps = { screen = Screen.APPS },
-                        onOpenPermissions = { screen = Screen.PERMISSIONS })
-                    Screen.APPS -> AppPickerScreen(onBack = { screen = Screen.SYSTEM })
-                    Screen.PERMISSIONS -> PermissionGuideScreen(onBack = { screen = Screen.SYSTEM })
+                Box(Modifier.fillMaxSize()) {
+                    when (screen) {
+                        Screen.SYSTEM -> SystemScreen(store = store,
+                            onSync = {
+                                SyncWorker.enqueue(this@MainActivity)
+                                onMessage(SystemCopy.syncRequested())
+                            },
+                            onOpenApps = { screen = Screen.APPS },
+                            onOpenPermissions = { screen = Screen.PERMISSIONS },
+                            onBind = { screen = Screen.BINDING },
+                            onMessage = onMessage)
+                        Screen.BINDING -> BindingScreen(store = store,
+                            onBack = { screen = Screen.SYSTEM },
+                            onMessage = onMessage,
+                            onOpenPermissions = { screen = Screen.PERMISSIONS })
+                        Screen.APPS -> AppPickerScreen(onBack = { screen = Screen.SYSTEM })
+                        Screen.PERMISSIONS -> PermissionGuideScreen(onBack = { screen = Screen.SYSTEM })
+                    }
+                    SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
     }
-    private enum class Screen { SYSTEM, APPS, PERMISSIONS }
+    private enum class Screen { SYSTEM, BINDING, APPS, PERMISSIONS }
 }

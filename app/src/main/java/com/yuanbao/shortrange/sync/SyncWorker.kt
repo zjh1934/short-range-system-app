@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.tts.SystemSpeaker
 import com.yuanbao.shortrange.ui.SystemCopy
+import com.yuanbao.shortrange.util.Notifications
 import com.yuanbao.shortrange.verify.DeviceIdentity
 import com.yuanbao.shortrange.verify.UnlockGate
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val store = SyncStore(applicationContext)
         when (val r = RelayClient(store).fetch(SyncStore.RELAY_OWNER, SyncStore.RELAY_REPO)) {
             is RelayClient.FetchResult.NotModified -> {
-                store.markSync(304)                     // 304 不解析、不记失败、不动退避
+                store.markSync(304, SystemCopy.syncResult(304))   // 304 不解析、不记失败、不动退避
                 Result.success()
             }
             is RelayClient.FetchResult.Changed -> {
@@ -47,7 +48,11 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                         it.status == "issued" && it.id !in store.announcedTaskIds()
                     }
                     if (fresh.isNotEmpty()) {
-                        speaker.announce(SystemCopy.announce(fresh.first()))
+                        val line = SystemCopy.announce(fresh.first())
+                        speaker.announce(line)
+                        Notifications.notify(applicationContext, Notifications.ID_TASK,
+                            Notifications.taskNotification(applicationContext,
+                                "${SystemCopy.DING}${SystemCopy.typeLabel(fresh.first().type)}任务已发布", line))
                         fresh.forEach { store.markAnnounced(it.id) }
                     } else {
                         val lastReview = r.snapshot.reviews.lastOrNull()
@@ -64,11 +69,20 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                         }
                     }
                 }
-                store.markSync(200)
+                store.markSync(200, SystemCopy.syncResult(200) + " 当前 V${r.snapshot.version}")
                 Result.success()
             }
             is RelayClient.FetchResult.Failure -> {
-                store.markSync(r.code)
+                val detail = SystemCopy.syncResult(r.code, r.message)
+                store.markSync(r.code, detail)
+                // 失败也要有宿主可见反馈：5 分钟节流，不刷屏
+                val now = System.currentTimeMillis()
+                if (now - store.lastSyncFailureAlertAt() > 5 * 60_000L) {
+                    store.markSyncFailureAlert()
+                    Notifications.notify(applicationContext, Notifications.ID_SYNC,
+                        Notifications.simple(applicationContext, Notifications.CHANNEL_WARN,
+                            "${SystemCopy.DING}指令接收失败", detail))
+                }
                 // 401/404 多为凭据/授权问题（私有仓 404≈未授权）：保持锁定态，不空转重试
                 if (r.code == -1 || r.code == 403 || r.code == 429 || r.code >= 500) Result.retry()
                 else Result.success()

@@ -36,6 +36,19 @@ class SystemCopyTest {
         assertTrue(SystemCopy.offline().startsWith(SystemCopy.DING))
         assertTrue(SystemCopy.statusUpdated().startsWith(SystemCopy.DING))
     }
+    @Test fun `同步结果给宿主看得懂的人话`() {
+        assertTrue(SystemCopy.syncResult(401).contains("令牌"))
+        assertTrue(SystemCopy.syncResult(404).contains("私密仓"))
+        assertTrue(SystemCopy.syncResult(-1).contains("网络"))
+        assertTrue(SystemCopy.syncResult(0).contains("填入令牌"))
+        assertFalse(SystemCopy.syncResult(403).contains("ETag"))
+    }
+    @Test fun `绑定与指令请求反馈`() {
+        assertTrue(SystemCopy.bound("••••abcd").startsWith(SystemCopy.DING))
+        assertTrue(SystemCopy.unbound().startsWith(SystemCopy.DING))
+        assertTrue(SystemCopy.syncRequested().startsWith(SystemCopy.DING))
+        assertTrue(SystemCopy.emptyToken().startsWith(SystemCopy.DING))
+    }
     @Test fun `类型与难度标签`() {
         assertEquals("主线", SystemCopy.typeLabel("main"))
         assertEquals("日常", SystemCopy.typeLabel("daily"))
