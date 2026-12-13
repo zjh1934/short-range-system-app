@@ -2,6 +2,7 @@ package com.yuanbao.shortrange.engine
 
 import com.yuanbao.shortrange.data.AccessRule
 import com.yuanbao.shortrange.data.HandState
+import com.yuanbao.shortrange.verify.SignatureVerifier
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -9,7 +10,8 @@ class HandPolicyTest {
     private val pkg = "com.ss.android.ugc.aweme"
     private val from = "2026-12-14T20:00:00Z"
     private val until = "2026-12-14T22:00:00Z"
-    private fun ms(h: Int) = (h * 3600_000L)
+    private fun ms(h: Int): Long =
+        SignatureVerifier.untilMillis("2026-12-14T" + "%02d".format(h) + ":00:00Z") ?: 0L
     private val rule = AccessRule(id = "rule-1", packages = listOf(pkg), from = from, until = until, reason = "审核通过")
 
     @Test fun `未激活时任何包都不拦`() =
