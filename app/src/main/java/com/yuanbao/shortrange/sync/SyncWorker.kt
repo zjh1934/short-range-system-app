@@ -40,7 +40,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     store.markSync(422, msg)
                     LogBook.append(applicationContext, "seal_reject", detail = msg, version = r.snapshot.version, code = 422)
                     SystemSpeaker(applicationContext).announce(msg)
-                    Result.success()
+                    return@withContext Result.success()
                 } else if (r.snapshot.version <= store.version()) {
                     // version 必须单调，拒绝回退快照
                     store.save(r.etag, store.version(), r.rawJson)
