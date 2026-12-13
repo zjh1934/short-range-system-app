@@ -94,7 +94,7 @@ jobs:
 
           ### 拿最新版
           - 安装包直链（永远最新）：https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk
-          - 订阅地址（开「自动下载」必用这个，带 APK 附件直链、无缓存）：https://zjh1934.github.io/short-range-system-app/feeds/release.atom
+          - 订阅地址（开「自动下载」必用这个，带 APK 附件直链、无缓存）：https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom
           - 只看更新说明（官方 atom，不含附件，请勿开自动下载）：https://github.com/zjh1934/short-range-system-app/releases.atom
 
           ### 装完之后
@@ -107,6 +107,10 @@ jobs:
             gh release create "$TAG" artifacts/short-range-system.apk artifacts/SHA256SUMS.txt \
               --title "短距离系统 $VNAME" --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
+          # ADR-0019：把带 enclosure 的 feed 也作为 release asset 上传，
+          # 于是 /releases/latest/download/release.atom 与 APK 同一通道、无第三方缓存。
+          python3 tools/update_release_feed.py
+          gh release upload "$TAG" feeds/release.atom#release.atom --clobber
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Regenerate APK Atom feed with enclosure
         env:
@@ -121,13 +125,11 @@ jobs:
           # GITHUB_TOKEN 的 push 不会触发下游工作流，天然避免循环出包
           git commit -m "chore(feed): 同步最新 APK 订阅源 [skip ci]"
           git push origin HEAD:main
-      - name: Verify Pages feed (best effort)
+      - name: Verify feed asset (best effort)
         if: always()
         run: |
-          # ADR-0019：jsDelivr 的 purge 接口已返回 403 policy_default_denied，@main 缓存实测滞后 20+ 版本，
-          # 不再作为订阅通道；Pages 由 main/docs 直接构建，无第三方缓存。
-          curl -sS --max-time 25 -o /tmp/pages-feed.atom \
-            "https://zjh1934.github.io/short-range-system-app/feeds/release.atom" \
-            && grep -q "$TAG" /tmp/pages-feed.atom \
-            && echo "Pages feed 已含 $TAG" \
-            || echo "::warning::Pages feed 部署延迟（通常 1-2 分钟），订阅器下次轮询会拿到；APK 直链不受影响"
+          # ADR-0019：主推订阅源走 release asset，与 APK 直链同通道；
+          # jsDelivr purge 已 403、@main 缓存卡在旧版，Pages 仅作备选（部署有 1-2 分钟延迟）。
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx release.atom \
+            && echo "release.atom 已挂在 $TAG" \
+            || echo "::warning::feed asset 未挂上，检查发版步骤日志"

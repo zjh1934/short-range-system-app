@@ -80,3 +80,5 @@
 - 顺带查实备选通道同样坏：`purge.jsdelivr.net` POST 返回 `403 policy_default_denied`，CDN `@main` 的 `age≈3398s`、内容停在 **v0.1.81**（1 条 entry），滞后 5 版；`raw.githubusercontent.com` 超时。若自动下载走 CDN 版会装回没有激活闸门的旧包，正是「开无障碍全被踢」的那类包。
 - 修复：启用 GitHub Pages（legacy, `main:/docs`），feed 镜像到 `docs/feeds/release.atom`，对外 `https://zjh1934.github.io/short-range-system-app/feeds/release.atom`；`update_release_feed.py` 双写、CI 双 add、purge 步骤换「Verify Pages feed」best-effort；新增 `docs/index.html` 下载页；README / Release notes / STATE / DECISIONS / docs-check 口径全部改为「自动下载用 Pages 源，官方 atom 仅阅读」。
 - 不改 APK：本轮是发布通道修复，`v0.1.103` 仍是最新可用包。
+
+- 补一刀（ADR-0019 修正）：Pages 构建 `status: built` 但沙盒出口访问 `github.io` 403，国内可达性不保证 ⇒ **主推改为 release asset 同通道订阅源** `https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`：CI 发版步骤调 `update_release_feed.py` 后用 `gh release upload …#release.atom --clobber` 挂 asset，Pages 降为备选，`Verify feed asset` 兜底校验。已给 v0.1.103 补挂 asset，用户当下即可换源。
