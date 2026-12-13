@@ -1,0 +1,31 @@
+name: docs-check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 工程文件完整性
+        run: |
+          set -e
+          for f in AGENTS.md PROJECT.md STATE.md MEMORY.md DECISIONS.md CHANGELOG.md                    docs/architecture.md docs/sync-spec.md docs/permissions.md                    docs/collab-protocol.md docs/ui-design.md docs/security.md                    docs/ci-cd.md docs/research/2026-12-技术调研.md                    docs/plans/stage-1.md; do
+            test -s "$f" || { echo "MISSING $f"; exit 1; }
+          done
+          echo "OK: 工程文件齐全"
+      - name: 敏感文件拦截
+        run: |
+          set -e
+          bad=$(git ls-files | grep -Ei '(^|/)(unlock_secret\.txt|.*\.(jks|keystore|p12|pem)|secrets\.properties|\.env)$' || true)
+          if [ -n "$bad" ]; then echo "FORBIDDEN:"; echo "$bad"; exit 1; fi
+          echo "OK: 无凭据入库"
+      - name: ADR 索引一致性
+        run: |
+          set -e
+          n=$(ls docs/adr/*.md | wc -l)
+          echo "ADR count: $n"
+          test "$n" -ge 6
