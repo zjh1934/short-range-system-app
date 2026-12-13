@@ -49,9 +49,9 @@ class GuardHealthWorker(appContext: Context, params: WorkerParameters) : Corouti
             val last = prefs.getLong(KEY_LAST_ALERT, 0L)
             if (now - last > 60 * 60_000L) {
                 prefs.edit().putLong(KEY_LAST_ALERT, now).apply()
-                val title = if (!accessibilityOk) "守护已经停止" else "使用情况访问被关闭"
+                val title = if (!accessibilityOk) "叮——系统执行端失效" else "叮——终端权限被关闭"
                 val text = if (!accessibilityOk)
-                    "无障碍服务被系统关掉了，拦截现在不会生效。点一下重新开启。"
+                    "无障碍服务被系统关掉了，封禁现在不会生效。点一下重新开启。"
                 else "没有使用情况访问，统计不会生效。点一下重新开启。"
                 Notifications.notify(ctx, Notifications.ID_WARN, Notifications.simple(ctx, Notifications.CHANNEL_WARN, title, text))
             }

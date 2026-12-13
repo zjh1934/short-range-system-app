@@ -69,9 +69,9 @@ class GuardService : AccessibilityService() {
                 lastTriggerAt[pkg] = now
                 performGlobalAction(GLOBAL_ACTION_HOME)
                 overlay.show(
-                    title = "已锁定 · ${d.reason.name}",
-                    subtitle = d.taskTitle ?: "完成任务并通过审核后解锁",
-                    actionLabel = "返回任务",
+                    title = "叮——封禁生效",
+                    subtitle = d.taskTitle ?: "完成系统任务并通过审核后解封",
+                    actionLabel = "返回系统面板",
                     onAction = { startActivity(Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 )
             }

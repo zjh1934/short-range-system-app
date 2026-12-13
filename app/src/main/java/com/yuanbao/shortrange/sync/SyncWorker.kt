@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.tts.SystemSpeaker
+import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.verify.DeviceIdentity
 import com.yuanbao.shortrange.verify.UnlockGate
 import kotlinx.coroutines.Dispatchers
@@ -40,9 +41,28 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     for (v in UnlockGate.evaluate(r.snapshot, store, deviceHash)) {
                         store.markVerified(v.item.id, v.item.nonce, v.untilMs, v.item.packages)
                     }
-                    val titles = r.snapshot.tasks.filter { it.status == "issued" }.joinToString("。") { it.title }
-                    val tts = r.snapshot.tts.firstOrNull()?.text
-                    SystemSpeaker(applicationContext).speak(tts ?: titles.ifBlank { "系统状态已更新" })
+                    val speaker = SystemSpeaker(applicationContext)
+                    // 新公告优先：一条任务只播报一次（去重表），播报词用系统侧 tts_line
+                    val fresh = r.snapshot.tasks.filter {
+                        it.status == "issued" && it.id !in store.announcedTaskIds()
+                    }
+                    if (fresh.isNotEmpty()) {
+                        speaker.announce(SystemCopy.announce(fresh.first()))
+                        fresh.forEach { store.markAnnounced(it.id) }
+                    } else {
+                        val lastReview = r.snapshot.reviews.lastOrNull()
+                        if (lastReview != null && lastReview.version > store.lastAnnouncedReviewVersion()) {
+                            speaker.announce(
+                                if (lastReview.result == "approved") SystemCopy.approved(lastReview.reason)
+                                else SystemCopy.rejected(lastReview.reason)
+                            )
+                            store.markAnnouncedReviewVersion(lastReview.version)
+                        } else {
+                            val legacy = r.snapshot.tts.firstOrNull()?.text
+                            if (!legacy.isNullOrBlank()) speaker.announce(legacy)
+                            else speaker.announce(SystemCopy.statusUpdated())
+                        }
+                    }
                 }
                 store.markSync(200)
                 Result.success()

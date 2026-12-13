@@ -36,3 +36,12 @@
 - 后端降级：`BackendManager.select()` 纯函数 L2→L1→L0→NONE；Shizuku/Dhizuku 用反射软接入探活，避免可选高权限变成硬依赖；固定签名让"授权按 UID+签名绑定"成立。
 - **解锁闭环**：`SyncWorker` 每次 200 后跑 `UnlockGate.evaluate` → `SignatureVerifier`（Ed25519 + nonce + 撤销 + 有效期 + 设备绑定）→ `SyncStore.markVerified` 写窗口 → `Enforcer` 在窗口内放行、过期回锁。签发用 `tools/sign_unlock.py`，私钥不入库不交付。
 - UI：按 GitHub skill `dinoy-raj/material-3-expressive-skill`（MIT）的 M3E 准则改版，token 化、五态齐全、权限引导页。
+
+## 9. 系统流角色纠偏（2026-12-14，ADR-0015）
+
+- 方向：`docs/系统设定.md` 是产品宪法——我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务。工程链路（ETag/锁机/验签/订阅）不变，改的是角色与呈现层。
+- 协议 v2：`system`（人格/宿主档案/播报日志）+ 任务叙事字段（type/difficulty/narrative/tts_line/penalty/xp/reward 文案）；v1 字段全保留、新字段可选，`ignoreUnknownKeys` 兼容。
+- 播报：`SystemCopy` 台词库（纯函数、单测）+ `SyncWorker` 新公告去重播报 / 裁决播报 / 兼容 `tts[]`；`SystemSpeaker.announce` 是语义入口；面板有「重播系统播报」按钮。
+- 面板：宿主档案条（Lv/称号/XP/streak/累计通过）→ 系统公告大卡（编号/类型/难度/叙事/时限/证据/惩罚预告/奖励预告/XP）→ 系统日志/裁决 → 奖惩状态；工程细节下沉「TERMINAL DIAGNOSTICS」次级卡。
+- 执行端口吻：遮罩「叮——封禁生效」、常驻通知「系统面板 · 执行中」、自检提醒「叮——系统执行端失效」。
+- 第一条真实主线任务 `task-001 系统绑定确认` 已由系统下发到私密仓 v2 快照；APP 拉取后即播报并展示公告。

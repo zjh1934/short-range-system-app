@@ -18,3 +18,12 @@
 | 3–6 | ⏳ | 见 STATE.md「下一步」与「阻塞」 |
 
 最终 CI：run **49158004517 success**，30 个单测全过，artifact `short-range-system-0.1.79-79`。
+
+## 角色纠偏轮追加（2026-12-14，ADR-0015）
+
+| # | 结果 | 证据 |
+| --- | --- | --- |
+| 7 系统流角色定位与产品宪法 | ✅ | `docs/系统设定.md`、ADR-0015、`PROJECT.md` 角色不变量 |
+| 8 协议 v2 + 第一条真实主线任务 | ✅ | 私密仓 `state.json` v2 / schema / `tasks/task-001.md`；公开仓 `StateModels.kt` v2 |
+| 9 系统播报与面板改版 | ✅ | `SystemCopy.kt` + 5 个单测、`SystemScreen.kt` 系统面板、`SyncWorker` 去重播报、执行端口吻统一 |
+| 10 工程文件与 GitHub 界面 | ✅ | 本文件、DECISIONS、README、research 第四轮、code-provenance、仓库描述/topics |

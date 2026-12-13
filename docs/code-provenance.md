@@ -46,3 +46,14 @@
 ## 发布通道新增（2026-12-14）
 
 `tools/update_release_feed.py` 为本仓自写；`gh release create` 为 GitHub CLI 官方命令；`/releases/latest/download/<asset>` 与 `releases.atom` 均为 GitHub 官方公开能力，无第三方依赖、无新增许可义务。
+
+## 角色纠偏轮新增来源（2026-12-14，ADR-0015）
+
+| 本轮改动 | 依据 | 许可/性质 |
+| --- | --- | --- |
+| `docs/系统设定.md` 角色契约与口吻 | 百度百科「网络小说中主角获得特殊系统的设定类型」：系统发布任务→奖励/惩罚循环、面板数据化、经验值/等级 | 公开资料，引用观点 |
+| 「叮——」播报钩子 | 起点中文网《【妄谈】系统流》：以「叮!」开头；系统给出主线目标-接受-发布任务-完成-奖励-新任务 | 公开资料，引用观点 |
+| 四档难度 / XP / 称号 / streak | Life RPG（Fossdroid, 2026-10-27, GPL-3.0）quest 四档、XP、等级、连续打卡、称号（只读思路，不复制 GPL 代码） | GPL-3.0（仅参考） |
+| Persona / 与系统对话 / 任务感知面板 | System-SL（GitHub, GPL-3.0-or-later, "Arise, Player"） | GPL-3.0（仅参考） |
+| 终端风主题思路 | LifeOS（GitHub, Kotlin/Compose, 8-bit Console 等主题预设） | 仅参考 |
+| `ui/SystemCopy.kt` `SystemAnnouncement` `HostStatusBar` | 本仓自写，按 M3E skill 准则与产品宪法落台词与面板 | 本仓 |

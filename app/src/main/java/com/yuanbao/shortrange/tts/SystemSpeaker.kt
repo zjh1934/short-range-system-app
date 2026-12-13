@@ -23,6 +23,9 @@ class SystemSpeaker(context: Context) : TextToSpeech.OnInitListener {
         if (ready) speakNow(text, utteranceId) else pending = text to utteranceId
     }
 
+    /** 系统播报的语义入口：文案层负责「叮——」与角色口吻，本类只保证 QUEUE_FLUSH 打断旧队列。 */
+    fun announce(text: String) = speak(text)
+
     private fun speakNow(text: String, id: String) {
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
     }

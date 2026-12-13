@@ -39,7 +39,7 @@ class GuardianService : Service() {
         runCatching {
             ServiceCompat.startForeground(
                 this, Notifications.ID_GUARD,
-                Notifications.guardNotification(this, "短距离系统 · 守护中", "任务与拦截策略正在生效"),
+                Notifications.guardNotification(this, "系统面板 · 执行中", "任务公告与封禁策略正在生效"),
                 type
             )
         }

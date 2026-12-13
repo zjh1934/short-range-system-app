@@ -60,6 +60,17 @@ class SyncStore(context: Context) {
     fun deviceHash(): String = p.getString(KEY_DEVICE_HASH, "") ?: ""
     fun saveDeviceHash(v: String) = p.edit().putString(KEY_DEVICE_HASH, v).apply()
 
+    /** 系统公告播报去重：同一任务 id 只播报一次，避免每次 200 都念「叮」。 */
+    fun announcedTaskIds(): Set<String> = p.getStringSet(KEY_ANNOUNCED_TASKS, emptySet()) ?: emptySet()
+    fun markAnnounced(id: String) {
+        val s = announcedTaskIds().toMutableSet(); s.add(id)
+        p.edit().putStringSet(KEY_ANNOUNCED_TASKS, s).apply()
+    }
+
+    /** 裁决播报水位：只对新 version 的审核结论播报一次。 */
+    fun lastAnnouncedReviewVersion(): Int = p.getInt(KEY_LAST_REVIEW_VERSION, 0)
+    fun markAnnouncedReviewVersion(v: Int) = p.edit().putInt(KEY_LAST_REVIEW_VERSION, v).apply()
+
     fun monotonicWatermark(): Long = p.getLong(KEY_WATERMARK, 0L)
     fun bumpWatermark(nowElapsed: Long) {
         if (nowElapsed > monotonicWatermark()) p.edit().putLong(KEY_WATERMARK, nowElapsed).apply()
@@ -76,6 +87,8 @@ class SyncStore(context: Context) {
         private const val KEY_WATERMARK = "watermark"; private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_LAST_CODE = "last_code"; private const val KEY_WINDOWS = "unlock_windows"
         private const val KEY_DEVICE_HASH = "device_hash"
+        private const val KEY_ANNOUNCED_TASKS = "announced_tasks"
+        private const val KEY_LAST_REVIEW_VERSION = "last_review_version"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }
