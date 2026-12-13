@@ -1,0 +1,77 @@
+package com.yuanbao.shortrange.sync
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.yuanbao.shortrange.data.SyncStore
+import com.yuanbao.shortrange.tts.SystemSpeaker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
+
+/** 单文件条件请求 + 幂等落库 + 退避交给 WorkManager（跨进程死亡/重启仍生效）。 */
+class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val store = SyncStore(applicationContext)
+        when (val r = RelayClient(store).fetch(SyncStore.RELAY_OWNER, SyncStore.RELAY_REPO)) {
+            is RelayClient.FetchResult.NotModified -> {
+                store.markSync(304)                     // 304 不解析、不记失败、不动退避
+                Result.success()
+            }
+            is RelayClient.FetchResult.Changed -> {
+                if (r.snapshot.version <= store.version()) {
+                    // version 必须单调，拒绝回退快照
+                    store.save(r.etag, store.version(), r.rawJson)
+                } else {
+                    store.save(r.etag, r.snapshot.version, r.rawJson)
+                    val titles = r.snapshot.tasks.filter { it.status == "issued" }.joinToString("。") { it.title }
+                    val tts = r.snapshot.tts.firstOrNull()?.text
+                    SystemSpeaker(applicationContext).speak(tts ?: titles.ifBlank { "系统状态已更新" })
+                }
+                store.markSync(200)
+                Result.success()
+            }
+            is RelayClient.FetchResult.Failure -> {
+                store.markSync(r.code)
+                // 401/404 多为凭据/授权问题（私有仓 404≈未授权）：保持锁定态，不空转重试
+                if (r.code == -1 || r.code == 403 || r.code == 429 || r.code >= 500) Result.retry()
+                else Result.success()
+            }
+        }
+    }
+
+    companion object {
+        const val UNIQUE_ONE_SHOT = "relay-sync"
+        const val UNIQUE_PERIODIC = "relay-sync-periodic"
+
+        private fun constraints() = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /** 事件触发（开屏/推送/进前台/手动）：唯一工作名 KEEP 防抖。 */
+        fun enqueue(ctx: Context) {
+            val req = OneTimeWorkRequestBuilder<SyncWorker>()
+                .setConstraints(constraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniqueWork(UNIQUE_ONE_SHOT, ExistingWorkPolicy.KEEP, req)
+        }
+
+        /** 基线：WorkManager 周期下限 15 分钟，永不精确；绝大多数是 304，配额≈0。 */
+        fun schedule(ctx: Context) {
+            val req = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(constraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(UNIQUE_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+    }
+}
