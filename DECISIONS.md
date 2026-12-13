@@ -1,0 +1,12 @@
+# DECISIONS.md · 决策索引
+
+ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
+
+| 编号 | 决策 | 状态 |
+| --- | --- | --- |
+| 0001 | 单文件 state.json + ETag 条件请求作为唯一同步协议 | Accepted |
+| 0002 | 推送只作唤醒，授权只来自带签名的权威快照 | Accepted |
+| 0003 | Ed25519 非对称签名解锁，替代「只有系统知道的密码」 | Accepted |
+| 0004 | 权限分级 L0/L1/L2：无障碍 → Shizuku → Dhizuku/Device Owner | Accepted |
+| 0005 | 双仓边界：源码公开、控制私密；凭据三把钥匙分离 | Accepted |
+| 0006 | 工程文件即状态：AGENTS/STATE/MEMORY/CHANGELOG/ADR 体系 | Accepted |
