@@ -63,3 +63,10 @@ L2 探活(Dhizuku/DO) ──挂──> L1 探活(Shizuku) ──挂──> L0 �
 - 第三方 App 拦不住 Home 手势；Yike 明确说锁机只是常驻遮罩近似实现，Brig 也承认 Home 可离开任何 App。
 - UsageStats 前台识别有 0.5–2s 延迟（知止），AppLock 标为实验性后端（250ms 轮询），因此**关键拦截必须靠无障碍事件**。
 - 用户仍可强停/卸载/ADB 撤销；L2 只是把成本抬高。定位是自律摩擦，不是监狱。
+
+
+## 阶段 1 落地补记
+
+- 已装应用发现：`<queries>` + launcher intent + `QUERY_ALL_PACKAGES`（官方允许用例含无障碍/设备管理应用；侧载分发不受 Play 审核），实现见 `apps/InstalledApps.kt`。[citation:1][citation:2]
+- Manifest 已声明 INTERNET / POST_NOTIFICATIONS / SYSTEM_ALERT_WINDOW / PACKAGE_USAGE_STATS / QUERY_ALL_PACKAGES / FOREGROUND_SERVICE(_DATA_SYNC) / USE_FULL_SCREEN_INTENT / RECEIVE_BOOT_COMPLETED；无障碍服务配置 `res/xml/accessibility_config.xml` 不开 `canRetrieveWindowContent`（不读屏幕内容）。
+- BootReceiver 只重建 WorkManager 调度，不直接起 dataSync FGS —— 正是绕开 Android 15 的 BOOT_COMPLETED 限制。
