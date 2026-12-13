@@ -58,7 +58,7 @@ class GuardService : AccessibilityService() {
                 overlay.show(
                     "已锁定 · ${d.reason.name}",
                     d.taskTitle ?: "完成任务并通过审核后解锁",
-                    "返回任务"
+                    "返回任务",
                     onAction = { startActivity(Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 )
             }
