@@ -1,0 +1,48 @@
+# UI 设计规格
+
+## 视觉基调
+
+「系统终端」感：深色底（近黑）、单一强调色（冷青/琥珀）、大字号高对比、Material 3、少量弹性动效（参考 Brig 的 M3 Expressive 与 Halt 的呼吸冷静倒计时）。信息密度低、一眼看懂现在该干什么。
+
+## 页面 / 组件清单
+
+| 组件 | 内容 | 状态来源 |
+| --- | --- | --- |
+| `TaskHomeScreen` | 当前任务大卡：标题、deadline 倒计时、证据要求 chips、「提交验收」按钮 | `tasks[]` 中 status=issued/in_progress |
+| `TtsBanner` | 播报文案 + 重播按钮；静音时显示「TTS 不可用，已降级为通知」 | `tts[]` |
+| `ReviewScreen` | approved/rejected 徽标 + `reason` 全文 + 重交入口 | `reviews[]` |
+| `UnlockBar` | 剩余解锁时长进度条 + 已放行的应用名；归零自动回锁 | `unlocks[]`（验签后） |
+| `LockOverlay` | 全屏遮罩：当前任务、冷静倒计时、返回专注按钮；不可简单划走 | `Enforcer.decide()=Block` |
+| `SubmitSheet` | 选图/拍照/文字输入 + 提交状态（outbox 排队/已提交/失败） | 本地 outbox |
+| `PermissionGuide` | 分级权限清单（L0/L1/L2）+ 机型识别的一键跳转 + 自检结果 | 权限探活 |
+| `DiagnosticsScreen` | ETag、version、上次同步、剩余配额头、`WorkInfo`、后端存活 | 本地诊断 |
+| 常驻通知 | 进行中任务 + 剩余时间；预警；服务存活状态 | 本地状态 |
+| 锁屏 widget（Glance） | 当前任务 + 剩余时间，点击进 APP | Room Flow |
+
+## 状态 → UI 映射
+
+| 系统状态 | UI 表现 |
+| --- | --- |
+| 新任务 | TTS 播报 + 任务卡 + 高优先级通知 + widget 刷新 |
+| 审核通过 | 通过页动效 + 解锁进度条开始 |
+| 审核驳回 | 驳回页 + 理由 + 重交按钮，锁策略不变 |
+| 解锁窗口过期 | 进度条归零，自动回 `LockOverlay` 就绪态 |
+| 离线 / 配额耗尽 / 304 常态 | 无打扰；`DiagnosticsScreen` 才显示细节 |
+| 后端全挂 | 高优先级通知「守护已失效，点击恢复」+ 保持锁定态 |
+
+## 遮罩与锁屏交互
+
+- 全屏 `TYPE_APPLICATION_OVERLAY` + `setShowWhenLocked(true)`（Brig 用于盖在系统 keyguard 上）；全屏 intent 通知作为无障碍服务掉线时的兜底。
+- 冷静倒计时（10–30s）、呼吸动效、「返回专注」按钮；`performGlobalAction(HOME)` 把用户从娱乐 App 踢出去。
+- 拨号、短信、系统设置、本 APP 永远白名单；遮罩不覆盖紧急呼叫。
+- Android 15+ 注意：有 `SYSTEM_ALERT_WINDOW` 且**当前有可见叠加窗口**，才能从后台启动 FGS。
+
+## 通知与 widget 纪律
+
+- Glance `provideGlance` 在主线程，重活移后台；receiver 有严格 10 秒限制，超时委托 WorkManager；`updatePeriodMillis` 不要过频（建议 ≤1 次/小时，变化由 worker 主动 `updateAppWidgetState` 触发）。
+- 通知渠道分级：守护状态（静默常驻）、任务提醒（高优先级/全屏 intent）、审核结果、预警。
+- TTS 与通知互斥降级：TTS 可用就不重复轰炸通知；静音时反过来。
+
+## 可访问性与容错
+
+字号跟随系统、对比度达标、按钮有内容描述；所有关键状态同时有视觉 + 文字（不靠颜色单通道）；深色/浅色双主题；错误态给可操作出口而不是空白页。
