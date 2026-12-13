@@ -3,8 +3,10 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**阶段 1 / 2 / 3 核心链路完成（CI 绿）+ 发布订阅通道接通 → 真机配置与 L2 Binder 代理待推进**
-- 最新发布：`v0.1.81`（短距离系统 0.1.81），asset `short-range-system.apk` 8,288,877 B + `SHA256SUMS.txt`；CI run 49159061115 success
+- 当前阶段：**系统流角色定位纠偏完成（ADR-0015）+ 协议 v2 + 面板改版 + 第一条真实主线任务下发 → 真机配置与 L2 Binder 代理待推进**
+- 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
+- 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
+- 最新发布：`v0.1.86`（短距离系统 0.1.86，CI run 49160265924 success，artifact `short-range-system-0.1.86-86` 7,896,215 B，35 单测全过）
 - 订阅地址（推荐）：`https://cdn.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom`；官方备选 `https://github.com/zjh1934/short-range-system-app/releases.atom`
 - 安装包直链：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk`
 - 仓库：公开 `zjh1934/short-range-system-app`（描述与 topics 已同步维护），私密 `zjh1934/short-range-system-relay`

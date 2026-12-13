@@ -57,3 +57,6 @@
 | Persona / 与系统对话 / 任务感知面板 | System-SL（GitHub, GPL-3.0-or-later, "Arise, Player"） | GPL-3.0（仅参考） |
 | 终端风主题思路 | LifeOS（GitHub, Kotlin/Compose, 8-bit Console 等主题预设） | 仅参考 |
 | `ui/SystemCopy.kt` `SystemAnnouncement` `HostStatusBar` | 本仓自写，按 M3E skill 准则与产品宪法落台词与面板 | 本仓 |
+
+### 本轮 Kotlin 踩坑备忘
+- `"$DING验收通过"` 中中文字符属于合法标识符字符，编译器找 `DING验收通过` 变量 ⇒ `Unresolved reference`；必须写 `"${DING}验收通过"`。已由 CI 红灯暴露并修复（issue #5）。

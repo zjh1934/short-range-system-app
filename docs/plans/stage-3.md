@@ -19,6 +19,8 @@
 
 最终 CI：run **49158004517 success**，30 个单测全过，artifact `short-range-system-0.1.79-79`。
 
+纠偏轮最终 CI：run **49160265924 success**，35 单测全过，Release `v0.1.86` / artifact `short-range-system-0.1.86-86`。
+
 ## 角色纠偏轮追加（2026-12-14，ADR-0015）
 
 | # | 结果 | 证据 |

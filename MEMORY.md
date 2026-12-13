@@ -71,3 +71,16 @@
 - Git Data API（create tree with `base_tree` + commit + update ref）**一次 commit 批量推 N 个文件**，避免逐文件 PUT 触发一串 CI 与 concurrency cancel，是本项目后续推送的标准做法。
 - Shizuku 授权按 UID + 应用签名绑定 ⇒ ADR-0007 的固定签名是 L1/L2 后端的前提，换签名要重新授权。
 - Ed25519 验签顺序：公钥指纹多点校验 → canonical 串 → 验签 → 设备绑定（可空） → nonce → 撤销 → 有效期；`canonical` 含 deviceHash 字段，签发工具与 APP 必须逐字一致。
+
+## 用户口径（方向纠偏，最高优先级）
+
+- **这是小说/短剧里的「系统金手指」**：我（AI）扮演**系统**角色，用户是**宿主**，安卓 APP 是**系统面板**；核心是「系统发布任务 → 宿主执行提交证据 → 系统审核 → 奖励/惩罚 → 新任务」的循环与角色扮演感，不是普通自律工具/效率工具。大方向不许跑偏。
+- 用户会直接指出跑偏并要我继续完善软件；纠偏后以"角色体验是否更完整"为验收标准之一，而非只报 CI/文件数。
+
+## 技术结论（纠偏轮新增）
+
+- 系统流结构（百度百科/起点）：系统发布任务、奖励/惩罚循环驱动成长；经验值/等级/积分把「变强」量化；面板数据化是一切功能前提；播报以「叮!」起头；系统立场可中性执行型。
+- 2026 可参照产品形态：Life RPG（quest 四档难度 Easy/Medium/Hard/Legendary + XP/等级/streak/称号，GPL-3.0 只读思路）、System-SL（"Arise, Player"、Persona Builder、与系统对话、任务感知，GPL-3.0 只读）、LifeOS（8-bit Console 终端风主题）、Habit-Maker/Frequent Habits（奖励式打卡、streak/积分/成就）。
+- 协议 v2 兼容策略：v1 全部必填字段保留，新字段（system/type/difficulty/narrative/tts_line/penalty/xp/reward 文案）均可选，APP `ignoreUnknownKeys` ⇒ 旧快照仍可解析，不破坏锁机/验签链路。
+- Kotlin 坑：`"$DING中文"` 中中文字符会被并入标识符（Unresolved reference 'DING中文'），必须写 `"${DING}中文"`；已写进单测与 code-provenance 备忘。
+- 系统播报去重：任务 id 集合 + 裁决 version 水位，避免每次 200 都念「叮」；`tts[]` 保留作 v1 兼容回退。

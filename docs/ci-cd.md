@@ -57,6 +57,10 @@ Actions Artifact（默认保留期）→ 手动下载安装；稳定后走 GitHu
 CI 验收：run 49155387483 success。GitHub annotation 提示 setup-java@v4 已弃用、Node20 被强制迁到 Node24，后续可迁 v5，不影响当前构建。
 
 
+## 角色纠偏轮最新验收
+
+run **49160265924 success**（commit `7f671f4`），35 个单测全过，Release `v0.1.86` / artifact `short-range-system-0.1.86-86`（7,896,215 B）。红灯一次为 Kotlin 模板歧义（`$DING中文`），已修复并关 issue #5。订阅源由 CI 自动回写，`[skip ci]` 未触发循环出包。
+
 ## 阶段 3 最新验收
 
 run **49158004517 success**（commit `cd4ce94`），artifact `short-range-system-0.1.79-79`（7,882,580 B），30 个 JVM 单测全过。本轮起改用 Git Data API 一次批量 commit 推送多文件，避免逐文件 PUT 触发一串 CI 被 concurrency 取消。

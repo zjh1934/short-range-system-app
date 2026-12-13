@@ -46,3 +46,12 @@
 - 实测：CI run **49159061115 success**（12 步全绿，30 单测），Release `v0.1.81`、直链重定向到 `release-assets.githubusercontent.com`、官方 atom 1 条 entry、自建 feed 1 条 enclosure 全部核对通过。沙盒出口对 `release-assets.githubusercontent.com` 返回策略 403（与 maven central 相同的环境策略限制，非仓库配置问题），故直链以 GitHub 官方能力为准，未在本环境下载实体文件。
 - 国内友好性：`cdn.jsdelivr.net/gh/...@main/feeds/release.atom` 实测 200 且 `content-type: application/atom+xml`（优于 raw 的 text/plain），列为首选订阅地址；`fastly.jsdelivr.net` 在本环境 403，不作推荐。
 - 工程文件维护：ADR-0014、DECISIONS、README 订阅段、ci-cd、code-provenance、docs-check 清单（≥14 ADR + 两个工具）、STATE/CHANGELOG 本文件；仓库描述与 topics 上轮已同步。
+
+## 2026-12-14 · 方向纠偏：系统流金手指（ADR-0015）
+
+- 用户指出大方向不能跑偏：这是**小说/短剧里的系统金手指**，我扮演系统角色发布任务，不是"自律守护工具"。按 AGENTS.md 补上下文（STATE/MEMORY/PROJECT/schema/UI）并做第四轮资料：百度百科系统流词条、起点《【妄谈】系统流》《统治网文20年》、Life RPG（2026-10, GPL-3.0 只读思路）、System-SL、LifeOS、Habit-Maker/Frequent Habits。
+- 设计先于代码：第一批 commit `389a0df` 落 `docs/系统设定.md`（产品宪法）、ADR-0015、PROJECT.md 角色不变量、ui-design 方向；relay commit `4cad680` 落协议 v2（schema v2 / example / 模板 / 写入规范 / 验收手册 / dry-run / 中转仓设计 / README）+ **真实第一条主线任务 task-001** 与归档。
+- 第二批 commit `cc9ee91` 落 17 文件：`StateModels.kt` v2、`SystemCopy.kt` 台词库、`SystemScreen.kt` 系统面板（宿主档案条 + 系统公告大卡 + 系统日志 + 终端诊断下沉）、`SyncWorker` 去重播报/裁决播报、`SyncStore` 播报水位、`SystemSpeaker.announce`、执行端三处口吻、5 个新单测、工程文件全套；GitHub 界面 description/topics 同步。
+- 红灯一次：Kotlin `"$DING验收通过"` 把中文当标识符导致 `Unresolved reference 'DING验收通过'`，改 `${DING}` 后 commit `7f671f4` 修复；issue #5 已关。
+- **最终验收**：run **49160265924 success**，35 单测全过，Release `v0.1.86`、artifact `short-range-system-0.1.86-86`（7,896,215 B），订阅源由 CI 自动回写。订阅地址不变。
+- 角色体验验收项：面板一级信息层无工程术语、播报以「叮——」起头、公告含惩罚/奖励预告与 XP、审核结论带理由、宿主档案只绑 approved、奖惩确定性执行。
