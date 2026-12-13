@@ -1,0 +1,28 @@
+# Android
+*.iml
+.gradle/
+/local.properties
+/.idea/
+/build/
+app/build/
+captures/
+.externalNativeBuild
+.cxx/
+
+# 凭据与密钥（最高优先级）
+*.jks
+*.keystore
+keystore_base64.txt
+unlock_secret.txt
+*_private.pem
+*.p12
+secrets.properties
+.env
+github.token
+*token*.txt
+!docs/**/*token*.md
+
+# 本地产物
+*.apk
+*.aab
+dist/
