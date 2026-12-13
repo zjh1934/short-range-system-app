@@ -3,7 +3,10 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**阶段 1 / 2 / 3 核心链路完成（CI 绿）→ 真机配置与 L2 Binder 代理待推进**
+- 当前阶段：**阶段 1 / 2 / 3 核心链路完成（CI 绿）+ 发布订阅通道接通 → 真机配置与 L2 Binder 代理待推进**
+- 最新发布：`v0.1.81`（短距离系统 0.1.81），asset `short-range-system.apk` 8,288,877 B + `SHA256SUMS.txt`；CI run 49159061115 success
+- 订阅地址（推荐）：`https://cdn.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom`；官方备选 `https://github.com/zjh1934/short-range-system-app/releases.atom`
+- 安装包直链：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/short-range-system.apk`
 - 仓库：公开 `zjh1934/short-range-system-app`（描述与 topics 已同步维护），私密 `zjh1934/short-range-system-relay`
 - 固定身份：`applicationId = com.yuanbao.shortrange`；`versionCode = git rev-list --count HEAD`；固定证书 SHA-256 `E4:C5:B1:92:71:02:FE:E3:A0:9A:F6:57:1A:0D:9E:ED:C0:0F:E6:97:8E:B5:DB:D9:E7:8D:8C:24:C1:CE:F2:98`
 - 解锁公钥指纹：`F2DB8F5ADFCBB4BD81BFD4A601F0234477FB3816639251276F54F12C3FDD8FC4`（公钥非机密，已进源码；私钥在 workspace 600，未入库未交付）
@@ -31,7 +34,7 @@
 
 ## 下一步
 
-1. 真机配置（用户侧）：装 APK → 开 L0 权限 → 填只读 PAT → 配 ntfy Secrets/topic → 发一条 dry-run 任务 → 完整闭环
+1. 真机配置（用户侧）：订阅/直链拿 APK → 装 APK → 开 L0 权限 → 填只读 PAT → 配 ntfy Secrets/topic → 发一条 dry-run 任务 → 完整闭环
 2. 阶段 2.5：Dhizuku `binderWrapper(DPM)` 真实调用 `setApplicationHidden` 等（目前只有状态探测与策略清单，不假装完成）
 3. 阶段 3 剩余：提交通道 B（Room outbox）、凭据轮换、亮色/大屏/200% 字体真机验证
 4. 用户拍板后启用任务池模板与定时发布

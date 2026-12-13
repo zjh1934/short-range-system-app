@@ -37,3 +37,12 @@
 - relay 仓批量推 4 文件：`.github/workflows/wake.yml`（push state.json → 无语义 tick）+ 中转仓设计/写入规范/README 同步。
 - 工程文件维护：STATE/CHANGELOG/MEMORY/DECISIONS、ADR 0010–0013、code-provenance、implementation-notes、research 第三轮、stage-2 打勾/stage-3 计划、README、docs-check 清单（≥13 ADR + tools/sign_unlock.py）、仓库 description + 10 topics。
 - 验收可核对：commits `05676c4` / `f76a052` / `33b03be` / `cd4ce94`，CI runs 49157112906、49158004517，artifact 两次出包，公开仓敏感扫描不含任何私钥/token。
+
+## 2026-12-14 · 发布与订阅通道（ADR-0014）
+
+- 用户要在手机端 RSS/Atom 订阅器里填一个地址持续拿最新版 APK。查得此前只有 Actions artifact（30 天过期、下载需登录），不能做公开订阅源，故改 `build-apk.yml`：`permissions.contents: write` + `gh release create` 发 Release，asset 名固定 `short-range-system.apk` / `SHA256SUMS.txt`，tag `v0.1.<versionCode>`，已存在则 `--clobber` 覆盖。
+- 固定 asset 名 ⇒ 官方稳定直链 `/releases/latest/download/short-range-system.apk`；官方 `releases.atom` 自动有 entry。
+- 新增 `tools/update_release_feed.py`：生成 `feeds/release.atom`，每 entry 带 `rel="enclosure" type="application/vnd.android.package-archive"` 指向 APK 直链；CI 发版后用 `GITHUB_TOKEN` 回写，`[skip ci]` 不触发下游工作流（与踩坑备忘一致，本轮再次验证无循环出包）。
+- 实测：CI run **49159061115 success**（12 步全绿，30 单测），Release `v0.1.81`、直链重定向到 `release-assets.githubusercontent.com`、官方 atom 1 条 entry、自建 feed 1 条 enclosure 全部核对通过。沙盒出口对 `release-assets.githubusercontent.com` 返回策略 403（与 maven central 相同的环境策略限制，非仓库配置问题），故直链以 GitHub 官方能力为准，未在本环境下载实体文件。
+- 国内友好性：`cdn.jsdelivr.net/gh/...@main/feeds/release.atom` 实测 200 且 `content-type: application/atom+xml`（优于 raw 的 text/plain），列为首选订阅地址；`fastly.jsdelivr.net` 在本环境 403，不作推荐。
+- 工程文件维护：ADR-0014、DECISIONS、README 订阅段、ci-cd、code-provenance、docs-check 清单（≥14 ADR + 两个工具）、STATE/CHANGELOG 本文件；仓库描述与 topics 上轮已同步。

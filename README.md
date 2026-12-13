@@ -27,7 +27,13 @@ UI 按 GitHub 上的 skill `dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0
 
 ## 拿最新版安装包
 
-**订阅地址**（填进 RSS / Atom / JSON Feed 订阅器）：
+**订阅地址**（填进 RSS / Atom / JSON Feed 订阅器，推荐 CDN 版，国内更稳且带 APK 附件直链）：
+
+```
+https://cdn.jsdelivr.net/gh/zjh1934/short-range-system-app@main/feeds/release.atom
+```
+
+备选（GitHub 官方源，零维护）：
 
 ```
 https://github.com/zjh1934/short-range-system-app/releases.atom
