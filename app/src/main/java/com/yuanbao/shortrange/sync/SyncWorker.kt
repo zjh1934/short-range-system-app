@@ -13,6 +13,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.tts.SystemSpeaker
+import com.yuanbao.shortrange.verify.DeviceIdentity
+import com.yuanbao.shortrange.verify.UnlockGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -33,6 +35,11 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     store.save(r.etag, store.version(), r.rawJson)
                 } else {
                     store.save(r.etag, r.snapshot.version, r.rawJson)
+                    val deviceHash = DeviceIdentity.hash(applicationContext)
+                    store.saveDeviceHash(deviceHash)
+                    for (v in UnlockGate.evaluate(r.snapshot, store, deviceHash)) {
+                        store.markVerified(v.item.id, v.item.nonce, v.untilMs, v.item.packages)
+                    }
                     val titles = r.snapshot.tasks.filter { it.status == "issued" }.joinToString("。") { it.title }
                     val tts = r.snapshot.tts.firstOrNull()?.text
                     SystemSpeaker(applicationContext).speak(tts ?: titles.ifBlank { "系统状态已更新" })

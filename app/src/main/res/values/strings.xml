@@ -2,4 +2,6 @@
 <resources>
     <string name="accessibility_description">监听前台应用切换，按系统下发的任务与解锁指令拦截受管应用，不读取屏幕内容、不上传任何数据。</string>
     <string name="guard_channel">守护状态</string>
+    <!-- 与 SignatureVerifier.PUBKEY_SHA256 相同的第二份指纹，供多点交叉校验 -->
+    <string name="pubkey_sha256">F2DB8F5ADFCBB4BD81BFD4A601F0234477FB3816639251276F54F12C3FDD8FC4</string>
 </resources>

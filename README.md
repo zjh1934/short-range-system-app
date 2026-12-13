@@ -4,11 +4,26 @@
 
 - **本仓公开**：Android 源码、工程文件、设计与调研。
 - **控制仓私密**：`short-range-system-relay`（私有），存 `state.json` 权威快照、任务与审核归档。公开仓不含任何凭据、私钥或用户数据。
-- **当前阶段**：**阶段 1 完成**（CI 绿灯，出固定签名 APK），见 `STATE.md`。
+- **当前阶段**：阶段 1 / 2 / 3 核心链路完成（CI 绿灯、固定签名出包、验签闭环接通），见 `STATE.md`。
 
 ## 固定身份（升级不卸载重装）
 
-`applicationId = com.yuanbao.shortrange` · `versionCode = git rev-list --count HEAD` · 固定 PKCS12 签名（4 个 Actions Secrets，debug/release 共用）。证书 SHA-256 指纹见 ADR-0007。
+`applicationId = com.yuanbao.shortrange` · `versionCode = git rev-list --count HEAD` · 固定 PKCS12 签名（4 个 Actions Secrets，debug/release 共用）。证书 SHA-256 指纹见 ADR-0007。**换签名会让 Shizuku / Dhizuku 的授权记录失效**，所以固定签名不只是安装问题，也是高权限后端的前提。
+
+## 已落地的核心链路
+
+| 环节 | 实现 |
+| --- | --- |
+| 发布任务 | 私有仓 `state.json` 单文件快照 + ETag 条件请求（304 不耗配额）+ TTS 播报 |
+| 唤醒 | relay `wake.yml` 发无语义 ntfy tick → APP `WakeReceiver` 接 `MESSAGE_RECEIVED` 广播 |
+| 知道装了哪些 APP | `<queries>` + `QUERY_ALL_PACKAGES` + `queryIntentActivities` |
+| 限制 APP | 无障碍事件 → 纯函数 `Enforcer` → 全屏遮罩 + 踢回桌面；防改时间 |
+| 守护 | specialUse 前台服务 + 15 分钟自检 + 国产 ROM 白名单引导 |
+| 高权限后端 | L0 无障碍 / L1 Shizuku / L2 Dhizuku·DO，自动降级 L2→L1→L0→仅通知 |
+| 提交与审核 | 通道 A 聊天归档 + `docs/验收手册.md`；理由必填、幂等、只认证据 |
+| 解锁 | **Ed25519 离线验签** + nonce 去重 + 撤销名单 + 有效期 + 设备绑定 → 限时放行、自动回锁 |
+
+UI 按 GitHub 上的 skill `dinoy-raj/material-3-expressive-skill`（MIT, v0.2.0）的 M3E 准则改版，详见 ADR-0011。
 
 ## 构建
 
@@ -16,25 +31,8 @@ GitHub Actions `build-apk.yml`：单测 + `assembleRelease` + aapt 包名断言 
 
 ## 工程文件索引（只信文件，不信上下文）
 
-| 文件 | 作用 |
-| --- | --- |
-| `AGENTS.md` | 每次开工的读取顺序与收工写回规则 |
-| `PROJECT.md` / `STATE.md` / `MEMORY.md` | 宪法 / 进度唯一真相 / 长期记忆 |
-| `DECISIONS.md` + `docs/adr/` | ADR 0001–0009 |
-| `CHANGELOG.md` | 每轮成果与验收留痕 |
-| `docs/code-provenance.md` | 拿来主义：逐文件来源、许可、适配点 |
-| `docs/implementation-notes.md` | 端到端实现说明（已装 APP/限制/发布/提交/审核/中转仓） |
-| `docs/architecture.md` `sync-spec.md` `permissions.md` `collab-protocol.md` `ui-design.md` `security.md` `ci-cd.md` | 设计层 |
-| `docs/research/2026-12-技术调研.md` | 两轮一手资料与开源项目 |
-| `docs/plans/stage-1.md` `stage-2.md` | 计划与验收标准 |
-
-## 一句话架构
-
-```
-我（系统）写私有仓 state.json → APP 条件请求发现变化 → TTS 播报 + 锁机引擎
-→ 用户提交证据 → 我审核写回 → 通过则签发 Ed25519 解锁指令 → APP 验签后限时放行 → 过期自动回锁
-```
+`AGENTS.md` / `PROJECT.md` / `STATE.md` / `MEMORY.md` / `DECISIONS.md` + `docs/adr/`（0001–0013）、`CHANGELOG.md`、`docs/code-provenance.md`、`docs/implementation-notes.md`、设计层 7 份、`docs/research/`、`docs/plans/`。
 
 ## 边界
 
-第三方 APP 无法真正锁死手机（拦不住 Home 手势、可被强停/卸载/ADB 撤销），定位是**自律摩擦**，保留紧急逃生通道。不收集、不上传任何用户数据到第三方服务器。阶段 3 前 `UnlockGate` 只做结构校验，**未验签一律不放行**。
+第三方 APP 无法真正锁死手机（拦不住 Home 手势、可被强停/卸载/ADB 撤销），定位是**自律摩擦**，保留紧急逃生通道。不收集、不上传任何用户数据到第三方服务器。L2 的 Binder 代理冻结能力仍在阶段 2.5 待接，不假装已完成。

@@ -22,3 +22,23 @@
 - 本仓代码以 MIT/Apache 兼容方式自行编写与适配；GPL-3.0 项目（QuestPhone）与无许可项目（Ascend、camPush、BerryFCM）**没有被复制实现**，只参考结构与设计决策。
 - 若后续直接引入某项目文件，需先核对该仓库 LICENSE 并在本表登记，必要时同步调整本仓 LICENSE。
 - 抓取日期与来源 pushed 时间见 `docs/research/2026-12-技术调研.md` 第 4 节。
+
+## 阶段 2/3 新增来源（2026-12-14）
+
+| 本仓文件 | 来源 | 许可 | 适配点 |
+| --- | --- | --- | --- |
+| `engine/GuardianService.kt` `GuardHealthWorker.kt` | KlayPeter/Halt `GuardianService.kt` `GuardHealthWorker.kt`（2026-11） | MIT | specialUse 类型、渠道分级、协程生命周期、自检不启动 FGS |
+| `util/RomCompat.kt` | zspro/stopscrolling `RomCompat.kt`（2026-10） | MIT | 保留实测组件名与逐级 fallback，替换文案、加后台弹出界面入口 |
+| `util/PermissionChecker.kt` `Notifications.kt` | stopscrolling `PermissionChecker.kt` `Notifications.kt`、Halt `Notifier.kt` | MIT | 四层探活、渠道分级、全屏 intent |
+| `sync/WakeReceiver.kt` | ntfy 官方 Integrations / Automation apps 文档 | 官方文档 | `MESSAGE_RECEIVED` 广播 + extras 校验 + 30s 节流 |
+| `engine/ShizukuBackend.kt` `DeviceOwnerBackend.kt` | ithelp《Day 8/9 把 Shizuku 接进专案》、Shizako API 指南、Dhizuku 2.13.1 | 文档 | 反射软接入探活，不引入额外依赖；授权按 UID+签名绑定 |
+| `ui/SystemTokens.kt` `SystemScreen.kt` `PermissionGuideScreen.kt` | **GitHub skill** `dinoy-raj/material-3-expressive-skill` v0.2.0 SKILL.md | MIT（skill 内声明） | M3E token/形状/间距/强调字/屏幕模式/状态/可访问性准则 |
+| `verify/SignatureVerifier.kt` | Ed25519 离线许可体系设计、Tink `Ed25519Verify` | 文档 / Apache-2.0 | 规范化串、指纹多点校验、验签顺序 |
+| `tools/sign_unlock.py` | 本仓自写（私钥不入库） | 本仓 | 与 `canonical()` 完全一致的签发工具 |
+
+### M3E skill 审查清单：实际跑过的检查
+- [x] 单一 hero + Hub 模式；token 化颜色/形状/间距/字型；暗色主题；48dp+ pill 按钮；无分隔线/边条
+- [x] loading / empty / offline / approved / rejected / pending-verify 状态都有对应 UI
+- [x] 句子式第二人称文案、动词按钮、状态不只靠颜色（同时有文字标签）
+- [x] 未升级依赖、未换品牌/字体库（skill 第 0 步与 Don't 条款）
+- [ ] 亮色主题、expanded 布局（平板/折叠屏）、200% 字体缩放与 RTL 真机验证、haptics、形状库 morph —— 尚未真机验证，不做虚假勾选

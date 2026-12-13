@@ -13,3 +13,7 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0007 | 固定 applicationId + 固定签名证书 + versionCode 提交数注入 | Accepted |
 | 0008 | 拿来主义：以 MIT 新项目为核心素材微调适配，逐文件登记来源与许可 | Accepted |
 | 0009 | 阶段 1 存储层用 SharedPreferences，Room outbox 延后到阶段 3 | Accepted |
+| 0010 | ntfy MESSAGE_RECEIVED 广播作为唤醒通道，tick 无语义 | Accepted |
+| 0011 | UI 采用 GitHub 上的 Material 3 Expressive skill（map onto their theme） | Accepted |
+| 0012 | specialUse FGS + 15 分钟自检 + ROM 白名单引导 | Accepted |
+| 0013 | Ed25519 验签闭环落地，deviceHash 为可选增强绑定 | Accepted |

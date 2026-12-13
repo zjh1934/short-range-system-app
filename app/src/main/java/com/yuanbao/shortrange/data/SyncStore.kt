@@ -1,6 +1,7 @@
 package com.yuanbao.shortrange.data
 
 import android.content.Context
+import kotlinx.serialization.encodeToString
 
 /**
  * 本地权威缓存：ETag / version / 快照 / nonce 去重 / 单调时钟水位。
@@ -29,8 +30,35 @@ class SyncStore(context: Context) {
         p.edit().putStringSet(KEY_NONCES, s).apply()
     }
 
-    /** 阶段 3 验签通过后才会写入；阶段 1 恒为空集 ⇒ 默认态是锁。 */
+    /** Ed25519 验签通过后才会写入；验签接入前恒为空集 ⇒ 默认态是锁。 */
     fun verifiedUnlockIds(): Set<String> = p.getStringSet(KEY_VERIFIED, emptySet()) ?: emptySet()
+
+    fun isVerified(id: String): Boolean = verifiedUnlockIds().contains(id)
+
+    /** 已验签窗口：包名 → 到期毫秒（取同一包名下最晚的窗口）。 */
+    fun unlockWindows(): Map<String, Long> = runCatching {
+        SnapshotJson.decodeFromString<Map<String, Long>>(p.getString(KEY_WINDOWS, "{}") ?: "{}")
+    }.getOrDefault(emptyMap())
+
+    fun markVerified(id: String, nonce: String, untilMs: Long, packages: List<String> = emptyList()) {
+        val ids = verifiedUnlockIds().toMutableSet(); ids.add(id)
+        addNonce(nonce)
+        val w = unlockWindows().toMutableMap()
+        for (pkg in packages) w[pkg] = maxOf(w[pkg] ?: 0L, untilMs)
+        p.edit().putStringSet(KEY_VERIFIED, ids)
+            .putString(KEY_WINDOWS, SnapshotJson.encodeToString(w)).apply()
+    }
+
+    /** 清掉过期窗口，避免 Enforcer 拿到假窗口；墙钟回拨时不会清空（由单调水位兜底）。 */
+    fun pruneWindows(nowWallMs: Long) {
+        val w = unlockWindows().filterValues { it > nowWallMs }
+        p.edit().putString(KEY_WINDOWS, SnapshotJson.encodeToString(w)).apply()
+    }
+
+    fun wipeVerified() = p.edit().remove(KEY_VERIFIED).remove(KEY_WINDOWS).apply()
+
+    fun deviceHash(): String = p.getString(KEY_DEVICE_HASH, "") ?: ""
+    fun saveDeviceHash(v: String) = p.edit().putString(KEY_DEVICE_HASH, v).apply()
 
     fun monotonicWatermark(): Long = p.getLong(KEY_WATERMARK, 0L)
     fun bumpWatermark(nowElapsed: Long) {
@@ -46,7 +74,8 @@ class SyncStore(context: Context) {
         private const val KEY_SNAPSHOT = "snapshot"; private const val KEY_TOKEN = "pat"
         private const val KEY_NONCES = "nonces"; private const val KEY_VERIFIED = "verified_unlocks"
         private const val KEY_WATERMARK = "watermark"; private const val KEY_LAST_SYNC = "last_sync"
-        private const val KEY_LAST_CODE = "last_code"
+        private const val KEY_LAST_CODE = "last_code"; private const val KEY_WINDOWS = "unlock_windows"
+        private const val KEY_DEVICE_HASH = "device_hash"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }

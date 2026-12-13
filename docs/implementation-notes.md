@@ -28,3 +28,11 @@
 ## 7. 固定身份
 
 见 ADR-0007：applicationId 固定、4 Secrets 固定签名、versionCode 提交数递增、CI 断言包名与证书指纹 —— 升级不卸载重装。
+
+## 8. 阶段 2/3 补记（2026-12-14）
+
+- 守护：`GuardianService`（specialUse FGS）+ `GuardHealthWorker`（15 分钟自检，一小时最多一次提醒）+ `RomCompat` 机型白名单；WorkManager 后台不启动 FGS（Android 15 限制）。
+- 唤醒：relay `wake.yml` → ntfy `tick` → `WakeReceiver` → 30s 节流 → `SyncWorker.enqueue`。推送伪造无权威。
+- 后端降级：`BackendManager.select()` 纯函数 L2→L1→L0→NONE；Shizuku/Dhizuku 用反射软接入探活，避免可选高权限变成硬依赖；固定签名让"授权按 UID+签名绑定"成立。
+- **解锁闭环**：`SyncWorker` 每次 200 后跑 `UnlockGate.evaluate` → `SignatureVerifier`（Ed25519 + nonce + 撤销 + 有效期 + 设备绑定）→ `SyncStore.markVerified` 写窗口 → `Enforcer` 在窗口内放行、过期回锁。签发用 `tools/sign_unlock.py`，私钥不入库不交付。
+- UI：按 GitHub skill `dinoy-raj/material-3-expressive-skill`（MIT）的 M3E 准则改版，token 化、五态齐全、权限引导页。

@@ -51,8 +51,17 @@ class GuardService : AccessibilityService() {
             val unlocked = snap?.unlocks
                 ?.filter { it.id in store.verifiedUnlockIds() }
                 ?.flatMap { it.packages }?.toSet() ?: emptySet()
+            val nowWall = System.currentTimeMillis()
+            store.pruneWindows(nowWall)
             val d = Enforcer.decide(
-                GuardInput(pkg, snap, unlockedPackages = unlocked, clockSkew = ClockGuard.check(applicationContext))
+                GuardInput(
+                    foregroundPackage = pkg,
+                    snapshot = snap,
+                    unlockedPackages = unlocked,
+                    unlockWindows = store.unlockWindows(),
+                    nowWallMs = nowWall,
+                    clockSkew = ClockGuard.check(applicationContext)
+                )
             )
             if (d is Decision.Block) {
                 val now = SystemClock.elapsedRealtime()
