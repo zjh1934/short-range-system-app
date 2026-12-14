@@ -211,3 +211,5 @@
 4. `docs-check.yml` 的 ADR-0030 断言仍 grep `RedeemKeyScreen` 里的 `onRewardApplied` → 改为「兑换页走 RewardRedeemer + RewardRedeemer 调 EngineActions.onRewardApplied」。
 
 **防回退**：`tools/local_check.py` 新增「ADR-0031 编译坑」段（API 拼写、forEach 收尾、非协程 suspend 误用、同步包名查询必须存在），并在通用括号检查中补**圆括号配平**（先剥 Kotlin 字符字面量再剥字符串，避免 `'"'` 误报）。三处反向注入 3/3 被自检抓到，源码已还原。
+
+- 收尾：commit `8ea9bd5` 推送后 CI run 49233308378 全绿，docs-check 全绿，发布 `v0.1.152`（APK 12.7 MB），订阅源 20 条带附件，issue #21/#22 关闭；README 与 GitHub 界面口径同步到 ADR-0031 自用模式。
