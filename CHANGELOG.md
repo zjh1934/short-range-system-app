@@ -213,3 +213,13 @@
 **防回退**：`tools/local_check.py` 新增「ADR-0031 编译坑」段（API 拼写、forEach 收尾、非协程 suspend 误用、同步包名查询必须存在），并在通用括号检查中补**圆括号配平**（先剥 Kotlin 字符字面量再剥字符串，避免 `'"'` 误报）。三处反向注入 3/3 被自检抓到，源码已还原。
 
 - 收尾：commit `8ea9bd5` 推送后 CI run 49233308378 全绿，docs-check 全绿，发布 `v0.1.152`（APK 12.7 MB），订阅源 20 条带附件，issue #21/#22 关闭；README 与 GitHub 界面口径同步到 ADR-0031 自用模式。
+
+## 2026-12-14 · ADR-0032 返回键真因、单实例栈与首页去冗余
+
+- **真因**：manifest 未显式 `enableOnBackInvokedCallback`，系统忽略 OnBackInvokedCallback，Compose `BackHandler` 被旁路 → 导航栏返回键直接 finish；`FLAG_ACTIVITY_NEW_TASK` + standard launchMode 从服务拉面板每次新建实例 → 一层压一层；`MainActivity` 用 if/else 切引导分支导致组合树重建。
+- 新增纯 Kotlin `ui/NavRouter.kt`（NavState + back 优先级）与 `NavRouterTest`（6 个 JVM 单测模拟完整使用序列）；`MainActivity` 用 `onBackPressedDispatcher.addCallback` 统一驱动，Compose 不再注册 BackHandler；manifest 加 opt-in 与 `singleTask`，遮罩 intent 补 CLEAR_TOP|SINGLE_TOP。
+- `SetupFlow` 改受控组件，引导作为 `Detail.SETUP` 二级页渲染在同一棵树；重看引导返回后主壳状态不丢。
+- 首页 `TodayScreen` 从 7 个视觉块砍到「1 行状态 + 1 块 hero + 1 主按钮 + 1 个更多文本按钮」，无折叠无 badge 堆叠；公告/裁决/日志/诊断迁入 `ui/MoreScreen.kt`。
+- 新增 `tools/ui_walkthrough.py`：读真实源码 + 12 步交互轨迹 + 首页信息预算断言；`tools/local_check.py`、`relay/tools/loop_check.py`、docs-check 的旧断言同步改指向新架构。
+- 验证：本地自检、交互走查、闭环模拟全绿；CI 跑 JVM 单测并出包。
+- 边界：不同 ROM 三键/手势返回、singleTask 与 NEW_TASK 组合的真实任务栈、200% 字体 hero 不裁切，仍待真机（B13/B20/B22）。

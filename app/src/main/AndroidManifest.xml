@@ -34,6 +34,7 @@
         android:label="界限"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.ShortRange">
 
         <!-- ADR-0025：Shizuku 服务端按 包名+.shizuku 投递 binder；缺它则授权入口永远接不到 -->
@@ -44,7 +45,10 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- ADR-0032：遮罩/无障碍服务会用 FLAG_ACTIVITY_NEW_TASK 拉起面板；
+             singleTask 保证复用已有实例而不是一层层压 Activity（用户实测「一层压一层」）。 -->
+        <activity android:name=".MainActivity" android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

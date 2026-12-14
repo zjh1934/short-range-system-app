@@ -29,9 +29,9 @@ import com.yuanbao.shortrange.sync.SyncWorker
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Unit) {
+fun SetupFlow(store: SyncStore, step: Int, onStep: (Int) -> Unit,
+              onFinish: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
-    var step by remember { mutableStateOf(store.setupStep()) }
     var tokenText by remember { mutableStateOf("") }
     val refresh = rememberAppRefresh()
     val perms = remember(refresh) { readPermissions(ctx) }
@@ -39,7 +39,9 @@ fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Uni
     val code = remember(refresh) { store.lastSyncCode() }
     val detail = remember(refresh) { store.lastSyncDetail() }
 
-    fun goto(n: Int) { step = n; store.saveSetupStep(n) }
+    // ADR-0032：步骤由 Activity 层的 NavState 统一持有，返回键由 NavRouter.back 逐层回退，
+    // 引导页不再自己注册/遗漏返回处理（之前按返回会直接退出）。
+    fun goto(n: Int) { onStep(n); store.saveSetupStep(n) }
     fun finish() {
         store.markSetupDone(); store.clearSetupSkipped()
         LogBook.append(ctx, "setup", detail = "首次引导完成")

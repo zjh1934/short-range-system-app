@@ -194,3 +194,11 @@
 - Material3 的 API 是 `TopAppBarDefaults.topAppBarColors`，不是 `topBarColors`。
 - `forEach { ... }` 块以 `}` 收尾；写 `})` 是多余圆括号，Kotlin 直接语法错误。
 - 重构后要同步改 docs-check 里的旧断言（曾仍 grep 已移走的 `onRewardApplied`）。
+
+## 返回键与界面密度（ADR-0032）
+
+- **真因**：targetSdk 35 下须显式 `android:enableOnBackInvokedCallback="true"`，否则系统忽略 OnBackInvokedCallback、Compose BackHandler 被旁路，返回键直接退出。用 `onBackPressedDispatcher.addCallback`（官方兼容入口）统一驱动纯状态机 `NavRouter`，Compose 不注册 BackHandler。
+- 从服务用 FLAG_ACTIVITY_NEW_TASK 拉面板必须配 `singleTask` + CLEAR_TOP|SINGLE_TOP，否则 standard 每次新建实例「一层压一层」。
+- 引导不要切 Activity 级 if/else 分支（组合树重建），作为二级页放进同一棵树。
+- 首页信息预算硬约束：≤1 卡、≤2 按钮、0 折叠；公告/日志/诊断进「更多」二级页。
+- 「模拟使用」= JVM 单测（NavRouterTest）+ `tools/ui_walkthrough.py` 交互轨迹，不是截图或 HTML 预览稿。

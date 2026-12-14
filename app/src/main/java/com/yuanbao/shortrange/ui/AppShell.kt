@@ -1,20 +1,9 @@
 package com.yuanbao.shortrange.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Article
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Article
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VpnKey
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,48 +11,39 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.yuanbao.shortrange.data.SyncStore
 
 /**
- * 应用外壳：M3 NavigationBar 4 个平级目的地，不再一屏翻到底。
- * 规范：3–5 个目的地、图标+文字标签常显、激活项用 filled 图标与 indicator、位置固定不滚动。
- * ADR-0029：新增「密钥」一级目的地（5 项，仍在 M3 的 3–5 项内）；
- * 任务发布与验收回到对话窗口，APP 只管放行时长与密钥兑换。
- * ADR-0026：换真 Material 图标（不再用 Unicode 符号），Snackbar 归 Scaffold 管理（不再盖住底栏），
- * 返回键走导航栈（ADR-0025）。
+ * 应用外壳（ADR-0032 重写）：**所有导航状态来自 Activity 层持有的 `NavState`**。
+ *
+ * 不再在 Compose 里注册 BackHandler：官方说明多个 enabled handler 只有「最后组合的那个」生效，
+ * 且 manifest 未显式 opt-in 预测式返回时 OnBackInvokedCallback 会被系统忽略 → 用户实测
+ * 「导航栏返回键点了直接退出」。现在返回统一由 MainActivity 的 OnBackPressedCallback 驱动
+ * NavRouter.back，Compose 只读状态、只发意图。
+ *
+ * 引导作为二级页 Detail.SETUP 渲染在同一棵组合树里，不再在 Activity 用 if/else 切分支
+ * （那样回来时 remember 全部重建，看起来像又压了一层）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) -> Unit,
-             onSync: () -> Unit, onUploadLogs: () -> Unit, onOpenSetup: () -> Unit,
-             onExit: () -> Unit) {
-    var dest by remember { mutableStateOf(Dest.TODAY) }
-    var detail by remember { mutableStateOf<Detail?>(null) }
-    var submitTaskId by remember { mutableStateOf("") }
-    var bindingExpandLogs by remember { mutableStateOf(false) }
-    var lastBack by remember { mutableStateOf(0L) }
-
-    BackHandler(enabled = true) {
-        when {
-            detail != null -> detail = null
-            dest != Dest.TODAY -> dest = Dest.TODAY
-            else -> {
-                val now = System.currentTimeMillis()
-                if (now - lastBack < 2000L) onExit()
-                else { lastBack = now; onMessage("再按一次返回键退出") }
-            }
-        }
-    }
+fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
+             onNav: (NavState) -> Unit, onMessage: (String) -> Unit,
+             onSync: () -> Unit, onUploadLogs: () -> Unit, onExit: () -> Unit) {
+    fun go(d: Dest) = onNav(NavRouter.go(nav, d))
+    fun open(d: Detail, taskId: String = "", expandLogs: Boolean = false) =
+        onNav(NavRouter.open(nav, d, taskId, expandLogs))
+    fun close() = onNav(nav.copy(detail = null, lastBackMs = 0L))
+    fun setup() = onNav(NavRouter.setup(nav, store.setupStep().coerceIn(0, 3)))
 
     Scaffold(
         containerColor = SystemTokens.Page,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (detail == null) {
+            if (NavRouter.showBottomBar(nav)) {
                 NavigationBar(containerColor = SystemTokens.SurfaceLow) {
                     Dest.entries.forEach { d ->
                         NavigationBarItem(
-                            selected = dest == d,
-                            onClick = { dest = d },
+                            selected = nav.dest == d,
+                            onClick = { go(d) },
                             icon = { Icon(
-                                imageVector = if (dest == d) d.filled else d.outlined,
+                                imageVector = if (nav.dest == d) d.filled else d.outlined,
                                 contentDescription = d.label) },
                             label = { Text(d.label, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
@@ -79,39 +59,44 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
         }
     ) { pad ->
         Box(Modifier.padding(pad)) {
-            when (val d = detail) {
-                null -> when (dest) {
+            when (val d = nav.detail) {
+                null -> when (nav.dest) {
                     Dest.TODAY -> TodayScreen(store = store,
-                        onRedeem = { dest = Dest.VAULT },
-                        onFeed = { dest = Dest.FEED }, onMessage = onMessage)
+                        onVault = { go(Dest.VAULT) },
+                        onMore = { open(Detail.MORE) }, onMessage = onMessage)
                     Dest.VAULT -> VaultScreen(store = store,
-                        onPaste = { detail = Detail.REDEEM_INPUT }, onMessage = onMessage)
+                        onPaste = { open(Detail.REDEEM_INPUT) }, onMessage = onMessage)
                     Dest.APPS -> AppsScreen(store = store, onMessage = onMessage)
                     Dest.FEED -> FeedScreen(store = store,
-                        onOpenPanel = { detail = Detail.PANEL }, onSync = onSync,
+                        onOpenPanel = { open(Detail.PANEL) }, onSync = onSync,
                         onMessage = onMessage)
                     Dest.SETTINGS -> SettingsScreen(store = store,
-                        onBinding = { bindingExpandLogs = false; detail = Detail.BINDING },
-                        onLogBinding = { bindingExpandLogs = true; detail = Detail.BINDING },
-                        onPermissions = { detail = Detail.PERMISSIONS },
-                        onSetup = onOpenSetup, onUploadLogs = onUploadLogs,
+                        onBinding = { open(Detail.BINDING, expandLogs = false) },
+                        onLogBinding = { open(Detail.BINDING, expandLogs = true) },
+                        onPermissions = { open(Detail.PERMISSIONS) },
+                        onSetup = { setup() }, onUploadLogs = onUploadLogs,
                         onSync = onSync, onMessage = onMessage)
                 }
                 Detail.BINDING -> BindingScreen(store = store,
-                    onBack = { detail = null }, onMessage = onMessage,
-                    onOpenPermissions = { detail = Detail.PERMISSIONS },
-                    expandLogs = bindingExpandLogs)
-                Detail.PERMISSIONS -> PermissionGuideScreen(onBack = { detail = null })
+                    onBack = { close() }, onMessage = onMessage,
+                    onOpenPermissions = { open(Detail.PERMISSIONS) },
+                    expandLogs = nav.bindingExpandLogs)
+                Detail.PERMISSIONS -> PermissionGuideScreen(onBack = { close() })
                 Detail.PANEL -> PanelScreen(store = store,
-                    onBack = { detail = null }, onMessage = onMessage,
-                    onOpenBinding = { bindingExpandLogs = false; detail = Detail.BINDING },
-                    onOpenSetup = onOpenSetup,
-                    onOpenSubmission = { submitTaskId = it; detail = Detail.SUBMISSION },
+                    onBack = { close() }, onMessage = onMessage,
+                    onOpenBinding = { open(Detail.BINDING, expandLogs = false) },
+                    onOpenSetup = { setup() },
+                    onOpenSubmission = { open(Detail.SUBMISSION, taskId = it) },
                     onSync = onSync)
-                Detail.SUBMISSION -> SubmissionScreen(store = store, taskId = submitTaskId,
-                    onBack = { detail = null }, onMessage = onMessage, onSync = onSync)
+                Detail.SUBMISSION -> SubmissionScreen(store = store, taskId = nav.submitTaskId,
+                    onBack = { close() }, onMessage = onMessage, onSync = onSync)
                 Detail.REDEEM_INPUT -> RedeemKeyScreen(store = store,
-                    onBack = { detail = null }, onMessage = onMessage)
+                    onBack = { close() }, onMessage = onMessage)
+                Detail.SETUP -> SetupFlow(store = store, step = nav.setupStep,
+                    onStep = { onNav(NavRouter.setupStep(nav, it)) },
+                    onFinish = { close() }, onMessage = onMessage)
+                Detail.MORE -> MoreScreen(store = store, onBack = { close() },
+                    onFeed = { go(Dest.FEED) }, onSync = onSync, onMessage = onMessage)
             }
         }
     }
@@ -124,5 +109,3 @@ private enum class Dest(val label: String, val filled: ImageVector, val outlined
     FEED("动态", Icons.Filled.Article, Icons.Outlined.Article),
     SETTINGS("设置", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
-
-private enum class Detail { BINDING, PERMISSIONS, PANEL, SUBMISSION, REDEEM_INPUT }

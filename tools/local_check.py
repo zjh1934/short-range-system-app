@@ -92,7 +92,17 @@ if "ActivationGate.of(hasToken(), managedPackages())" in store:
 root = ROOT
 def read(p): return open(os.path.join(root, p), encoding="utf-8").read()
 shell = read("app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt")
-if "BackHandler(enabled = true)" not in shell: errors.append("AppShell: 缺 BackHandler，返回键会直接退出")
+# ADR-0032：返回键统一由 Activity 层 OnBackPressedCallback 驱动 NavRouter；
+# Compose 里不再注册 BackHandler（opt-in 缺失时会被系统旁路，用户实测直接退出）。
+_main = read("app/src/main/java/com/yuanbao/shortrange/MainActivity.kt")
+if "onBackPressedDispatcher.addCallback" not in _main or "NavRouter.back" not in _main:
+    errors.append("MainActivity: 缺官方兼容返回入口 / NavRouter（返回键会直接退出）")
+if 'android:enableOnBackInvokedCallback="true"' not in read("app/src/main/AndroidManifest.xml"):
+    errors.append("Manifest: 未显式启用 OnBackInvokedCallback")
+if 'android:launchMode="singleTask"' not in read("app/src/main/AndroidManifest.xml"):
+    errors.append("Manifest: MainActivity 非 singleTask，遮罩拉起会一层压一层")
+if "FLAG_ACTIVITY_CLEAR_TOP" not in read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt"):
+    errors.append("GuardService: 拉面板缺 CLEAR_TOP，会叠 Activity")
 man = read("app/src/main/AndroidManifest.xml")
 if "rikka.shizuku.ShizukuProvider" not in man or "${applicationId}.shizuku" not in man:
     errors.append("Manifest: 缺 ShizukuProvider，binder 收不到，授权入口必然接不到")

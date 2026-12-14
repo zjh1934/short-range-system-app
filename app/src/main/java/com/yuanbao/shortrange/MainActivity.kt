@@ -2,6 +2,7 @@ package com.yuanbao.shortrange
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,20 +11,21 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.GuardHealthWorker
-import com.yuanbao.shortrange.engine.ShizukuBackend
 import com.yuanbao.shortrange.engine.GuardianService
-import com.yuanbao.shortrange.sync.SyncWorker
-import com.yuanbao.shortrange.sync.LogUploadWorker
+import com.yuanbao.shortrange.engine.ShizukuBackend
 import com.yuanbao.shortrange.sync.InventoryWorker
-import com.yuanbao.shortrange.ui.SystemCopy
-import com.yuanbao.shortrange.ui.SetupFlow
+import com.yuanbao.shortrange.sync.LogUploadWorker
+import com.yuanbao.shortrange.sync.SyncWorker
 import com.yuanbao.shortrange.ui.AppShell
+import com.yuanbao.shortrange.ui.BackResult
+import com.yuanbao.shortrange.ui.NavRouter
+import com.yuanbao.shortrange.ui.NavState
+import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.ui.SystemTokens
 import com.yuanbao.shortrange.util.Notifications
 import kotlinx.coroutines.launch
@@ -40,11 +42,19 @@ class MainActivity : ComponentActivity() {
         LogUploadWorker.enqueue(this)
         InventoryWorker.enqueue(this)
         ShizukuBackend.register { com.yuanbao.shortrange.data.RefreshBus.bump() }
+
+        val snackbar = SnackbarHostState()
+        // ADR-0032：导航状态由 Activity 持有，Compose 只读；首次启动进引导二级页，
+        // 不再切 if/else 分支销毁整棵树。
+        var navState by mutableStateOf(
+            if (!store.setupDone() && !store.setupSkipped())
+                NavRouter.setup(NavState(), store.setupStep().coerceIn(0, 3))
+            else NavState())
+        val onMessage: (String) -> Unit = { msg ->
+            lifecycleScope.launch { snackbar.showSnackbar(msg) }
+        }
+
         setContent {
-            var setup by remember { mutableStateOf(!store.setupDone()) }
-            val snackbar = remember { SnackbarHostState() }
-            val scope = rememberCoroutineScope()
-            val onMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = SystemTokens.Primary, onPrimary = SystemTokens.OnPrimary,
@@ -52,7 +62,6 @@ class MainActivity : ComponentActivity() {
                     onSurface = SystemTokens.OnSurface, onSurfaceVariant = SystemTokens.OnSurfaceVariant,
                     primaryContainer = SystemTokens.PrimaryContainer, onPrimaryContainer = SystemTokens.OnPrimaryContainer,
                     error = SystemTokens.Error, onError = SystemTokens.OnError,
-                    // ADR-0027：补齐 M3 表面色阶角色，让 Card/ListItem/Chip 默认走角色而非手写色值
                     surfaceContainerLowest = SystemTokens.SurfaceLowest,
                     surfaceContainerLow = SystemTokens.SurfaceLow,
                     surfaceContainer = SystemTokens.SurfaceContainer,
@@ -69,23 +78,34 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    if (setup) {
-                        SetupFlow(store = store, onFinish = { setup = false }, onMessage = onMessage)
-                    } else {
-                        AppShell(store = store, snackbar = snackbar, onMessage = onMessage,
-                            onSync = {
-                                SyncWorker.enqueue(this@MainActivity)
-                                onMessage(SystemCopy.syncRequested())
-                            },
-                            onUploadLogs = {
-                                LogUploadWorker.enqueue(this@MainActivity)
-                                onMessage("叮——日志上传请求已提交")
-                            },
-                            onOpenSetup = { setup = true },
-                            onExit = { finish() })
-                    }
+                    AppShell(store = store, snackbar = snackbar, nav = navState,
+                        onNav = { navState = it }, onMessage = onMessage,
+                        onSync = {
+                            SyncWorker.enqueue(this@MainActivity)
+                            onMessage(SystemCopy.syncRequested())
+                        },
+                        onUploadLogs = {
+                            LogUploadWorker.enqueue(this@MainActivity)
+                            onMessage("叮——日志上传请求已提交")
+                        },
+                        onExit = { finish() })
                 }
             }
         }
+
+        // 官方兼容入口：OnBackPressedCallback 在「启用/未启用 OnBackInvokedCallback」两种
+        // 分发机制下都有效（官方明确它向后兼容）。单一回调 → 没有多 BackHandler 的优先级
+        // 不可预测，也不会再出现「返回键直接退出」。
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val (next, result) = NavRouter.back(navState, System.currentTimeMillis())
+                navState = next
+                when (result) {
+                    is BackResult.Toast -> onMessage(result.text)
+                    BackResult.Exit -> finish()
+                    BackResult.Consumed -> {}
+                }
+            }
+        })
     }
 }
