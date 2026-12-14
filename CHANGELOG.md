@@ -101,3 +101,6 @@
 - 用户明确要求「做按钮/功能前把前端画出来看一看协不协调、好不好用、美不美观」→ 新增 `docs/ui-preview/setup-step2.html`（360×780 手机框，深色 token 精确还原）+ chromium headless 截图自查，照稿改 Compose。
 - 落地：内容区 `verticalScroll(rememberScrollState())`；主按钮 + 「稍后设置」固定 `bottomBar`；`CompactHero`（16dp 圆角 / titleLarge / bodySmall）；权限改 62dp 紧凑行（名称 + 单行 why + 右侧「已获取」或 32dp「去开启」）；文案压短；`docs-check.yml` 加 `verticalScroll`/`bottomBar`/预览稿静态防回退检查；ADR-0021、ui-design、stage-6、DECISIONS、STATE、MEMORY 同步。
 - 口径：以后每改一个界面元素，先出预览稿截图自查，再动代码，不再拿用户真机当验收员。
+
+- 最终：run **49208615031 success**，67 单测全过，Release **v0.1.125**（APK + SHA256SUMS + `release.atom`），docs-check 可达性检查通过，issue 全关。红灯一次为 `Modifier.background` 漏 import（issue #15/16，编译期即拦下），已修；顺手把 feed 步骤收窄到「发版成功才跑」，消除编译失败时的 404 噪音 issue。
+- **流程口径变更**：`docs/ui-preview/` 预览稿 + 截图自查 + `docs-check` 可达性静态检查，从此是改界面的前置步骤，不再拿用户真机当验收员。
