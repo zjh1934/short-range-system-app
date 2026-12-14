@@ -64,3 +64,11 @@
 - 日志：`data/LogBook.kt`（JSONL 环形队列 500 行、令牌前缀脱敏、ack 只清已传段）+ `sync/LogUploadWorker.kt`（PUT contents API 带 blob sha、409 重取重试、成功才 ack）；绑定屏加第二把令牌与「立即上传」「最近日志」；面板/主面板/无障碍连接三处触发。
 - 全字段合成向量单测确保两端规范化串一致；红灯复盘：前几轮 CI 是 `TokenVault.kt` 缺 object 闭合括号，补上后 64 单测全过。
 - 事件类型：bind/unbind/permission_change/sync_result/hand_decision/block/panel_load/panel_reject/seal_reject/log_upload/panel_bridge 等，规范在 relay `logs/README.md` 与 `docs/日志规范.md`。
+
+## 12. 人机交互重做（2026-12-14，ADR-0020）
+
+- `ui/SetupFlow.kt`：4 屏（含欢迎过渡页）/ 实际 3 步；`SyncStore` 加 `setupDone/setupStep/setupSkipped` 持久化；`MainActivity` 首启按 `setupDone()` 路由。
+- 权限 primer：4 张卡各写「为什么需要」+ 单按钮跳系统设置；`rememberResumeTick()` ON_RESUME 回填，已获取自动打勾。
+- `ui/SystemScreen.kt` 整份重写：`ActionCard` 按 `SystemCopy.syncAction(code)` 给错态 CTA；诊断折叠；按钮 3 行 × 2 列等权；`HostStatusBar`/`SystemAnnouncement` 保留。
+- `ui/PanelScreen.kt` 空态给两个可点动作；`ui/PermissionStatus.kt` 短标签 tile 修截断；`ui/SystemCopy.kt` 人话化 + 引导台词 + 错态 CTA 映射。
+- 单测：`SystemCopyTest` 扩 3 个（错态映射、不含工程术语、引导台词齐备），共 67 个。

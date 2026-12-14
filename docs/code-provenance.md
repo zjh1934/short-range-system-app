@@ -79,3 +79,14 @@
 | `LogUploadWorker` PUT contents 带 sha | 官方 REST contents 端点文档 | 官方文档 |
 | `SnapshotSeal` 规范化与验签 | JCS/RFC8785 思路、微软 AI 代理加密收据、ADR-0047 证据签名、avr/1 收据、protect-mcp 审计链 | 公开资料，思路参考 |
 | `HandPolicy` / `PanelRepository` / `LogBook` / `panel/index.html` | 本仓 / 中转仓自写 | 本仓 |
+
+## 交互重做轮新增来源（2026-12-14，ADR-0020）
+
+| 本轮改动 | 依据 | 许可/性质 |
+| --- | --- | --- |
+| `SetupFlow` 三步 + 进度条 | 2026 onboarding 最佳实践（2–3 步上限）、floow.design 2026 playbook（Step X of N）、Material《Onboarding》Quickstart | 公开资料 |
+| 权限 primer 卡 + 单按钮 | 2026 permission priming 模式、Appetite UI 对 HIG/Android Developers 的 2026-10 核对 | 公开资料 |
+| `LinearProgressIndicator` +「已授权 x/4」+ ON_RESUME | 2026-12 GitHub《Onboarding v2 — 权限全量引导》同构实践 | 开源实践参考 |
+| 错态按类型 CTA、诊断折叠 | 官方《功能块(空白)状态》、2026 空态四层模型、Cove 离线 AI 空状态 | 官方文档 + 公开资料 |
+| M3 视觉与进度组件 | Material I/O 2026 / M3 Expressive、ADR-0011 的 `dinoy-raj/material-3-expressive-skill`（MIT） | 官方 + MIT skill 准则 |
+| 模式参考未引依赖 | AppIntro（Apache-2.0, 2026-12-08）、OnboardingScreen-JetpackCompose v2.0.0（2026-03-24, 32 变体） | 只读模式，不复制代码 |

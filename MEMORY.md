@@ -103,3 +103,10 @@
 - 单测里时间窗必须用与生产同口径的绝对 epoch 毫秒（`SignatureVerifier.untilMillis(ISO)`），别用 `h*3600_000L` 这种 1970 相对值。
 - 跨语言签名规范化必须用**覆盖全字段的合成向量**在 CI 单测里对齐；只验默认空结构会漏掉字段顺序偏差，真机上会静默验签失败。
 - `upload-artifact@v4` 偶发瞬时失败可 rerun 解决，不代表单测/打包失败；看 step 结论再判断。
+
+## 人机交互口径（2026-12-14，ADR-0020）
+
+- 用户判定旧界面「不是人用的 / 无从下手」：首启把 401、OFFLINE、ETag、后端守护失效全甩给宿主。**首屏必须是引导，不是状态仪表盘**。
+- 2026 口径：onboarding 2–3 步上限、<2min 激活；权限用 primer（先解释为什么，再单按钮进系统设置）；进度条 + Step X of N；可跳过可恢复、跳过后不反复弹；空/错态按类型给原因 + 通俗语言 + 明确 CTA；Loading 与 Empty 分开。
+- 实现：首启 `SetupFlow`，`setup_done/setup_step/setup_skipped` 本地持久化，ON_RESUME 回填权限；主面板工程细节默认折叠；错态 CTA 走 `SystemCopy.syncAction(code)`；按钮两列等权、短标签 + maxLines=1。
+- 踩坑：改动 `SystemCopy` 文案后旧单测断言会跟着红，改文案必须同步改断言；`PanelScreen` 这类 Compose 文件新用 `dp` 要显式 import。

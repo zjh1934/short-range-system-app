@@ -73,3 +73,8 @@ CI 绿灯后同一 job 发 Release（tag `v0.1.<versionCode>`，asset 名固定 
 ## 订阅源纠偏补记（ADR-0019）
 
 官方 `releases.atom` 不含 enclosure，只适合阅读；**开启自动下载的订阅器必须订阅 `https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`**（每次发版把 `feeds/release.atom` 作为 `release.atom` asset 挂上，与 APK 同通道、无缓存）；Pages 镜像 `main:/docs` 仅备选。jsDelivr purge 接口已 403、`@main` 缓存实测滞后到 v0.1.81，不再作为订阅通道；`raw` 仅作镜像。CI 的「Verify Pages feed」允许 1–2 分钟部署延迟，只 warning 不红灯。
+
+
+## 交互重做轮补记（ADR-0020）
+
+仅 UI/引导层改动，不改协议与打包流程。红灯两次均为编译/单测断言口径（漏 `dp` import、404 文案断言），由失败日志上报 issue 定位并关闭。

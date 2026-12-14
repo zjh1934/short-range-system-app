@@ -82,3 +82,11 @@
 - 不改 APK：本轮是发布通道修复，`v0.1.103` 仍是最新可用包。
 
 - 补一刀（ADR-0019 修正）：Pages 构建 `status: built` 但沙盒出口访问 `github.io` 403，国内可达性不保证 ⇒ **主推改为 release asset 同通道订阅源** `https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`：CI 发版步骤调 `update_release_feed.py` 后用 `gh release upload …#release.atom --clobber` 挂 asset，Pages 降为备选，`Verify feed asset` 兜底校验。已给 v0.1.103 补挂 asset，用户当下即可换源。
+
+## 2026-12-14 · 人机交互重做（ADR-0020，用户真机 4 图 +「不是人用的 / 无从下手」）
+
+- 用户要求找 26 年优秀软件截图作 UI 参考、把体验做好。第九轮补查：2026 onboarding 最佳实践（2–3 步 / <2min 激活）、floow.design 2026 playbook（permission priming）、Material《Onboarding》Quickstart、Appetite UI 图集（2026-10 核对 HIG）、2026-12《Onboarding v2 权限全量引导》（LinearProgressIndicator + 已授权 x/y + ON_RESUME）、官方空状态与 2026 空态四层模型、Material I/O 2026 / M3 Expressive、AppIntro（2026-12-08）、OnboardingScreen-JetpackCompose v2.0.0（2026-03-24，32 变体）。技能市场检索无对口 UI skill，沿用 ADR-0011 的 GitHub M3E skill 准则。
+- 逐图诊断：首屏是 401/OFFLINE 仪表盘而非引导；错误码无人话无 CTA；「封禁维持」与激活闸门矛盾；权限 chip 截断换行；4 按钮挤一行出现小灰块；面板 HTML 页是死胡同；Snackbar 之后没有结果落点。
+- 落地：`ui/SetupFlow.kt`（欢迎→只读钥匙→权限 primer→接收指令，进度条 + 持久化 + 跳过后可续 + ON_RESUME 回填）、`MainActivity` 首启路由、`SystemScreen` 整份重写（`ActionCard` 错态 CTA、诊断折叠、两列等权按钮）、`PermissionStatus` tile 修截断、`PanelScreen` 空态给两个动作、`SystemCopy` 人话化 + 引导台词 + CTA 映射；`SystemCopyTest` 扩 3 个（共 67）。
+- 不引第三方 UI 库：AppIntro / OnboardingScreen 只作模式参考，保持固定签名与 CI 基线稳定。
+- 红灯复盘：`PanelScreen` 漏 `dp` import（issue #12）、旧 404 断言仍查「私密仓」而新文案改「重新填」（issue #13），均已修并关 issue。

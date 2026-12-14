@@ -58,3 +58,7 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 ## 手与面板轮（ADR-0017）
 
 新增 `PanelScreen`（WebView 宿主）、`BindingScreen` 的日志通道区、主面板「HAND · 系统之手」摘要与「系统面板 HTML / 上传日志」按钮。**前端主体改为中转仓 `panel/index.html`**，本仓 Compose 只做终端/绑定/诊断与 WebView 宿主；改交互不再出包。
+
+## 交互重做轮（ADR-0020）
+
+真机截图判定「无从下手」后重排：**首启进 `SetupFlow` 三步引导**（欢迎 → 只读钥匙 → 执行端权限 primer → 接收指令），`LinearProgressIndicator` + 「第 X 步 / 共 3 步」+「已授权 x/4」，每屏单一主按钮、可跳过可续、ON_RESUME 回填。主面板 `SystemScreen` 去工程化：同步码/ETag/后端/锁策略收进默认折叠的「终端诊断」，错态按类型给可点 CTA（401→重新填写令牌、-1→重试接收），按钮改两列等权。`PermissionStatusRow` 改短标签两列 tile + maxLines=1，修掉真机截断的小灰块。`PanelScreen` 空态加「去完成设置 / 接收系统指令」。全部沿用现有 material3，不引第三方 UI 依赖。

@@ -3,13 +3,15 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**协议 v3「系统之手 + HTML 面板 + 详细日志 + 快照封印」落地（ADR-0017/0018）→ 真机配置与 L2 Binder 代理待推进**
+- 当前阶段：**人机交互重做（ADR-0020）→ 三步首次引导 + 主面板去工程化 + 错态 CTA；真机配置与 L2 Binder 代理待推进**
+- 参考：2026 onboarding 一手资料与优秀软件 UI 截图（第九轮调研），ADR 索引已到 0020
+- 首启路由：`SetupFlow`（未完成设置时唯一入口），`SyncStore.setupDone/setupStep/setupSkipped` 持久化
 - 方向：APP = 系统的手（执行放行规则）+ 系统的面板（加载我发布的 HTML）；改前端不发版
 - 中转仓 `state.json` **v3 带 seal**，已发布 `panel/index.html` v1（sha256 校验通过）、`logs/` 规范与 `tools/sign_state.py`
 - 凭据四把：只读 PAT（拉快照/HTML）、日志细粒度 PAT（只写 logs/）、CI 签名 Secrets、workspace 签发私钥
 - 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
 - 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
-- 最新发布：`v0.1.103`（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
+- 最新发布：待本轮 CI 出包（上一版 `v0.1.103`）（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
 - 订阅地址（**自动下载主推，ADR-0019**）：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`（release asset，与 APK 同通道、带 enclosure、无缓存）
 - 备选：`https://zjh1934.github.io/short-range-system-app/feeds/release.atom`（Pages 镜像，构建 built，沙盒出口 403）
 - 只看更新说明：`https://github.com/zjh1934/short-range-system-app/releases.atom`（官方源实时但**不含附件**，开自动下载必失败）
