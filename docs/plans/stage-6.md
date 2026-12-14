@@ -17,3 +17,7 @@
 | 8 | `docs/ui-preview/setup-step2.html` 预览稿 + 截图自查 | 360×780 一屏看全 4 项 + 底栏 | ✅ |
 | 9 | `SetupFlow` 可滚动 + 固定底栏 + 紧凑行 | 通知「去开启」可见可点、能下拉 | ✅ |
 | 10 | `docs-check` 可达性防回退检查 | 缺 verticalScroll/bottomBar 直接红灯 | ✅ |
+
+## 后续阶段入口
+
+阶段 7 起统一看 `docs/功能总账与路线图.md`，不再在单阶段文件里散落计划。

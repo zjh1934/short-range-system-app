@@ -119,3 +119,10 @@
 - **引导/设置页**：内容区必须 `verticalScroll(rememberScrollState())`，主操作必须固定 `bottomBar`；缺一不可，docs-check 已加静态防回退。
 - **尺寸**：紧凑行 62dp、圆角 `ShapeMd`、`CompactHero` 取代 Space6+headlineSmall 大卡；说明单行 `maxLines=1`；4 项权限 + 底栏要在 360×780 一屏全可见。
 - 用户判定「一次次卡住、根本用不了」，根因是布局不可达不是功能缺失：功能写出来但点不到，等于没有。
+
+## 边界与推进口径（2026-12-14，ADR-0022）
+
+- **APP 本体 = 原生 Kotlin/Compose + APK**；**系统发布的内容 = 一份 HTML**（中转仓 panel，sha256 + seal 保护，改前端不发版）；`docs/ui-preview/` 只是设计预览稿，不进 APK、不参与编译。别把这三者混成「把软件当网页写」。
+- 分工落到桥上：HTML 的提交按钮调 `SystemBridge.submit()` 拉起原生 Compose 页，Kotlin Worker 负责上传。内容用 HTML，功能用原生。
+- **功能推进看 `docs/功能总账与路线图.md`，不等用户逐项踢**；只有装包、给权限、填令牌、交证据、给名单这类物理操作才算宿主侧阻塞。
+- 通道 B 已落地：`SubmissionPayload`/`SubmissionOutbox`/`SubmissionWorker`/`SubmissionScreen`；审核结论必带理由、幂等、写 `reviews[]` + `decisions/` 归档 + 重签 seal。未收到真实提交前不许伪造裁决。

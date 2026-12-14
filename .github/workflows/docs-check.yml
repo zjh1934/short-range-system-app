@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 20
+          test "$n" -ge 22
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -37,3 +37,10 @@ jobs:
           grep -q 'bottomBar' "$f" || { echo "MISSING bottomBar: 主操作会掉出屏幕"; exit 1; }
           test -s docs/ui-preview/setup-step2.html || { echo "MISSING 预览稿"; exit 1; }
           echo "OK: 引导页可滚动 + 主操作固定 + 预览稿在库"
+      - name: 功能总账与提交链路（ADR-0022 防回退）
+        run: |
+          set -e
+          test -s docs/功能总账与路线图.md || { echo "MISSING 功能总账"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/sync/SubmissionWorker.kt || { echo "MISSING 提交 Worker"; exit 1; }
+          grep -q 'verticalScroll' app/src/main/java/com/yuanbao/shortrange/ui/SubmissionScreen.kt || { echo "MISSING 提交页可滚动"; exit 1; }
+          echo "OK: 总账在库 + 原生提交通道存在"

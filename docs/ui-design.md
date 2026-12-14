@@ -67,3 +67,7 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 
 **流程硬约束**：改任何界面元素前，先在 `docs/ui-preview/` 出 HTML 手机框预览稿并截图自查，协调了再动 Compose；CI `docs-check.yml` 静态检查 `SetupFlow.kt` 必须同时含 `verticalScroll` 与 `bottomBar`。
 **布局硬约束**：内容区可滚动、主操作固定底栏、4 项权限 62dp 紧凑行 + 单行说明、`ShapeMd` 圆角、`CompactHero` 取代大 hero 卡。目标：360×780 一屏看全 4 项权限 + 底部主按钮。
+
+## ADR-0022 边界补记
+
+`docs/ui-preview/` 的 HTML 是**设计预览稿**（chromium 截图自查用），不进 APK、不参与编译；APP 本体是 Kotlin/Compose。系统发布的内容层是中转仓 `panel/index.html`，由 `AndroidView`/WebView 加载并校验 sha256。三者互不混同。

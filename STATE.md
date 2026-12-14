@@ -3,7 +3,9 @@
 > 每轮收工必须更新本文件。对话里的进度不算数。
 
 - 更新日期：2026-12-14
-- 当前阶段：**人机交互重做（ADR-0020）→ 三步首次引导 + 主面板去工程化 + 错态 CTA；真机配置与 L2 Binder 代理待推进**
+- 当前阶段：**ADR-0022 → 原生本体/HTML 内容边界确认 + 验收提交通道 B 落地 + 功能总账建立；下一轮阶段 7 真实提交闭环**
+- 唯一功能账本：`docs/功能总账与路线图.md`（开工必读，系统侧默认推进项不再等拍板）
+- 中转仓：`panel/index.html` v2（5 区内容）、`tools/publish_content.py`、`state.json` V4 / panel v2 sha256 `943689a3…`（seal 已重签并离线验签通过）
 - 参考：2026 onboarding 一手资料与优秀软件 UI 截图（第九轮调研），ADR 索引已到 0020
 - 首启路由：`SetupFlow`（未完成设置时唯一入口），`SyncStore.setupDone/setupStep/setupSkipped` 持久化
 - 方向：APP = 系统的手（执行放行规则）+ 系统的面板（加载我发布的 HTML）；改前端不发版
@@ -11,7 +13,7 @@
 - 凭据四把：只读 PAT（拉快照/HTML）、日志细粒度 PAT（只写 logs/）、CI 签名 Secrets、workspace 签发私钥
 - 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
 - 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
-- 最新发布：`v0.1.125`（CI run 49208615031 全绿，67 单测；`release.atom` 已挂最新 Release；ADR-0021 紧凑可滚动引导已出包）（CI run 49206750406 全绿，67 单测；release.atom 已挂最新 Release；artifact `short-range-system-0.1.121-121`）
+- 最新发布：本 ADR-0022 提交链路已 CI 全绿出包（含 71 单测），版本号见 Release；ADR-0021 紧凑可滚动引导已出包（CI run 49206750406 全绿，67 单测；release.atom 已挂最新 Release；artifact `short-range-system-0.1.121-121`）
 - ADR-0020 交互重做已出包：首启 `SetupFlow`、主面板去工程化、错态 CTA、控件溢出修复
 - ADR-0021 纠偏：引导页内容区可滚动、主操作固定 bottomBar、权限行压缩到 62dp、预览稿 `docs/ui-preview/setup-step2.html` + docs-check 防回退检查（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
 - 订阅地址（**自动下载主推，ADR-0019**）：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`（release asset，与 APK 同通道、带 enclosure、无缓存）

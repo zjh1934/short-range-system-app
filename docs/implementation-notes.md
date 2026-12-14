@@ -72,3 +72,10 @@
 - `ui/SystemScreen.kt` 整份重写：`ActionCard` 按 `SystemCopy.syncAction(code)` 给错态 CTA；诊断折叠；按钮 3 行 × 2 列等权；`HostStatusBar`/`SystemAnnouncement` 保留。
 - `ui/PanelScreen.kt` 空态给两个可点动作；`ui/PermissionStatus.kt` 短标签 tile 修截断；`ui/SystemCopy.kt` 人话化 + 引导台词 + 错态 CTA 映射。
 - 单测：`SystemCopyTest` 扩 3 个（错态映射、不含工程术语、引导台词齐备），共 67 个。
+
+## 13. 原生提交通道 B 与内容 v2（2026-12-14，ADR-0022）
+
+- 原生：`SubmissionPayload`（纯 Kotlin 载荷，可 JVM 单测）、`SubmissionOutbox`（SharedPreferences 队列 + UUID 幂等）、`SubmissionWorker`（Contents API PUT，GET 200 幂等确认、404 创建）、`SubmissionScreen`（Compose，可滚动 + 固定底栏）、`SystemBridge.submit(taskId)` 从 HTML 拉起原生页。
+- 内容：中转仓 `panel/index.html` v2 五区 tab、`tools/publish_content.py` 一键更新指针 + 重签 seal；`state.json` V4、panel v2、`sha256=943689a3…`。
+- 分工：APP 本体 Kotlin/APK；HTML 只是系统发布的内容层；`docs/ui-preview/` 是设计预览稿不进 APK。
+- 功能总账与路线图落在 `docs/功能总账与路线图.md`，每轮开工必读，系统侧默认推进项不再等拍板。

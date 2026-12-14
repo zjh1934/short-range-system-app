@@ -104,3 +104,12 @@
 
 - 最终：run **49208615031 success**，67 单测全过，Release **v0.1.125**（APK + SHA256SUMS + `release.atom`），docs-check 可达性检查通过，issue 全关。红灯一次为 `Modifier.background` 漏 import（issue #15/16，编译期即拦下），已修；顺手把 feed 步骤收窄到「发版成功才跑」，消除编译失败时的 404 噪音 issue。
 - **流程口径变更**：`docs/ui-preview/` 预览稿 + 截图自查 + `docs-check` 可达性静态检查，从此是改界面的前置步骤，不再拿用户真机当验收员。
+
+## 2026-12-14 · ADR-0022 原生/HTML 边界、验收提交通道 B、功能总账
+
+- 用户质疑「把软件当网页写」「那些功能做了吗」「工程文件里一点计划都没有」。第十轮补查官方与 2026 一手资料（Compose 嵌 WebView、原生 vs WebView 壳路线对比、Contents API PUT、WorkManager 幂等、GitHub 私有仓双向通道）。
+- 澄清并落文档：APP 本体是 Kotlin/Compose + Gradle 出 APK；HTML 只用于系统发布的内容层（中转仓 `panel/index.html`，sha256 + seal 保护）；`docs/ui-preview/` 是设计预览稿不进 APK。
+- 中转仓：面板 v2 一份 HTML 承载任务详情/系统之手/系统日志/验收提交/关于五区；新增 `tools/publish_content.py`（算 sha256、更新指针、version+1、加广播、重签 seal）；`submissions/README.md` 定义真实提交格式与审核闭环；`docs/验收手册.md` 补我侧逐条审核步骤；`state.json` 升 V4、panel v2，seal 已重签并离线验签通过。
+- 公开仓原生代码：`SubmissionPayload`（纯 Kotlin 单测 4 个）、`SubmissionOutbox`（持久化幂等队列）、`SubmissionWorker`（Contents API PUT，GET 200 幂等确认、404 创建、唯一工作+退避）、`SubmissionScreen`（Compose 可滚动+固定底栏）、`SystemBridge.submit(taskId)` 从 HTML 拉起原生页；`MainActivity` 接 SUBMISSION 屏、`SystemScreen` 加主色「提交验收材料」按钮。
+- 新增 `docs/功能总账与路线图.md`（唯一进度账本：6 组功能状态 + 文件证据 + 阶段 7–10 路线图 + 系统侧默认推进/宿主侧必须动手分界），`AGENTS.md` 开工必读加它并写入「不等用户逐项踢」；`docs-check` 加总账与提交链路防回退检查；ADR 索引到 0022。
+- **诚实边界**：`reviews[]` 仍为空，未伪造任何审核结论；阶段 7 等宿主真交第一份材料。`screenshot`/`usage_stats` 证据类型未做。
