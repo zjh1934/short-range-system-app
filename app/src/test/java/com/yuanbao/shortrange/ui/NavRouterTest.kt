@@ -90,9 +90,11 @@ class NavRouterTest {
         var s = NavRouter.open(NavRouter.setup(NavRouter.go(NavState(), Dest.FEED), 3), Detail.PANEL)
         var exits = 0
         val seq = mutableListOf<BackResult>()
-        repeat(10) {
+        // return@repeat 只从本次 lambda 返回、循环仍继续，会让「退出后又按」再计一次 Exit
+        // （CI 49238907221 红灯真因）。真实用户退出即离开，必须真正 break。
+        for (n in 0 until 10) {
             val r = press(s); s = r.first; seq += r.second
-            if (r.second == BackResult.Exit) { exits++; return@repeat }
+            if (r.second == BackResult.Exit) { exits++; break }
         }
         // 真实用户一旦退出就离开应用，不会再继续按；整条序列里退出只能出现一次，
         // 且它的前一个动作必须是「再按一次返回键退出」的提示，绝不可能是误退出。

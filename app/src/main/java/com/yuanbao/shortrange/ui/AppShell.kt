@@ -114,6 +114,6 @@ private fun Dest.icon(selected: Boolean): ImageVector = when (this) {
     Dest.TODAY -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
     Dest.VAULT -> if (selected) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
     Dest.APPS -> if (selected) Icons.Filled.Apps else Icons.Outlined.Apps
-    Dest.FEED -> if (selected) Icons.Filled.Article else Icons.Outlined.Article
+    Dest.FEED -> if (selected) Icons.AutoMirrored.Filled.Article else Icons.AutoMirrored.Outlined.Article
     Dest.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
 }

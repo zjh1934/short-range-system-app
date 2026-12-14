@@ -255,3 +255,11 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
 - **红灯复盘（CI 49238024008）**：`FeedScreen.kt` 给 Column 写了不存在的 `horizontalArrangement`，`RedeemKeyScreen.kt` 用 `LocalContext` 缺 import，连带一串 @Composable 连锁报错。修法不是补两行：`tools/local_check.py` 新增通用 Compose 符号 import 守卫（含 `LocalContext.current`）与「Column/Row 参数区按括号配平」白名单检查；`MoreScreen.kt`、`PermissionStatus.kt` 的全限定 LocalContext 调用统一改短调用。反向注入两种破坏均被抓到，源码还原。
 - 依据：本轮检索 2026 上下文工程与 AI-Native 工程治理一手资料（结论外置/源头裁剪/可逆压缩、四层外置、宪章+物理门禁、少写规则多设计系统、规格驱动三轮、完成声明只含独立证据的 Claim），逐条核对后压成 8 条，不写厚说明书。
 - 欠账仍为 B23/B24/B25/B18/B20/B22，未假装完成。
+
+### ADR-0034 第二次红灯复盘（CI 49238907221）
+
+`NavRouterTest > 连续按十次返回` 仍红在 `assertEquals(1, exits)`。真因不是状态机，是**测试自身**：
+`return@repeat` 只从本次 lambda 返回，循环继续；退出后 `lastBack=0`，再按两次又凑出第二个 Exit。
+改成 `for ... break`（真实用户退出即离开），并在注释里写死原因，避免下次重踩。
+顺手把 `AppShell.kt` / `PanelScreen.kt` 的 deprecated `Icons.Filled.Article` 换成 AutoMirrored 版本，
+清掉每次构建刷屏的警告（警告也是上下文垃圾）。
