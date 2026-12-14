@@ -94,3 +94,10 @@
 - **最终**：run **49206750406 success**，67 单测全过，Release **v0.1.121**（8,370,797 B APK + `release.atom` 26,123 B）；公开仓 119 文件 / 20 ADR，issue 全关。
 - **发布通道连环红灯复盘（本轮新增，重要）**：为修 ADR-0019 订阅源，多次改 `build-apk.yml` 与 `tools/update_release_feed.py`。真因是加 Pages 双写副本时写了 `fp.write(new)`，而脚本里内容变量叫 `text` → `NameError`。因为 feed 上传步骤最初 `continue-on-error` 且 run 块无 `set -e`，该错误被 `echo` 兜底成 success，于是 **v0.1.112/114/117/119 四个版本都静默漏挂 `release.atom`**（`/releases/latest/download/release.atom` 会 404）。定位过程：拆出独立 best-effort 步骤 → 按 TAG 明确取 release 消除 latest 时序疑点 → 加 `set -o pipefail` + 失败日志直报 issue，从 issue #14 拿到 traceback 才锁死真因。修复 `fp.write(text)` 后 `Publish feed asset` 步骤真 success，v0.1.121 三个 asset 齐备。
 - 教训：**best-effort 步骤不能没有 `set -e`/`pipefail`**，否则脚本挂了还显示绿；改脚本变量必须跑一次端到端（本次靠手动复现 `publish_feed_asset.py` 才确认能挂上）。
+
+## 2026-12-14 · ADR-0021 界面预览与一屏可达性（真机「通知权限点不动、拉不动」）
+
+- 真因：`SetupFlow` 内容区是普通 `Column` 无 `verticalScroll`，hero 大卡 + 进度卡 + 4 张权限大卡 + 按钮堆超屏，第 4 项「通知」的「去开启」与「继续下一步」落在屏外且不可滑动到达；`StepHero` 用 24dp 内边距 + headlineSmall + 28dp 圆角，块头过大层级糊。
+- 用户明确要求「做按钮/功能前把前端画出来看一看协不协调、好不好用、美不美观」→ 新增 `docs/ui-preview/setup-step2.html`（360×780 手机框，深色 token 精确还原）+ chromium headless 截图自查，照稿改 Compose。
+- 落地：内容区 `verticalScroll(rememberScrollState())`；主按钮 + 「稍后设置」固定 `bottomBar`；`CompactHero`（16dp 圆角 / titleLarge / bodySmall）；权限改 62dp 紧凑行（名称 + 单行 why + 右侧「已获取」或 32dp「去开启」）；文案压短；`docs-check.yml` 加 `verticalScroll`/`bottomBar`/预览稿静态防回退检查；ADR-0021、ui-design、stage-6、DECISIONS、STATE、MEMORY 同步。
+- 口径：以后每改一个界面元素，先出预览稿截图自查，再动代码，不再拿用户真机当验收员。

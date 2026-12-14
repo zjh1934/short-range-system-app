@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>系统绑定 · 第2步 权限（紧凑版预览）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05080b;display:flex;justify-content:center;padding:18px;font:14px/1.5 -apple-system,"PingFang SC","WenQuanYi Micro Hei",Roboto,sans-serif}
+.phone{width:360px;height:780px;background:#0B1016;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;position:relative;color:#E4EDF2;box-shadow:0 18px 60px #000}
+.status{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;color:#94A7B4}
+.top{padding:6px 20px 12px;border-bottom:1px solid #16202b}
+.top h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.step{font:600 11px/1.4 monospace;color:#94A7B4;margin-top:6px}
+.bar{height:4px;border-radius:4px;background:#233140;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:50%;background:#64D8CB;border-radius:4px}
+.scroll{flex:1;overflow-y:auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.scroll::-webkit-scrollbar{width:3px}.scroll::-webkit-scrollbar-thumb{background:#2b3a48}
+.hero{background:#1C4A46;border-radius:18px;padding:14px 16px}
+.hero .e{font:600 10px/1.4 monospace;color:#B9F2EA;letter-spacing:.6px}
+.hero h2{font-size:19px;font-weight:700;color:#D6FBF4;margin:4px 0 6px}
+.hero p{font-size:12.5px;color:#B9F2EA;line-height:1.55}
+.count{background:#1B2632;border-radius:14px;padding:10px 14px}
+.count .r{display:flex;justify-content:space-between;font-size:12px;color:#94A7B4;margin-bottom:7px}
+.count .r b{color:#64D8CB;font-weight:600}
+.count .bar{margin:0}
+.item{background:#141C26;border-radius:14px;padding:11px 13px;display:flex;align-items:center;gap:10px;min-height:62px}
+.item.ok{background:#173b38}
+.item .tx{flex:1;min-width:0}
+.item .n{font-size:14px;font-weight:600;white-space:nowrap}
+.item.ok .n{color:#B9F2EA}
+.item .w{font-size:11.5px;color:#8FA2AF;line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.ok .w{color:#8FCFC6}
+.tag{font-size:11px;color:#8FA2AF;white-space:nowrap}
+.item.ok .tag{color:#64D8CB}
+.go{background:#64D8CB;color:#06201D;border:0;border-radius:16px;height:30px;padding:0 13px;font-size:12px;font-weight:700;white-space:nowrap}
+.bottom{padding:10px 16px 16px;border-top:1px solid #16202b;background:#0B1016}
+.primary{width:100%;height:44px;border:0;border-radius:24px;background:#64D8CB;color:#06201D;font-size:14px;font-weight:700}
+.skip{display:block;width:100%;text-align:center;color:#94A7B4;font-size:12px;padding:9px 0 0;background:none;border:0}
+.hint{position:absolute;bottom:78px;left:16px;right:16px;background:#233140;color:#B9F2EA;font-size:11px;padding:7px 10px;border-radius:10px}
+</style></head><body>
+<div class="phone">
+  <div class="status"><span>11:49</span><span>4G 5G · 99</span></div>
+  <div class="top">
+    <h1>系统绑定</h1>
+    <div class="step">第 2 步 / 共 3 步</div>
+    <div class="bar"><i></i></div>
+  </div>
+  <div class="scroll">
+    <div class="hero"><div class="e">STEP 2 · 执行端权限</div><h2>让系统管得住</h2>
+      <p>需要 4 项权限才能替你管住娱乐软件。开启前会说明为什么需要，暂不开启也能继续。</p></div>
+    <div class="count"><div class="r"><span>已授权</span><b>3 / 4</b></div><div class="bar"><i style="width:75%"></i></div></div>
+    <div class="item ok"><div class="tx"><div class="n">无障碍服务</div><div class="w">识别正在打开的应用，才能拦下娱乐软件</div></div><span class="tag">已获取</span></div>
+    <div class="item ok"><div class="tx"><div class="n">悬浮窗</div><div class="w">拦截时盖一层提示，告诉你该做什么</div></div><span class="tag">已获取</span></div>
+    <div class="item ok"><div class="tx"><div class="n">使用情况访问</div><div class="w">统计使用时长，作为验收辅助</div></div><span class="tag">已获取</span></div>
+    <div class="item"><div class="tx"><div class="n">通知</div><div class="w">任务发布与裁决时提醒你一声</div></div><button class="go">去开启</button></div>
+  </div>
+  <div class="bottom"><button class="primary">继续下一步</button><button class="skip">稍后设置</button></div>
+</div>
+</body></html>

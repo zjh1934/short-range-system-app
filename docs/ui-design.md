@@ -62,3 +62,8 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 ## 交互重做轮（ADR-0020）
 
 真机截图判定「无从下手」后重排：**首启进 `SetupFlow` 三步引导**（欢迎 → 只读钥匙 → 执行端权限 primer → 接收指令），`LinearProgressIndicator` + 「第 X 步 / 共 3 步」+「已授权 x/4」，每屏单一主按钮、可跳过可续、ON_RESUME 回填。主面板 `SystemScreen` 去工程化：同步码/ETag/后端/锁策略收进默认折叠的「终端诊断」，错态按类型给可点 CTA（401→重新填写令牌、-1→重试接收），按钮改两列等权。`PermissionStatusRow` 改短标签两列 tile + maxLines=1，修掉真机截断的小灰块。`PanelScreen` 空态加「去完成设置 / 接收系统指令」。全部沿用现有 material3，不引第三方 UI 依赖。
+
+## ADR-0021 · 预览先行与一屏可达性（真机卡住后追加）
+
+**流程硬约束**：改任何界面元素前，先在 `docs/ui-preview/` 出 HTML 手机框预览稿并截图自查，协调了再动 Compose；CI `docs-check.yml` 静态检查 `SetupFlow.kt` 必须同时含 `verticalScroll` 与 `bottomBar`。
+**布局硬约束**：内容区可滚动、主操作固定底栏、4 项权限 62dp 紧凑行 + 单行说明、`ShapeMd` 圆角、`CompactHero` 取代大 hero 卡。目标：360×780 一屏看全 4 项权限 + 底部主按钮。

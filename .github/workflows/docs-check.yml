@@ -29,3 +29,11 @@ jobs:
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
           test "$n" -ge 20
+      - name: 界面一屏可达性（ADR-0021 防回退）
+        run: |
+          set -e
+          f=app/src/main/java/com/yuanbao/shortrange/ui/SetupFlow.kt
+          grep -q 'verticalScroll' "$f" || { echo "MISSING verticalScroll: 内容不可滚动会把宿主卡死"; exit 1; }
+          grep -q 'bottomBar' "$f" || { echo "MISSING bottomBar: 主操作会掉出屏幕"; exit 1; }
+          test -s docs/ui-preview/setup-step2.html || { echo "MISSING 预览稿"; exit 1; }
+          echo "OK: 引导页可滚动 + 主操作固定 + 预览稿在库"

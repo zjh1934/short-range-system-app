@@ -11,8 +11,9 @@
 - 凭据四把：只读 PAT（拉快照/HTML）、日志细粒度 PAT（只写 logs/）、CI 签名 Secrets、workspace 签发私钥
 - 方向文件：`docs/系统设定.md`（我=系统、用户=宿主、APP=系统面板；核心循环发布→执行→提交→审核→奖惩→新任务）
 - 私密仓 `state.json` v2 已发布第一条真实主线任务 `task-001 系统绑定确认`（截止 2026-12-15 23:59，证据 screenshot/text，50 XP + 称号初醒者），归档 `tasks/task-001.md`
-- 最新发布：`v0.1.121`（CI run 49206750406 全绿，67 单测；release.atom 已挂最新 Release；artifact `short-range-system-0.1.121-121`）
-- ADR-0020 交互重做已出包：首启 `SetupFlow`、主面板去工程化、错态 CTA、控件溢出修复（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
+- 最新发布：待 ADR-0021 出包（上一版 `v0.1.121`）（CI run 49206750406 全绿，67 单测；release.atom 已挂最新 Release；artifact `short-range-system-0.1.121-121`）
+- ADR-0020 交互重做已出包：首启 `SetupFlow`、主面板去工程化、错态 CTA、控件溢出修复
+- ADR-0021 纠偏：引导页内容区可滚动、主操作固定 bottomBar、权限行压缩到 62dp、预览稿 `docs/ui-preview/setup-step2.html` + docs-check 防回退检查（CI run 49163646258 attempt2 success，64 单测全过，artifact `short-range-system-0.1.103-103` 7,945,562 B）（CI run 49160777549 success，35 单测全过；订阅主推官方 `releases.atom`，CDN 备选有缓存滞后）
 - 订阅地址（**自动下载主推，ADR-0019**）：`https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom`（release asset，与 APK 同通道、带 enclosure、无缓存）
 - 备选：`https://zjh1934.github.io/short-range-system-app/feeds/release.atom`（Pages 镜像，构建 built，沙盒出口 403）
 - 只看更新说明：`https://github.com/zjh1934/short-range-system-app/releases.atom`（官方源实时但**不含附件**，开自动下载必失败）

@@ -112,3 +112,10 @@
 - 踩坑：改动 `SystemCopy` 文案后旧单测断言会跟着红，改文案必须同步改断言；`PanelScreen` 这类 Compose 文件新用 `dp` 要显式 import。
 
 - 发布通道踩坑：CI 里 `continue-on-error` + 无 `set -e` 的 run 块会把脚本 NameError 吞成 success，表现为「Release 出了、feed asset 一直没挂」；必须 `set -o pipefail` + 失败日志直报 issue 才能看到 traceback。本轮真因是 `update_release_feed.py` 双写副本用了未定义变量 `new`（应为 `text`）。
+
+## 界面硬约束（2026-12-14，ADR-0021）
+
+- **动手前先画预览**：`docs/ui-preview/` 出 HTML 手机框稿，chromium 截图自查协调/美观/一屏可达，再改 Compose。
+- **引导/设置页**：内容区必须 `verticalScroll(rememberScrollState())`，主操作必须固定 `bottomBar`；缺一不可，docs-check 已加静态防回退。
+- **尺寸**：紧凑行 62dp、圆角 `ShapeMd`、`CompactHero` 取代 Space6+headlineSmall 大卡；说明单行 `maxLines=1`；4 项权限 + 底栏要在 360×780 一屏全可见。
+- 用户判定「一次次卡住、根本用不了」，根因是布局不可达不是功能缺失：功能写出来但点不到，等于没有。
