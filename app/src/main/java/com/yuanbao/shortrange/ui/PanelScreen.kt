@@ -7,6 +7,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Article
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -38,8 +40,9 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
     var html by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("正在读取系统面板…") }
     var refresh by remember { mutableStateOf(0) }
+    val busRefresh = rememberAppRefresh()
 
-    LaunchedEffect(refresh) {
+    LaunchedEffect(refresh, busRefresh) {
         status = "正在读取系统面板…"
         val r = withContext(Dispatchers.IO) { PanelRepository.load(ctx, store, force = refresh > 0) }
         html = r.html; status = r.message
@@ -48,28 +51,35 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
     Scaffold(
         containerColor = SystemTokens.Page,
         topBar = {
-            TopAppBar(title = { Text("系统面板 · HTML", fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
+            TopAppBar(title = { Text("系统面板", fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
                 actions = { TextButton(onClick = { refresh++ }) { Text("刷新") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SystemTokens.Page))
         }
     ) { pad ->
         Column(Modifier.padding(pad)) {
-            Text(status, style = MaterialTheme.typography.bodySmall,
-                color = SystemTokens.OnSurfaceVariant, modifier = Modifier.padding(horizontal = SystemTokens.Space4))
             if (html == null) {
-                StateCard(eyebrow = "PANEL", title = "面板还没送到",
-                    body = status + " 先完成绑定、再接收一次系统指令。HTML 面板由系统下发，校验不过一律不渲染。",
-                    containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface)
-                Spacer(Modifier.height(SystemTokens.Space3))
-                Row(Modifier.fillMaxWidth().padding(horizontal = SystemTokens.Space4),
-                    horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                // ADR-0027：M3 空态骨架 = 弱图标 + 12字主文案 + 一行辅助 + 唯一主按钮；
+                // 不再把 status/HTML/校验术语堆在一级界面，也不再常驻一行状态文字。
+                Column(Modifier.fillMaxSize().padding(horizontal = SystemTokens.Space4),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.Article, null, tint = SystemTokens.OnSurfaceVariant,
+                        modifier = Modifier.size(64.dp))
+                    Spacer(Modifier.height(SystemTokens.Space4))
+                    Text("面板还没送到", style = MaterialTheme.typography.titleMedium,
+                        color = SystemTokens.OnSurface)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    Text(if (status.contains("正在")) "正在读取系统面板…" else "先完成绑定，再接收一次系统指令",
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Spacer(Modifier.height(SystemTokens.Space6))
                     Button(onClick = onOpenSetup, shape = SystemTokens.ShapeFull,
                         colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                             contentColor = SystemTokens.OnPrimary),
-                        modifier = Modifier.weight(1f).height(48.dp)) { Text("去完成设置", maxLines = 1) }
+                        modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("去完成设置") }
+                    Spacer(Modifier.height(SystemTokens.Space2))
                     FilledTonalButton(onClick = onSync, shape = SystemTokens.ShapeFull,
-                        modifier = Modifier.weight(1f).height(48.dp)) { Text("接收系统指令", maxLines = 1) }
+                        modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("接收系统指令") }
                 }
             } else {
                 SystemWebView(html = html!!, store = store, onMessage = onMessage,
@@ -86,6 +96,9 @@ private fun SystemWebView(html: String, store: SyncStore, onMessage: (String) ->
                           onOpenBinding: () -> Unit, onOpenSubmission: (String) -> Unit,
                           onRefresh: () -> Unit) {
     val ctx = LocalContext.current
+    // ADR-0027：AndroidView.update 每次重组都会跑，之前无条件 loadDataWithBaseURL
+    // 导致 WebView 反复重载、丢滚动位置。只有 HTML 内容变化才重新 load。
+    var lastLoaded by remember { mutableStateOf("") }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { c ->
@@ -121,7 +134,10 @@ private fun SystemWebView(html: String, store: SyncStore, onMessage: (String) ->
             }
         },
         update = { wv ->
-            wv.loadDataWithBaseURL("https://system.local/", html, "text/html", "UTF-8", null)
+            if (html != lastLoaded) {
+                wv.loadDataWithBaseURL("https://system.local/", html, "text/html", "UTF-8", null)
+                lastLoaded = html
+            }
             val snap = store.snapshot()
             val hand = snap?.hand
             val rulesJson = hand?.rules.orEmpty().joinToString(",") { r ->
@@ -136,5 +152,16 @@ private fun SystemWebView(html: String, store: SyncStore, onMessage: (String) ->
     )
 }
 
-private fun jsonString(s: String): String =
-    "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+private fun jsonString(s: String): String {
+    val escaped = StringBuilder()
+    for (ch in s) when (ch) {
+        '\\' -> escaped.append("\\\\")
+        '"' -> escaped.append("\\\"")
+        '\n' -> escaped.append("\\n")
+        '\r' -> escaped.append("\\r")
+        '\t' -> escaped.append("\\t")
+        else -> if (ch < ' ') escaped.append(String.format("\\u%04x", ch.code))
+                else escaped.append(ch)
+    }
+    return "\"" + escaped + "\""
+}

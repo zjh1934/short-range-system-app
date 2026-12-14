@@ -31,6 +31,7 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
     var dest by remember { mutableStateOf(Dest.TODAY) }
     var detail by remember { mutableStateOf<Detail?>(null) }
     var submitTaskId by remember { mutableStateOf("") }
+    var bindingExpandLogs by remember { mutableStateOf(false) }
     var lastBack by remember { mutableStateOf(0L) }
 
     BackHandler(enabled = true) {
@@ -82,18 +83,20 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
                         onOpenPanel = { detail = Detail.PANEL }, onSync = onSync,
                         onMessage = onMessage)
                     Dest.SETTINGS -> SettingsScreen(store = store,
-                        onBinding = { detail = Detail.BINDING },
+                        onBinding = { bindingExpandLogs = false; detail = Detail.BINDING },
+                        onLogBinding = { bindingExpandLogs = true; detail = Detail.BINDING },
                         onPermissions = { detail = Detail.PERMISSIONS },
                         onSetup = onOpenSetup, onUploadLogs = onUploadLogs,
                         onSync = onSync, onMessage = onMessage)
                 }
                 Detail.BINDING -> BindingScreen(store = store,
                     onBack = { detail = null }, onMessage = onMessage,
-                    onOpenPermissions = { detail = Detail.PERMISSIONS })
+                    onOpenPermissions = { detail = Detail.PERMISSIONS },
+                    expandLogs = bindingExpandLogs)
                 Detail.PERMISSIONS -> PermissionGuideScreen(onBack = { detail = null })
                 Detail.PANEL -> PanelScreen(store = store,
                     onBack = { detail = null }, onMessage = onMessage,
-                    onOpenBinding = { detail = Detail.BINDING },
+                    onOpenBinding = { bindingExpandLogs = false; detail = Detail.BINDING },
                     onOpenSetup = onOpenSetup,
                     onOpenSubmission = { submitTaskId = it; detail = Detail.SUBMISSION },
                     onSync = onSync)

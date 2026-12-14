@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.LogBook
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.SyncWorker
-import kotlinx.coroutines.delay
 
 /**
  * 三步首次引导（ADR-0020 / ADR-0021 纠偏）。
@@ -34,13 +33,11 @@ fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Uni
     val ctx = LocalContext.current
     var step by remember { mutableStateOf(store.setupStep()) }
     var tokenText by remember { mutableStateOf("") }
-    val tick = rememberResumeTick()
-    var poll by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val perms = remember(tick, poll) { readPermissions(ctx) }
-    val bound = remember(tick, poll) { store.hasToken() }
-    val code = remember(tick, poll) { store.lastSyncCode() }
-    val detail = remember(tick, poll) { store.lastSyncDetail() }
+    val refresh = rememberAppRefresh()
+    val perms = remember(refresh) { readPermissions(ctx) }
+    val bound = remember(refresh) { store.hasToken() }
+    val code = remember(refresh) { store.lastSyncCode() }
+    val detail = remember(refresh) { store.lastSyncDetail() }
 
     fun goto(n: Int) { step = n; store.saveSetupStep(n) }
     fun finish() {
@@ -100,7 +97,7 @@ fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Uni
                 }, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)) { Text(label) }
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(label) }
                 TextButton(onClick = { skip() }, modifier = Modifier.fillMaxWidth()) {
                     Text("稍后设置", color = SystemTokens.OnSurfaceVariant)
                 }
@@ -112,7 +109,7 @@ fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Uni
             .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
             verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
             when (step) {
-                0 -> CompactHero("SYSTEM BINDING", "叮——系统绑定开始", SystemCopy.setupWelcome())
+                0 -> CompactHero("系统绑定", "叮——系统绑定开始", SystemCopy.setupWelcome())
                 1 -> TokenStep(store = store, bound = bound, text = tokenText,
                     onText = { tokenText = it })
                 2 -> PermissionStep(perms = perms, onMessage = onMessage)
@@ -127,13 +124,16 @@ fun SetupFlow(store: SyncStore, onFinish: () -> Unit, onMessage: (String) -> Uni
 @Composable
 private fun CompactHero(eyebrow: String, title: String, body: String) {
     Card(shape = SystemTokens.ShapeLg,
-        colors = CardDefaults.cardColors(containerColor = SystemTokens.PrimaryContainer),
+        colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
         modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(SystemTokens.Space4)) {
-            Text(eyebrow, style = SystemTokens.Eyebrow, color = SystemTokens.OnPrimaryContainer)
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = SystemTokens.OnPrimaryContainer, modifier = Modifier.padding(vertical = SystemTokens.Space1))
-            Text(body, style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
+        Column {
+            Box(Modifier.fillMaxWidth().height(4.dp).background(SystemTokens.Primary))
+            Column(Modifier.padding(SystemTokens.Space4)) {
+                Text(eyebrow, style = SystemTokens.Eyebrow, color = SystemTokens.Primary)
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = SystemTokens.OnSurface, modifier = Modifier.padding(vertical = SystemTokens.Space1))
+                Text(body, style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+            }
         }
     }
 }
@@ -141,7 +141,7 @@ private fun CompactHero(eyebrow: String, title: String, body: String) {
 @Composable
 private fun TokenStep(store: SyncStore, bound: Boolean, text: String, onText: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-        CompactHero("STEP 1 · 只读钥匙", "把钥匙交给终端", SystemCopy.setupWhyToken())
+        CompactHero("第 1 步 · 只读钥匙", "把钥匙交给终端", SystemCopy.setupWhyToken())
         if (bound) {
             Card(shape = SystemTokens.ShapeMd,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
@@ -228,7 +228,7 @@ private fun PermissionRow(name: String, ok: Boolean, why: String, onOpen: () -> 
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
                     contentPadding = PaddingValues(horizontal = SystemTokens.Space3),
-                    modifier = Modifier.height(44.dp)) { Text("去开启", style = MaterialTheme.typography.bodySmall) }
+                    modifier = Modifier.height(48.dp)) { Text("去开启", style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
@@ -237,7 +237,7 @@ private fun PermissionRow(name: String, ok: Boolean, why: String, onOpen: () -> 
 @Composable
 private fun ReceiveStep(code: Int, detail: String, onMessage: (String) -> Unit, onReceive: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-        CompactHero("STEP 3 · 接收指令", "把系统叫醒",
+        CompactHero("第 3 步 · 接收指令", "把系统叫醒",
             "点一下，系统会把第一条任务公告和 HTML 面板送到你手机。这一步做完，绑定就结束了。")
         Card(shape = SystemTokens.ShapeMd,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
@@ -253,7 +253,7 @@ private fun ReceiveStep(code: Int, detail: String, onMessage: (String) -> Unit, 
             }
         }
         FilledTonalButton(onClick = { onReceive(); onMessage(SystemCopy.syncRequested()) },
-            shape = SystemTokens.ShapeFull, modifier = Modifier.fillMaxWidth().height(44.dp)) {
+            shape = SystemTokens.ShapeFull, modifier = Modifier.fillMaxWidth().height(48.dp)) {
             Text("接收系统指令")
         }
     }

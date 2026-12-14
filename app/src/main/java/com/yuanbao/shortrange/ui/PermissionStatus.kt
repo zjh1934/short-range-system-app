@@ -71,18 +71,35 @@ fun PermissionStatusRow(perms: PermissionSnapshot) {
 
 @Composable
 private fun RowScope.PermissionTile(name: String, ok: Boolean, modifier: Modifier = Modifier) {
-    Surface(shape = SystemTokens.ShapeFull,
-        color = if (ok) SystemTokens.PrimaryContainer else SystemTokens.SurfaceLow,
-        modifier = modifier.height(40.dp)) {
+    // ADR-0027：改中性色阶方块（ShapeMd），不再是「胶囊色底像按钮」的假 affordance；
+    // 状态由色点 + 文字双重表达，不只靠颜色。
+    Surface(shape = SystemTokens.ShapeMd,
+        color = if (ok) SystemTokens.SurfaceHigh else SystemTokens.SurfaceLow,
+        modifier = modifier.height(48.dp)) {
         Row(Modifier.fillMaxSize().padding(horizontal = SystemTokens.Space3),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
+            horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space1)) {
+            Surface(shape = SystemTokens.ShapeFull,
+                color = if (ok) SystemTokens.Positive else SystemTokens.OnSurfaceVariant,
+                modifier = Modifier.size(8.dp)) { }
             Text(name, style = MaterialTheme.typography.bodyMedium,
-                color = if (ok) SystemTokens.OnPrimaryContainer else SystemTokens.OnSurface,
+                color = SystemTokens.OnSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(if (ok) "已获取" else "未获取", style = MaterialTheme.typography.bodySmall,
-                color = if (ok) SystemTokens.OnPrimaryContainer else SystemTokens.OnSurfaceVariant,
+                color = if (ok) SystemTokens.Positive else SystemTokens.OnSurfaceVariant,
                 maxLines = 1)
         }
     }
+}
+
+/**
+ * ADR-0027：全 App 统一刷新键 = ON_RESUME + RefreshBus 真实事件。
+ * 替代每页 `LaunchedEffect{ while(true){ delay(1000); poll++ } }` 的伪实时轮询：
+ * 那种写法让 6 个页面每秒重组并重复解析快照，却仍可能漏掉授权回调。
+ */
+@Composable
+fun rememberAppRefresh(): Int {
+    val resume = rememberResumeTick()
+    val bus by com.yuanbao.shortrange.data.RefreshBus.tick.collectAsState()
+    return resume + bus
 }

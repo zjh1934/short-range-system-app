@@ -23,7 +23,7 @@ object ActivationGate {
     /** 宿主可见的下一步指引，不出现工程术语。 */
     fun hint(a: Activation): String = when (a) {
         Activation.NOT_BOUND -> "系统终端尚未绑定。先填入只读令牌，系统才会把任务公告下发到这块面板。"
-        Activation.NO_POLICY -> "系统已连上，但宿主尚未确认受管应用名单。名单确认前不会封禁任何应用。"
+        Activation.NO_POLICY -> "系统已连上，受管名单由系统分析应用清单后下发。名单下发前不会封禁任何应用。"
         Activation.ACTIVE -> "系统执行中。封禁只在已确认的受管应用上生效。"
     }
 }

@@ -154,3 +154,13 @@
 - 建立长期 BACKLOG（B1–B12：真机清单/Shizuku 真机验/Dhizuku 真调/首单审核/每日任务池/解封签发/ntfy 联调/死代码/大屏适配/动态配色/图标缓存/HTML 面板复核），写进账本并加进 AGENTS 开工必读。
 - local_check 与 docs-check 加 ADR-0026 防回退；DECISIONS/STATE/MEMORY/AGENTS/功能总账/ui-design/implementation-notes 同步。
 - 边界：自查图是近似渲染不是真机截图；不宣称「软件能用了」，只宣称「8 屏看过、12 项改完、欠账全部记账」。
+
+## 2026-12-14 · ADR-0027 假按钮排雷 + 状态驱动重构 + 审美规范落地
+
+- 按「叫研究员提供审美」「假按钮那么多还要提醒」「问题后面还有问题，审代码」：委托研究 2026 M3 Expressive 视觉规范与 16 条假按钮审计（`ui_research.md`），然后逐文件审代码做**第二轮深挖**，14 类新问题全部记进 `docs/UI逐屏审查与缺口账本.md`。
+- 状态层：`RefreshBus`(StateFlow) + `rememberAppRefresh()`；6 页删每秒轮询；`SyncStore.snapshot()` 内存缓存；`markInventory` 落真实结果；SyncWorker/InventoryWorker/SubmissionWorker/LogUploadWorker 与 Shizuku 回调全链路 bump（含封印拒绝与失败分支）。
+- 假按钮清零：`InfoBadge` 替代 3 处 `AssistChip(onClick={})`；删 FeedScreen 假详情；`busy`/`syncing` 变真 loading 驱动按钮文案与禁用；清单状态点读 `inventoryCode()`；设置页「日志令牌」直达展开态；诊断区 `currentBackend()` 读真实权限。
+- 视觉规范：官方圆角刻度（4/8/12/16/28/32/Full）+ 10 个新色角色；`darkColorScheme` 补齐 surfaceContainer*/outline/tertiary；全库按钮 48dp；`PermissionTile` 改中性方块 + 色点 + 状态字；面板换 M3 空态骨架、标题去「HTML」、WebView 仅 HTML 变化时 load；中文短标签/真 Material 图标全覆盖；`jsonString` 补控制字符转义；`Activation`/`Enforcer` 过期文案纠正。
+- 清理：提取 `StateCard.kt` 后删除 `SystemScreen.kt`/`AppPickerScreen.kt`（B8 完成，顺带清掉 4 个假 Chip 与轮询）。
+- 自检：`tools/local_check.py` 内建 16 条反模式审计（去注释匹配 + token/官方白名单）与架构防回退；8 屏自查图重画，屏外控件全 0，眯眼测试每屏唯一 primary。
+- 边界：无本地 Android SDK，编译靠一次 CI（CI 只打包与跑单测，不用来试错）；真机走查 B13–B17 未做。

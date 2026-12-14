@@ -124,7 +124,58 @@ small = read("app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt")
 if "chunked(3)" not in small: errors.append("AppsScreen: 高权限按钮又挤成一行")
 if "SmallAction" in small: errors.append("AppsScreen: 残留 SmallAction 未清理")
 
-print("本地自检：", len(kt_files), "个 kt 文件")
+# ============ ADR-0027：研究员「假按钮与低质交互」16 条静态审计 ============
+# 白名单：token 文件允许 Color(0xFF...) 与 fontSize；细条 4.dp 不在 40–47 范围；
+# BackHandler(enabled = true) 是官方推荐的无条件注册，不算硬编码假状态。
+UI = os.path.join(SRC, "com/yuanbao/shortrange/ui")
+ui_files = [os.path.join(b, f) for b, _, fs in os.walk(UI) for f in fs if f.endswith(".kt")]
+AUDIT = [
+    (r'onClick\s*=\s*\{\s*\}', "空 onClick 假按钮（审计#1）"),
+    (r'Toast\.makeText', "toast 当主反馈（审计#2/#3）"),
+    (r'var poll by remember', "伪实时每秒轮询（审计#15）"),
+    (r'delay\(1000\); poll\+\+', "伪实时每秒轮询（审计#15）"),
+    (r'▾|▴|"›"|⌂|▦', "Unicode/文本当图标（审计#9）"),
+    (r'Text\("(?:SYSTEM|NO |APPROVED|REJECTED|BACKEND|HAND)', "英文 eyebrow 当主信息"),
+    (r'· HTML', "标题/正文含工程术语 HTML"),
+    (r'select\(false, false, true\)', "硬编码后端假状态（审计#5）"),
+    (r'catch\s*\{\s*\}', "吞错误（审计#16）"),
+    (r'CircularProgressIndicator', "转圈代替骨架（审计#13）"),
+    (r'AlertDialog', "成功/结果用阻断弹窗（审计#14）"),
+    (r'loadDataWithBaseURL', None),   # 单独在下面判是否受 lastLoaded 保护
+]
+for fp in ui_files:
+    rel = os.path.relpath(fp, ROOT)
+    if rel.endswith("SystemTokens.kt"): continue
+    raw = open(fp, encoding="utf-8").read()
+    # 去注释再审计：KDoc/行注释里讲反模式不算命中
+    txt = "\n".join(re.sub(r'//.*$', '', l) for l in raw.split("\n")
+                     if not l.strip().startswith("*") and not l.strip().startswith("/*"))
+    for pat, msg in AUDIT:
+        if msg and re.search(pat, txt): errors.append(f"{rel}: {msg}")
+    if "Color(0xFF" in txt: errors.append(f"{rel}: 页面硬编码色值，走 SystemTokens（审计#11）")
+    if re.search(r'fontSize\s*=', txt): errors.append(f"{rel}: 字面粉写 fontSize（审计#12）")
+    if re.search(r'height\(4[0-7]\.dp\)', txt) and "Button(" in txt:
+        errors.append(f"{rel}: 触控目标 <48dp（审计#10/#14）")
+    if "enabled = true" in txt.replace("BackHandler(enabled = true)", ""):
+        errors.append(f"{rel}: 硬编码 enabled=true 无禁用态（审计#7）")
+    if "rememberAppRefresh()" not in txt and ("store.snapshot()" in txt or "readPermissions" in txt):
+        errors.append(f"{rel}: 未接事件驱动刷新总线")
+# WebView 重载保护
+panel = read("app/src/main/java/com/yuanbao/shortrange/ui/PanelScreen.kt")
+if "loadDataWithBaseURL" in panel and "lastLoaded" not in panel:
+    errors.append("PanelScreen: WebView 会在每次 update 重载（丢滚动位置）")
+# 架构防回退
+for f in ["app/src/main/java/com/yuanbao/shortrange/ui/SystemScreen.kt",
+          "app/src/main/java/com/yuanbao/shortrange/ui/AppPickerScreen.kt"]:
+    if os.path.exists(os.path.join(root, f)): errors.append(f + ": 死代码文件又回来了（B8）")
+if "RefreshBus.bump" not in read("app/src/main/java/com/yuanbao/shortrange/MainActivity.kt"):
+    errors.append("MainActivity: Shizuku 授权回调没接刷新总线")
+if "markInventory" not in read("app/src/main/java/com/yuanbao/shortrange/sync/InventoryWorker.kt"):
+    errors.append("InventoryWorker: 清单结果没落库，AppsScreen 又会硬编码绿点")
+if "cachedSnapshot" not in read("app/src/main/java/com/yuanbao/shortrange/data/SyncStore.kt"):
+    errors.append("SyncStore: 快照解析缓存缺失")
+
+print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计")
 if errors:
     print("FAIL")
     for e in errors: print(" -", e)

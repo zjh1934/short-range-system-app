@@ -31,6 +31,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         when (val r = RelayClient(store).fetch(SyncStore.RELAY_OWNER, SyncStore.RELAY_REPO)) {
             is RelayClient.FetchResult.NotModified -> {
                 store.markSync(304, SystemCopy.syncResult(304))   // 304 不解析、不记失败、不动退避
+                com.yuanbao.shortrange.data.RefreshBus.bump()
                 Result.success()
             }
             is RelayClient.FetchResult.Changed -> {
@@ -40,6 +41,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     store.markSync(422, msg)
                     LogBook.append(applicationContext, "seal_reject", detail = msg, version = r.snapshot.version, code = 422)
                     SystemSpeaker(applicationContext).announce(msg)
+                    com.yuanbao.shortrange.data.RefreshBus.bump()
                     return@withContext Result.success()
                 } else if (r.snapshot.version <= store.version()) {
                     // version 必须单调，拒绝回退快照
@@ -85,12 +87,14 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     version = r.snapshot.version, code = 200)
                 LogUploadWorker.enqueue(applicationContext)
                 InventoryWorker.enqueue(applicationContext)
+                com.yuanbao.shortrange.data.RefreshBus.bump()
                 Result.success()
             }
             is RelayClient.FetchResult.Failure -> {
                 val detail = SystemCopy.syncResult(r.code, r.message)
                 store.markSync(r.code, detail)
                 LogBook.append(applicationContext, "sync_result", detail = detail, code = r.code)
+                com.yuanbao.shortrange.data.RefreshBus.bump()
                 // 失败也要有宿主可见反馈：5 分钟节流，不刷屏
                 val now = System.currentTimeMillis()
                 if (now - store.lastSyncFailureAlertAt() > 5 * 60_000L) {

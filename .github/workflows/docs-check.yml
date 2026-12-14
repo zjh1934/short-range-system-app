@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 26
+          test "$n" -ge 27
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -79,3 +79,11 @@ jobs:
           grep -q 'bottomBar' app/src/main/java/com/yuanbao/shortrange/ui/BindingScreen.kt || { echo "MISSING 绑定页底栏"; exit 1; }
           test -s docs/UI逐屏审查与缺口账本.md || { echo "MISSING 逐屏审查与缺口账本"; exit 1; }
           echo "OK: 逐屏审查修复 + 未完成账本在库"
+      - name: 假按钮与状态驱动（ADR-0027 防回退）
+        run: |
+          set -e
+          python3 tools/local_check.py || { echo "LOCAL AUDIT FAILED"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/data/RefreshBus.kt || { echo "MISSING RefreshBus"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/ui/StateCard.kt || { echo "MISSING StateCard"; exit 1; }
+          test ! -e app/src/main/java/com/yuanbao/shortrange/ui/SystemScreen.kt || { echo "BAD: 死代码文件回归"; exit 1; }
+          echo "OK: 16 条反模式审计 + 状态驱动 + 死代码清理"

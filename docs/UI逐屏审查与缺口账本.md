@@ -23,6 +23,12 @@
 - `SnackbarHost` 挂在 MainActivity 全局 `BottomCenter`，会盖住 `NavigationBar`；应放进 `AppShell` 的 `Scaffold(snackbarHost=...)`。
 - `OverlayController` 仍是旧墨绿 `#64D8CB` / `#0B1016`，与蓝调 token 割裂，遮罩是用户被拦时唯一看到的界面。
 
+### 第二轮深挖（ADR-0027，2026-12-14 同日）
+
+按「问题后面还有问题、审代码」逐文件再排一遍，并让研究员提供 2026 M3E 审美 + 16 条假按钮审计。发现 14 类新问题（详见 `docs/adr/0027-假按钮排雷与状态驱动重构.md` 第二节），摘关键：三处 `AssistChip(onClick={})` 假按钮；12 处按钮热区 36–44dp；「详情」假展开；**硬编码永远绿的「清单已回传」**；`busy` 死字段与无 loading 的同步按钮；6 页每秒轮询伪实时；`AndroidView.update` 反复重载 WebView；诊断区 `select(false,false,true)` 假后端；设置页日志令牌假导航；两个死代码文件仍带假 Chip；Shizuku 授权回调空 lambda；封印拒绝/失败分支不通知 UI；与 ADR-0025 矛盾的「宿主确认名单」过期文案；英文 eyebrow / Unicode 图标 / 非官方圆角。
+
+**自查图复核**（`/data/workspace/uicheck/final/`）：8 屏屏外控件全 0；眯眼测试每屏唯一 primary 按钮 + 一条 4dp 细条，primary 填充约 5%（含文字色计入，实际填充更低）。
+
 ## 二、本轮一次改完的清单（P0 → P1）
 
 | 级别 | 项 | 落点 |
@@ -38,6 +44,17 @@
 | P1 | 动态页过期文案改成「系统分析清单后下发」 | `FeedScreen.kt` |
 | — | `tools/local_check.py` + docs-check 加防回退：绑定页可滚动/底栏、shell 有 snackbarHost、不用 Unicode 图标、hero 不再铺 PrimaryContainer | 两处检查 |
 
+### 第二轮一次改完（ADR-0027，同批落地）
+
+| 层 | 项 |
+| --- | --- |
+| 状态 | `RefreshBus` + `rememberAppRefresh()` 事件驱动；6 页删轮询；快照内存缓存；Worker/授权回调全链路 bump；`markInventory` 真实结果 |
+| 交互 | `InfoBadge` 替假 Chip；删假详情；`busy`/`syncing` 真 loading 驱动文案与禁用；清单状态点读真实结果；设置页日志令牌直达展开；诊断区读真实后端 |
+| 反馈 | SyncWorker 拒绝/失败分支补刷新；Shizuku 回调接总线 |
+| 视觉 | 官方圆角刻度 + 10 个色角色；`darkColorScheme` 补齐 surfaceContainer*/outline/tertiary；全库 48dp；权限条去假 affordance；面板 M3 空态骨架 + 不重载；中文短标签与真图标全覆盖 |
+| 清理 | 提取 `StateCard` 后删除 `SystemScreen.kt`/`AppPickerScreen.kt`（B8 完成）；`jsonString` 控制字符转义；过期文案纠正 |
+| 自检 | `tools/local_check.py` 内建 16 条反模式审计 + 架构防回退，本地全绿才推送；CI 只用于打包与单测 |
+
 ## 三、未完成账本（BACKLOG，不许假装完成）
 
 > 每轮收工必须更新：做掉的划到「已完成」，新的欠账追加到这里。**没有这一节就不算交差完成**。
@@ -51,10 +68,10 @@
 | B5 | 每日任务池、支线/日常任务的自动发布节奏 | ⬜ | 目前只有主线 `task-001` |
 | B6 | 限时解封窗口的真实签发（Ed25519 私钥在 workspace） | ⬜ | 验签/撤销/nonce 已就绪，等名单与奖励时长 |
 | B7 | FCM 主通道不可用下的 ntfy 推送唤醒真机联调 | ⬜ | 设计与无语义 tick 已落，Secrets 未配 |
-| B8 | 旧 `SystemScreen.kt` / `AppPickerScreen.kt` 死代码清理 | ⬜ 下轮 | 未挂载，不影响入口 |
+| ~~B8~~ | ~~旧 `SystemScreen.kt` / `AppPickerScreen.kt` 死代码清理~~ | ✅ ADR-0027 | 提取 `StateCard` 后删除；同时清掉 4 个假 Chip 与轮询 |
 | B9 | 大屏 / 折叠屏适配（M3E NavigationRail 折叠/展开态） | ⬜ | 当前仅紧凑屏 NavigationBar |
 | B10 | 动态配色 / 主题图标在真机各启动器形状下的验证 | ⬜ | 108dp/66dp 安全区与 monochrome 已做 |
-| B11 | 应用页图标缓存与列表滚动性能（当前每次 ON_RESUME 重取） | ⬜ | 38 个应用量级下未测 |
+| B11 | 应用页图标缓存与列表滚动性能 | 🟡 部分 | ADR-0027 改事件驱动重取 + 快照解析缓存；图标仍每次重解码，真机大量应用下测 |
 | B12 | 中转仓 HTML 面板 v3 与本轮视觉改版的统一复核 | ⬜ | 面板走 sha256 校验，独立内容层 |
 
 ## 四、维护规则
@@ -62,4 +79,15 @@
 1. 每轮开工先读本文件 + `docs/功能总账与路线图.md`；收工更新本文件与 STATE/CHANGELOG。
 2. 改界面前**先逐屏画出来看**，发现问题追加到「逐屏审查」表，攒齐再一次改完。
 3. 任何没做的、只在编译层验过的、等真机的，一律写进 BACKLOG，不许在回复里说成「已完成」。
+4. 每轮再按研究员 16 条反模式审一遍代码（`tools/local_check.py` 内建），「问题后面还有问题」，不等宿主提醒。
 4. 本地自检 → 单批推送 → 一次 CI → 验 Release 与中转仓一致性，然后才回话。
+
+### 第二轮新增欠账
+
+| # | 欠账 | 状态 | 备注 |
+| --- | --- | --- | --- |
+| B13 | 真机走查 6 项（深色、字体 200%、移除动画、按压态、宽屏、edge-to-edge inset） | ⬜ 待真机 | 研究员「grep 抓不到」清单；本地只有近似自查图 |
+| B14 | 浅色主题导出（当前仅 `darkColorScheme`） | ⬜ | 官方要求 Light/Dark 双导出 |
+| B15 | ≥600dp `NavigationSuiteScaffold` / NavigationRail 适配 | ⬜ | 当前仅紧凑屏 NavigationBar |
+| B16 | M3E `MotionScheme.standard()/expressive()` 与 LoadingIndicator 骨架 | ⬜ | 依赖 BOM 升到 material3 1.5.0+；当前 BOM 2024.12.01 |
+| B17 | 200% 字体缩放不裁切（`autoSize`/按密度分档） | ⬜ | 与 B13 同批真机验 |

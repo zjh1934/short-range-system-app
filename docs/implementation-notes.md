@@ -101,3 +101,9 @@
 
 - `BindingScreen` 可滚动 + 底栏；`AppShell` snackbarHost + 真 Icons；`AppsScreen` 两行等权网格；三页 hero 退 surfaceContainer + 细条；中文标签与真折叠图标；`SetupFlow` 权限行 70dp/按钮 44dp；`OverlayController` 蓝调。
 - `tools/local_check.py` 与 docs-check 加 6 项防回退；`docs/UI逐屏审查与缺口账本.md` 长期维护。
+
+## 18. 假按钮排雷与状态驱动（2026-12-14，ADR-0027）
+
+- `RefreshBus`/`rememberAppRefresh()`；`SyncStore` 快照缓存与 `markInventory`；各 Worker 与 Shizuku 回调 bump；`SyncWorker` 拒绝/失败分支补刷新。
+- `InfoBadge`、`currentBackend()`、`SystemWebView.lastLoaded`、面板 M3 空态；48dp 全库统一；`SystemTokens` 官方圆角与新色角色；`StateCard.kt` 独立。
+- `tools/local_check.py` 16 条反模式审计；`SystemScreen.kt`/`AppPickerScreen.kt` 删除。

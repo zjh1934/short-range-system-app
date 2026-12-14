@@ -153,3 +153,10 @@
 - 「一个页面一个页面画出来看」= 用代码按真实布局参数渲染每屏自查图（不入库/不交付/不当成果），逐张看、统计屏外控件、记录问题，**攒齐一次改完**。
 - `docs/UI逐屏审查与缺口账本.md` 是长期账本：逐屏审查表 + 本轮修复清单 + BACKLOG（B1–B12）。没有这一节不算交差。
 - 典型复发坑：普通 Column 无 `verticalScroll`/`bottomBar`、Unicode 当图标、大色块铺屏、按钮挤一行、Snackbar 盖底栏 —— 已全部进 `tools/local_check.py` 与 docs-check 防回退。
+
+## 假按钮与状态驱动（2026-12-14，ADR-0027）
+
+- **状态必须由真实事件驱动**：`RefreshBus` + `rememberAppRefresh()`，禁止每页 `delay(1000); poll++` 伪实时；Worker 成功/失败/拒绝与 Shizuku 回调都要 bump。
+- **假按钮审计 16 条**已内建 `tools/local_check.py`：空 onClick、toast 冒充结果、硬编码绿点、死 busy 字段、<48dp 热区、Unicode 当图标、英文 eyebrow、WebView 每次 update 重载、`select(false,false,true)` 等。每轮开工必跑。
+- 研究员审美硬线：深色 surfaceContainer 分级、一屏 1 个 primary、圆角官方刻度、48dp 触控、filled=当前、空态骨架（弱图标+短文案+唯一主按钮）。
+- B8 死代码已清；新增 B13–B17 欠账（真机走查/浅色/宽屏/MotionScheme/200% 字体）。

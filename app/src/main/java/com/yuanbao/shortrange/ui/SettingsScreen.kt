@@ -13,17 +13,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.BackendManager
-import kotlinx.coroutines.delay
 
 /** 设置：M3 分组列表 + 可折叠诊断，工程细节不进一级信息层。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () -> Unit,
-                   onSetup: () -> Unit, onUploadLogs: () -> Unit, onSync: () -> Unit,
-                   onMessage: (String) -> Unit) {
-    var poll by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val snap = remember(poll) { store.snapshot() }
+fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> Unit,
+                   onPermissions: () -> Unit, onSetup: () -> Unit, onUploadLogs: () -> Unit,
+                   onSync: () -> Unit, onMessage: (String) -> Unit) {
+    val refresh = rememberAppRefresh()
+    val snap = remember(refresh) { store.snapshot() }
     var diag by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -40,8 +38,8 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () ->
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
             Column {
                 SettingsItem("只读令牌", store.tokenMasked(), onBinding)
-                SettingsItem("日志令牌", store.logTokenMasked(), onBinding)
-                SettingsItem("执行端权限", "去查看 4 项权限与进阶能力", onPermissions)
+                SettingsItem("日志令牌", store.logTokenMasked(), onLogBinding)
+                SettingsItem("执行端权限", "权限与进阶能力", onPermissions)
                 SettingsItem("上传日志", "把本机日志送到中转仓", onUploadLogs)
                 SettingsItem("接收系统指令", "立刻拉一次权威快照", onSync)
                 SettingsItem("重看引导", "三步说明，随时可以再看一次", onSetup)
@@ -72,13 +70,26 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () ->
                     Text("快照 V" + (snap?.version ?: 0) + " · 面板 v" + (snap?.panel?.version ?: 0)
                         + " · 受管包 " + store.managedPackages().size + " 个",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                    Text("后端 " + BackendManager.label(BackendManager.select(false, false, true))
+                    Text("后端 " + BackendManager.label(currentBackend())
                         + " · ETag " + store.etag().take(12),
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 }
             }
         }
     }
+}
+
+/** ADR-0027：诊断区读真实权限状态，不再用 select(false,false,true) 硬编码后端。 */
+@Composable
+private fun currentBackend(): com.yuanbao.shortrange.engine.Backend {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val p = readPermissions(ctx)
+    return BackendManager.select(
+        deviceOwner = com.yuanbao.shortrange.engine.DeviceOwnerBackend.state(ctx)
+            == com.yuanbao.shortrange.engine.DeviceOwnerBackend.State.READY,
+        shizuku = com.yuanbao.shortrange.engine.ShizukuBackend.state(ctx)
+            == com.yuanbao.shortrange.engine.ShizukuBackend.State.READY,
+        accessibility = p.accessibility)
 }
 
 @Composable

@@ -10,18 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
-import kotlinx.coroutines.delay
 
 /** 动态：系统发布的内容层。公告折叠，HTML 面板是内容不是本体。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
                onMessage: (String) -> Unit) {
-    var poll by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val snap = remember(poll) { store.snapshot() }
+    val refresh = rememberAppRefresh()
+    val snap = remember(refresh) { store.snapshot() }
     val broadcasts = snap?.system?.broadcast.orEmpty()
-    var openId by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
@@ -44,11 +41,11 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
                 Spacer(Modifier.height(SystemTokens.Space1))
                 Text("系统下发的内容层 · 改内容不发版",
                     style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                Spacer(Modifier.height(SystemTokens.Space2))
                 Button(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
-                        .padding(top = SystemTokens.Space2)) { Text("打开系统面板") }
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("打开系统面板") }
                 }
             }
         }
@@ -94,22 +91,15 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
                 Card(shape = SystemTokens.ShapeLg,
                     colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
                     Column(Modifier.padding(SystemTokens.Space4)) {
-                        Text(b.kind.uppercase() + " · " + b.id, style = SystemTokens.Eyebrow)
+                        Text(if (b.kind == "system") "系统公告" else "任务播报",
+                            style = SystemTokens.Eyebrow)
                         Text(b.text, style = MaterialTheme.typography.bodyMedium,
                             color = SystemTokens.OnSurface)
-                        TextButton(onClick = { openId = if (openId == b.id) null else b.id }) {
-                            Text(if (openId == b.id) "收起" else "详情", color = SystemTokens.Primary)
-                        }
-                        if (openId == b.id) {
-                            Text("快照 V" + (snap?.version ?: 0) + " · 内容由系统侧签发，校验不过不渲染。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SystemTokens.OnSurfaceVariant)
-                        }
                     }
                 }
             }
         }
         FilledTonalButton(onClick = onSync, shape = SystemTokens.ShapeFull,
-            modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("接收系统指令") }
+            modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("接收系统指令") }
     }
 }

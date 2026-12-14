@@ -92,6 +92,7 @@ class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
                 LogBook.append(c, "submission", detail = "提交失败，稍后重试", code = code)
             }
         }
+        com.yuanbao.shortrange.data.RefreshBus.bump()
         if (allOk) Result.success() else Result.retry()
     }
 

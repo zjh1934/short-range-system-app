@@ -21,7 +21,6 @@ import com.yuanbao.shortrange.data.LogBook
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.LogUploadWorker
 import com.yuanbao.shortrange.sync.SyncWorker
-import kotlinx.coroutines.delay
 
 /**
  * 终端绑定（ADR-0026 重写）：P0 修复 —— 旧版普通 Column 无 verticalScroll、无 bottomBar，
@@ -31,21 +30,19 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Unit,
-                  onOpenPermissions: () -> Unit) {
+                  onOpenPermissions: () -> Unit, expandLogs: Boolean = false) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
     var logText by remember { mutableStateOf("") }
-    var poll by remember { mutableStateOf(0) }
-    val tick = rememberResumeTick()
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val bound = remember(tick, poll) { store.hasToken() }
-    val mask = remember(tick, poll) { store.tokenMasked() }
-    val perms = remember(tick, poll) { readPermissions(ctx) }
-    val detail = remember(tick, poll) { store.lastSyncDetail() }
-    val code = remember(tick, poll) { store.lastSyncCode() }
-    val logMask = remember(tick, poll) { store.logTokenMasked() }
-    val logTail = remember(tick, poll) { LogBook.tail(ctx, 6) }
-    var diagnostics by remember { mutableStateOf(false) }
+    val refresh = rememberAppRefresh()
+    val bound = remember(refresh) { store.hasToken() }
+    val mask = remember(refresh) { store.tokenMasked() }
+    val perms = remember(refresh) { readPermissions(ctx) }
+    val detail = remember(refresh) { store.lastSyncDetail() }
+    val code = remember(refresh) { store.lastSyncCode() }
+    val logMask = remember(refresh) { store.logTokenMasked() }
+    val logTail = remember(refresh) { LogBook.tail(ctx, 6) }
+    var diagnostics by remember { mutableStateOf(expandLogs) }
 
     Scaffold(
         containerColor = SystemTokens.Page,
@@ -66,9 +63,9 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
                 }, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("接收系统指令") }
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("接收系统指令") }
                 FilledTonalButton(onClick = onOpenPermissions, shape = SystemTokens.ShapeFull,
-                    modifier = Modifier.fillMaxWidth().height(40.dp)) {
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) {
                     Text("执行端权限 " + perms.grantedCount + "/4")
                 }
             }
@@ -111,11 +108,11 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
                     onMessage(SystemCopy.bound(store.tokenMasked()))
                     SyncWorker.enqueue(ctx)
                 }, shape = SystemTokens.ShapeFull,
-                    modifier = Modifier.weight(1f).height(44.dp)) { Text("绑定", maxLines = 1) }
+                    modifier = Modifier.weight(1f).height(48.dp)) { Text("绑定", maxLines = 1) }
                 OutlinedButton(onClick = {
                     store.saveToken(""); onMessage(SystemCopy.unbound())
                 }, shape = SystemTokens.ShapeFull,
-                    modifier = Modifier.weight(1f).height(44.dp)) { Text("解除", maxLines = 1) }
+                    modifier = Modifier.weight(1f).height(48.dp)) { Text("解除", maxLines = 1) }
             }
 
             // 日志通道：默认折叠，不占一级信息层
@@ -143,11 +140,11 @@ fun BindingScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> U
                                 onMessage("叮——日志通道已配置：" + store.logTokenMasked())
                                 LogUploadWorker.enqueue(ctx)
                             }, shape = SystemTokens.ShapeFull,
-                                modifier = Modifier.weight(1f).height(44.dp)) { Text("保存", maxLines = 1) }
+                                modifier = Modifier.weight(1f).height(48.dp)) { Text("保存", maxLines = 1) }
                             OutlinedButton(onClick = {
                                 LogUploadWorker.enqueue(ctx); onMessage("叮——日志上传请求已提交")
                             }, shape = SystemTokens.ShapeFull,
-                                modifier = Modifier.weight(1f).height(44.dp)) { Text("上传", maxLines = 1) }
+                                modifier = Modifier.weight(1f).height(48.dp)) { Text("上传", maxLines = 1) }
                         }
                         Spacer(Modifier.height(SystemTokens.Space2))
                         Text(logTail.ifBlank { "本机暂无日志" },

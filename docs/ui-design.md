@@ -92,3 +92,7 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 ## ADR-0026 逐屏审查
 
 改界面前用代码按真实布局参数渲染每屏自查（不入库不交付）；审查发现与欠账记 `docs/UI逐屏审查与缺口账本.md`。本轮修：真 Material 图标、无大色块、中文短标签、≥44dp 触控目标、绑定页可滚动+固定底栏、Snackbar 归 Scaffold、遮罩蓝调。
+
+## ADR-0027 审美规范落地
+
+委托研究员出的 2026 M3E 规范（`ui_research.md`）：深色 surfaceContainer 分级、一屏唯一 primary、圆角官方刻度、48dp 触控、filled/outlined 语义、空态骨架。`SystemTokens` 与 `darkColorScheme` 补齐角色；面板空态、权限条中性块、全库 48dp 已落。16 条假按钮审计进本地自检。

@@ -31,17 +31,23 @@ object SystemTokens {
     val Error = Color(0xFFFFB4A8)
     val OnError = Color(0xFF3B0B06)
     val Tertiary = Color(0xFFC9B6FF)
+    val OnTertiary = Color(0xFF33204F)
+    val TertiaryContainer = Color(0xFF453563)
+    val OnTertiaryContainer = Color(0xFFE9DDFF)
+    val Outline = Color(0xFF8C93A3)
+    val OutlineVariant = Color(0xFF3B4453)
+    val SurfaceLowest = Color(0xFF0B0F15)
+    val SurfaceHighest = Color(0xFF394354)
 
     // 形状尺度
     val ShapeXs = RoundedCornerShape(4.dp)
     val ShapeSm = RoundedCornerShape(8.dp)
     val ShapeMd = RoundedCornerShape(12.dp)
-    val ShapeLg = RoundedCornerShape(18.dp)
-    val ShapeXl = RoundedCornerShape(24.dp)
+    val ShapeLg = RoundedCornerShape(16.dp)
+    val ShapeXl = RoundedCornerShape(28.dp)
     val ShapeFull = RoundedCornerShape(50)
 
     // 间距（8dp 体系）
-    val Space05: Dp = 2.dp
     val Space1: Dp = 4.dp
     val Space2: Dp = 8.dp
     val Space3: Dp = 12.dp
@@ -49,6 +55,8 @@ object SystemTokens {
     val Space6: Dp = 24.dp
     val Space8: Dp = 32.dp
     val Space12: Dp = 48.dp
+    // 官方 Shape 刻度补充：底部弹窗 / hero 计时卡
+    val ShapeHero = RoundedCornerShape(32.dp)
 
     val HeroNumber = TextStyle(
         fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold,

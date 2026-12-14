@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
-import kotlinx.coroutines.delay
 
 /** 今日：单一主任务 + 状态 + 折叠详情 + 一个主按钮。信息分层，不再堆按钮。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,11 +21,9 @@ import kotlinx.coroutines.delay
 fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                 onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
-    val tick = rememberResumeTick()
-    var poll by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val snap = remember(tick, poll) { store.snapshot() }
-    val perms = remember(tick, poll) { readPermissions(ctx) }
+    val refresh = rememberAppRefresh()
+    val snap = remember(refresh) { store.snapshot() }
+    val perms = remember(refresh) { readPermissions(ctx) }
     val host = snap?.system?.host
     val task = snap?.tasks?.firstOrNull { it.status == "issued" || it.status == "in_progress" }
     val review = snap?.reviews?.lastOrNull()
@@ -52,10 +49,8 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                     Text("执行端权限 " + perms.grantedCount + "/4",
                         style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
                 }
-                AssistChip(onClick = {}, enabled = false,
-                    label = { Text(if (perms.grantedCount == 4) "已就绪" else "待配置") },
-                    colors = AssistChipDefaults.assistChipColors(
-                        disabledLabelColor = if (perms.grantedCount == 4) SystemTokens.Positive else SystemTokens.OnSurfaceVariant))
+                InfoBadge(if (perms.grantedCount == 4) "已就绪" else "待配置",
+                    if (perms.grantedCount == 4) SystemTokens.Positive else SystemTokens.OnSurfaceVariant)
             }
         }
 
@@ -63,7 +58,7 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
             Card(shape = SystemTokens.ShapeLg,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
                 Column(Modifier.padding(SystemTokens.Space4)) {
-                    Text("NO TASK", style = SystemTokens.Eyebrow)
+                    Text("当前任务", style = SystemTokens.Eyebrow)
                     Text("暂无进行中的任务", style = MaterialTheme.typography.titleMedium,
                         color = SystemTokens.OnSurface)
                     Text("系统发布后这里只显示当前一件事。",
@@ -86,17 +81,15 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-                        AssistChip(onClick = {}, enabled = false, label = { Text("截止 " + task.deadline.take(16)) },
-                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnSurface))
-                        AssistChip(onClick = {}, enabled = false, label = { Text("+" + task.xp + " XP") },
-                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnSurface))
+                        InfoBadge("截止 " + task.deadline.take(16))
+                        InfoBadge("+" + task.xp + " XP")
                     }
+                    Spacer(Modifier.height(SystemTokens.Space2))
                     Button(onClick = onSubmit, shape = SystemTokens.ShapeFull,
                         colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                             contentColor = SystemTokens.OnPrimary),
-                        modifier = Modifier.fillMaxWidth().height(44.dp)
-                            .padding(top = SystemTokens.Space2)) { Text("提交验收材料") }
-                    IconButton(onClick = { taskOpen = !taskOpen }, modifier = Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("提交验收材料") }
+                    TextButton(onClick = { taskOpen = !taskOpen }, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Icon(if (taskOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                                 if (taskOpen) "收起" else "展开", tint = SystemTokens.Primary)
@@ -146,7 +139,7 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("看系统发布的内容", style = MaterialTheme.typography.bodyMedium,
                     color = SystemTokens.OnSurface)
-                TextButton(onClick = onFeed) { Text("动态 →", color = SystemTokens.Primary) }
+                TextButton(onClick = onFeed) { Text("去动态", color = SystemTokens.Primary) }
             }
         }
     }

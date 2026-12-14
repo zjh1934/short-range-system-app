@@ -85,6 +85,7 @@ class LogUploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         if (result in 200..299) {
             LogBook.ack(c, lines.size)
             LogBook.append(c, "log_upload", detail = "已上传 " + lines.size + " 条", code = result)
+            com.yuanbao.shortrange.data.RefreshBus.bump()
             Result.success()
         } else {
             LogBook.append(c, "log_upload", detail = "上传失败，稍后重试", code = result)

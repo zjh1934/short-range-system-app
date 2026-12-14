@@ -67,9 +67,13 @@ class InventoryWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         val result = runCatching { client.newCall(req).execute().use { it.code } }.getOrDefault(-1)
         if (result in 200..299) {
             LogBook.append(c, "inventory", detail = "已回传 " + apps.size + " 个应用（含图标）", code = result)
+            store.markInventory(result, apps.size)
+            com.yuanbao.shortrange.data.RefreshBus.bump()
             Result.success()
         } else {
             LogBook.append(c, "inventory", detail = "清单回传失败，稍后重试", code = result)
+            store.markInventory(result, 0)
+            com.yuanbao.shortrange.data.RefreshBus.bump()
             Result.retry()
         }
     }

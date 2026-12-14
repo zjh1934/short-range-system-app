@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         GuardianService.start(this)
         LogUploadWorker.enqueue(this)
         InventoryWorker.enqueue(this)
-        ShizukuBackend.register { /* UI 用 ON_RESUME tick 重查状态 */ }
+        ShizukuBackend.register { com.yuanbao.shortrange.data.RefreshBus.bump() }
         setContent {
             var setup by remember { mutableStateOf(!store.setupDone()) }
             val snackbar = remember { SnackbarHostState() }
@@ -51,7 +51,21 @@ class MainActivity : ComponentActivity() {
                     background = SystemTokens.Page, surface = SystemTokens.SurfaceLow,
                     onSurface = SystemTokens.OnSurface, onSurfaceVariant = SystemTokens.OnSurfaceVariant,
                     primaryContainer = SystemTokens.PrimaryContainer, onPrimaryContainer = SystemTokens.OnPrimaryContainer,
-                    error = SystemTokens.Error, onError = SystemTokens.OnError
+                    error = SystemTokens.Error, onError = SystemTokens.OnError,
+                    // ADR-0027：补齐 M3 表面色阶角色，让 Card/ListItem/Chip 默认走角色而非手写色值
+                    surfaceContainerLowest = SystemTokens.SurfaceLowest,
+                    surfaceContainerLow = SystemTokens.SurfaceLow,
+                    surfaceContainer = SystemTokens.SurfaceContainer,
+                    surfaceContainerHigh = SystemTokens.SurfaceHigh,
+                    surfaceContainerHighest = SystemTokens.SurfaceHighest,
+                    outline = SystemTokens.Outline,
+                    outlineVariant = SystemTokens.OutlineVariant,
+                    tertiary = SystemTokens.Tertiary,
+                    onTertiary = SystemTokens.OnTertiary,
+                    tertiaryContainer = SystemTokens.TertiaryContainer,
+                    onTertiaryContainer = SystemTokens.OnTertiaryContainer,
+                    inverseSurface = SystemTokens.OnSurface,
+                    scrim = SystemTokens.Page
                 )
             ) {
                 Box(Modifier.fillMaxSize()) {

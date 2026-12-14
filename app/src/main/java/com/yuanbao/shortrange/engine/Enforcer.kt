@@ -26,7 +26,7 @@ data class GuardInput(
     val activation: Activation = Activation.ACTIVE,
     /** ADR-0016：快照解析失败时用于「已激活态回落锁定」的最后已知受管包。 */
     val lastKnownManaged: Set<String> = emptySet(),
-    /** ADR-0023：宿主本机勾选的受管名单，与系统下发名单合并后才是完整名单。 */
+    /** ADR-0025 改名不改语义：系统下发名单的本机镜像（SyncWorker 验签后写入），与快照名单合并。 */
     val localManaged: Set<String> = emptySet(),
     val ignoredPackages: Set<String> = setOf("com.android.systemui"),
     val neverBlockPackages: Set<String> = setOf(

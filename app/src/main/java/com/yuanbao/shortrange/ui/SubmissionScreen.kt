@@ -17,7 +17,6 @@ import com.yuanbao.shortrange.data.SubmissionOutbox
 import com.yuanbao.shortrange.data.UsageEvidence
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.SubmissionWorker
-import kotlinx.coroutines.delay
 
 /**
  * 验收提交页（原生 Compose，ADR-0022 通道 B）。
@@ -39,20 +38,18 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
             else { shotName = name; onMessage("叮——截图已加入本次验收材料") }
         }
     }
-    val tick = rememberResumeTick()
-    var poll by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
-    val usage = remember(tick, poll) { UsageEvidence.today(ctx) }
-    val tasks = remember(tick, poll) { store.snapshot()?.tasks.orEmpty() }
+    val refresh = rememberAppRefresh()
+    val usage = remember(refresh) { UsageEvidence.today(ctx) }
+    val tasks = remember(refresh) { store.snapshot()?.tasks.orEmpty() }
     val task = tasks.firstOrNull { it.id == taskId }
         ?: tasks.firstOrNull { it.status == "issued" || it.status == "in_progress" }
     val tid = task?.id ?: taskId
-    val reviews = remember(tick, poll) { store.snapshot()?.reviews.orEmpty() }
+    val reviews = remember(refresh) { store.snapshot()?.reviews.orEmpty() }
     val review = reviews.lastOrNull { it.taskId == tid }
-    val perms = remember(tick, poll) { readPermissions(ctx) }
-    val pending = remember(tick, poll) { SubmissionOutbox.pendingFor(ctx, tid) }
-    val done = remember(tick, poll) { SubmissionOutbox.doneCount(ctx) }
-    val version = remember(tick, poll) { store.version() }
+    val perms = remember(refresh) { readPermissions(ctx) }
+    val pending = remember(refresh) { SubmissionOutbox.pendingFor(ctx, tid) }
+    val done = remember(refresh) { SubmissionOutbox.doneCount(ctx) }
+    val version = remember(refresh) { store.version() }
     val deadline = task?.deadline ?: ""
 
     Scaffold(containerColor = SystemTokens.Page,
@@ -84,7 +81,7 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                 }, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)) { Text("提交验收材料") }
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("提交验收材料") }
                 TextButton(onClick = { onSync(); onMessage("叮——正在接收系统裁决。") },
                     modifier = Modifier.fillMaxWidth()) {
                     Text("接收系统指令，查看裁决", color = SystemTokens.OnSurfaceVariant)
@@ -165,7 +162,7 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
             }
             if (review != null) {
                 val ok = review.result == "approved"
-                StateCard(eyebrow = if (ok) "APPROVED" else "REJECTED",
+                StateCard(eyebrow = if (ok) "系统裁决 · 通过" else "系统裁决 · 驳回",
                     title = if (ok) "叮——验收通过" else "叮——验收驳回",
                     body = review.reason,
                     containerColor = if (ok) SystemTokens.PrimaryContainer else SystemTokens.SurfaceHigh,

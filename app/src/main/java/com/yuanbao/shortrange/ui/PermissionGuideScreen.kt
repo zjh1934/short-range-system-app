@@ -22,14 +22,14 @@ import com.yuanbao.shortrange.util.RomCompat
 @Composable
 fun PermissionGuideScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val tick = rememberResumeTick()
-    val perms = remember(tick) { readPermissions(ctx) }
+    val refresh = rememberAppRefresh()
+    val perms = remember(refresh) { readPermissions(ctx) }
     val acc = perms.accessibility
     val overlay = perms.overlay
     val usage = perms.usage
     val notif = perms.notifications
-    val shizuku = remember(tick) { ShizukuBackend.state(ctx) }
-    val dhizuku = remember(tick) { DeviceOwnerBackend.state(ctx) }
+    val shizuku = remember(refresh) { ShizukuBackend.state(ctx) }
+    val dhizuku = remember(refresh) { DeviceOwnerBackend.state(ctx) }
     val backend = BackendManager.select(
         deviceOwner = dhizuku == DeviceOwnerBackend.State.READY,
         shizuku = shizuku == ShizukuBackend.State.READY,
@@ -48,7 +48,7 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SystemTokens.Space3),
             contentPadding = PaddingValues(bottom = SystemTokens.Space12)) {
             item {
-                Text("BACKEND · ${backend.name}", style = SystemTokens.Eyebrow)
+                Text("当前执行端", style = SystemTokens.Eyebrow)
                 Spacer(Modifier.height(SystemTokens.Space1))
                 Text(BackendManager.label(backend), style = MaterialTheme.typography.headlineSmall, color = SystemTokens.OnSurface)
                 Spacer(Modifier.height(SystemTokens.Space2))
@@ -68,7 +68,7 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            item { Text("L1 / L2 · 进阶高权限", style = SystemTokens.Eyebrow) }
+            item { Text("进阶高权限", style = SystemTokens.Eyebrow) }
             item {
                 AdvancedCard("Shizuku", "shell 级：隐藏 / 冻结 / 强停受管应用", shizuku.name,
                     onAction = { ShizukuBackend.requestPermission(ctx) })
@@ -79,7 +79,7 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
             }
             item { Text("本机型白名单入口", style = SystemTokens.Eyebrow) }
             items(RomCompat.jumps()) { link ->
-                Card(shape = SystemTokens.ShapeXl,
+                Card(shape = SystemTokens.ShapeLg,
                     colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
                     modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(SystemTokens.Space4)) {
@@ -98,7 +98,7 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
 
 @Composable
 private fun PermissionRow(name: String, state: String, ok: Boolean, onOpen: () -> Unit) {
-    Card(shape = SystemTokens.ShapeXl,
+    Card(shape = SystemTokens.ShapeLg,
         colors = CardDefaults.cardColors(containerColor = if (ok) SystemTokens.PrimaryContainer else SystemTokens.SurfaceLow),
         modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(SystemTokens.Space4).fillMaxWidth(),
@@ -117,13 +117,13 @@ private fun PermissionRow(name: String, state: String, ok: Boolean, onOpen: () -
 
 @Composable
 private fun AdvancedCard(name: String, desc: String, state: String, onAction: (() -> Unit)?) {
-    Card(shape = SystemTokens.ShapeXl,
+    Card(shape = SystemTokens.ShapeLg,
         colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(SystemTokens.Space4)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
             Spacer(Modifier.height(SystemTokens.Space1))
-            Text("状态：$state", style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+            Text("状态 " + state, style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
             Spacer(Modifier.height(SystemTokens.Space2))
             Text(desc, style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
             if (onAction != null) {

@@ -11,10 +11,19 @@ import kotlinx.serialization.encodeToString
 class SyncStore(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("relay_sync", Context.MODE_PRIVATE)
 
+    // ADR-0027：快照解析结果内存缓存（同一进程内多页面共享），key 是 raw JSON 的身份，
+    // 避免「UI 刷新 → 多处重复 decodeFromString 大 JSON」。
+    @Volatile private var cachedRaw: String? = null
+    @Volatile private var cachedSnapshot: Snapshot? = null
+
     fun etag(): String = p.getString(KEY_ETAG, "") ?: ""
     fun version(): Int = p.getInt(KEY_VERSION, 0)
-    fun snapshot(): Snapshot? = p.getString(KEY_SNAPSHOT, null)?.let {
-        runCatching { SnapshotJson.decodeFromString<Snapshot>(it) }.getOrNull()
+    fun snapshot(): Snapshot? {
+        val raw = p.getString(KEY_SNAPSHOT, null) ?: return null
+        if (raw === cachedRaw) return cachedSnapshot
+        val parsed = runCatching { SnapshotJson.decodeFromString<Snapshot>(raw) }.getOrNull()
+        cachedRaw = raw; cachedSnapshot = parsed
+        return parsed
     }
     fun save(etag: String, version: Int, rawJson: String) {
         val known = runCatching {
@@ -120,6 +129,14 @@ class SyncStore(context: Context) {
         if (nowElapsed > monotonicWatermark()) p.edit().putLong(KEY_WATERMARK, nowElapsed).apply()
     }
 
+    /** ADR-0027：清单回传结果由 InventoryWorker 写，AppsScreen 读它显示真实状态，不再硬编码「已回传」。 */
+    fun markInventory(code: Int, count: Int) = p.edit()
+        .putLong(KEY_INVENTORY_AT, System.currentTimeMillis())
+        .putInt(KEY_INVENTORY_CODE, code).putInt(KEY_INVENTORY_COUNT, count).apply()
+    fun inventoryAt(): Long = p.getLong(KEY_INVENTORY_AT, 0L)
+    fun inventoryCode(): Int = p.getInt(KEY_INVENTORY_CODE, 0)
+    fun inventoryCount(): Int = p.getInt(KEY_INVENTORY_COUNT, 0)
+
     fun markSync(code: Int, detail: String = "") = p.edit()
         .putLong(KEY_LAST_SYNC, System.currentTimeMillis())
         .putInt(KEY_LAST_CODE, code).putString(KEY_LAST_DETAIL, detail).apply()
@@ -145,6 +162,9 @@ class SyncStore(context: Context) {
         private const val KEY_MANAGED = "managed_packages"
         private const val KEY_PANEL_HTML = "panel_html"
         private const val KEY_PANEL_VERSION = "panel_version"
+        private const val KEY_INVENTORY_AT = "inventory_at"
+        private const val KEY_INVENTORY_CODE = "inventory_code"
+        private const val KEY_INVENTORY_COUNT = "inventory_count"
         private const val KEY_SETUP_DONE = "setup_done"
         private const val KEY_SETUP_STEP = "setup_step"
         private const val KEY_SETUP_SKIPPED = "setup_skipped"
