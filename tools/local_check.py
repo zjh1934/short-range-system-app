@@ -175,6 +175,35 @@ if "markInventory" not in read("app/src/main/java/com/yuanbao/shortrange/sync/In
 if "cachedSnapshot" not in read("app/src/main/java/com/yuanbao/shortrange/data/SyncStore.kt"):
     errors.append("SyncStore: 快照解析缓存缺失")
 
+# ============ ADR-0030：非 VPN 与到期强杀防回退 ============
+import re as _re
+_manifest = read("app/src/main/AndroidManifest.xml")
+_allkt = ""
+for _b, _, _fs in os.walk(SRC):
+    for _f in _fs:
+        if _f.endswith(".kt"): _allkt += open(os.path.join(_b, _f), encoding="utf-8").read()
+if _re.search(r'import\s+android\.net\.VpnService|:\s*VpnService\s*\(|BIND_VPN_SERVICE', _allkt + _manifest):
+    errors.append("ADR-0030: 出现 VpnService 实现/绑定，会顶掉宿主常驻的科学上网 VPN")
+for _f in ["WindowClock.kt","WindowStore.kt","WindowAlarm.kt","ExpireReceiver.kt","EngineActions.kt"]:
+    if not os.path.exists(os.path.join(SRC,"com/yuanbao/shortrange/engine",_f)):
+        errors.append("ADR-0030: 缺少 "+_f)
+_eng = read("app/src/main/java/com/yuanbao/shortrange/engine/EngineActions.kt")
+_se = read("app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt")
+_guard = read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt")
+_redeem = read("app/src/main/java/com/yuanbao/shortrange/ui/RedeemKeyScreen.kt")
+if "settleNow" not in _eng or "onRewardApplied" not in _eng: errors.append("ADR-0030: 到期结算/兑换窗口合并缺失")
+if "fun hardBlock(" not in _se or "fun grantWindow(" not in _se or "shellForceStop" not in _se:
+    errors.append("ADR-0030: 硬拦截三层或真实强停回落缺失")
+if "startExpiryTicker()" not in _guard or "@Volatile var current" not in _guard:
+    errors.append("ADR-0030: 1s ticker / 无障碍服务引用缺失")
+if "EngineActions.onSnapshot" not in read("app/src/main/java/com/yuanbao/shortrange/sync/SyncWorker.kt"):
+    errors.append("ADR-0030: 同步后没编译窗口/排闹钟")
+if "onRewardApplied" not in _redeem:
+    errors.append("ADR-0030: 兑换窗口没并入到期结算")
+_mp = os.path.join(os.path.dirname(ROOT), "relay", "tools", "manage_packages.py")
+if os.path.exists(_mp) and "不在中转仓清单" not in open(_mp, encoding="utf-8").read():
+    errors.append("ADR-0030: 包管理脚本放开手搓包名")
+
 # ============ ADR-0028：执行端闭环防回退 ============
 guard = read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt")
 hand = read("app/src/main/java/com/yuanbao/shortrange/engine/HandPolicy.kt")
@@ -192,7 +221,7 @@ if os.path.exists(loop):
     r = _sp.run([sys.executable, loop], capture_output=True, text=True)
     if r.returncode != 0: errors.append("闭环模拟未全绿：" + (r.stdout + r.stderr).strip().splitlines()[-1][:120])
     print("闭环模拟：", r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "无输出")
-print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计 + 闭环模拟")
+print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计 + 闭环模拟 + 非VPN/到期强杀防回退")
 if errors:
     print("FAIL")
     for e in errors: print(" -", e)

@@ -168,3 +168,12 @@
 - 签发侧 `sign_state.py` 必须逐字段复刻 `StateModels.kt` 默认值，否则少写可选字段 → APP 422 静默拒绝整份快照。改这两处后必跑 `consistency_check.py`（45 组）。
 - 审核走 `relay/tools/review_submissions.py`（--apply 才写盘）；闭环验证走 `relay/tools/loop_check.py`（30 项，沙盒副本，不碰权威 state.json）。可用反向注入验证工具没放水。
 - 仍待真机：B18 端到端、B19 无障碍事件可靠性。
+
+## 开源借鉴、非VPN、到期强杀（2026-12-14，ADR-0030）
+
+- **全仓禁 VpnService**：宿主 VPN 常驻科学上网，Android 只允许一个。检测=无障碍+UsageStats；软拦=HOME+常驻遮罩；硬拦=Shizuku `am force-stop`/`setApplicationHidden`/`setPackagesSuspended`。
+- 一手源码：`KlayPeter/Halt`（MIT）的 Enforcer/GuardService/Allowance/ClockGuard，`zspro/stopscrolling`（MIT）的 GuardAccessibilityService/TimeChangeReceiver/GuardWatchdogReceiver；细节见 `docs/adr/0030-*`。
+- 包名唯一来源是中转仓 `inventory/<device>.json`；系统侧 `manage_packages.py` 管「哪些包/放行多久/到期回收」，窗口契约 7 字段，`--apply` 重签 seal。
+- 到期 = 单调钟 `expireElapsed`（WindowClock）+ 1s ticker + AlarmManager 精确闹钟双触发；执行序：遮罩→HOME→hardBlock 三层→清窗口→重排闹钟。改表即结算；放行开启先解冻再启动。
+- `hand.rules` 与兑换窗口都走 `WindowClock.merge()`；`ShizukuExecutor.hardBlock/grantWindow` 是唯一硬拦入口。
+- 闭环 80/80；B20 真机 Shizuku/APM/遮罩隐藏、B21 Dhizuku/DO 硬锁待做。

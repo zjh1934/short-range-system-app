@@ -51,9 +51,16 @@ class OverlayController(private val context: Context) {
             PixelFormat.TRANSLUCENT
         )
         runCatching { wm.addView(container, params) }.onSuccess {
-            view = container; handler.removeCallbacks(hideTask); handler.postDelayed(hideTask, durationMs)
+            view = container; handler.removeCallbacks(hideTask)
+            // ADR-0030：durationMs <= 0 表示常驻遮罩，由到期结算/用户动作显式 remove
+            if (durationMs > 0) handler.postDelayed(hideTask, durationMs)
         }
     }
+
+    /** 到期/拦截用的全屏常驻遮罩：不给「多任务划一下就回去」留洞（Halt block() 执行序第一步）。 */
+    fun showBlocking(title: String, subtitle: String) =
+        show(title = title, subtitle = subtitle, actionLabel = "返回系统面板",
+            onAction = { remove() }, durationMs = 0L)
 
     fun remove() { handler.removeCallbacks(hideTask); view?.let { runCatching { wm.removeView(it) } }; view = null }
 }

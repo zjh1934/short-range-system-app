@@ -113,3 +113,11 @@
 - `GuardService` → `HandPolicy.decide`；`HandPolicy` 统一受管语义；`Enforcer` 只留作离线回落纯函数与单测向量。
 - `SyncWorker` 名单镜像含 `hand.rules[].packages`；`UnlockGate` 只读、SyncWorker 单点 `markVerified`。
 - 中转仓：`sign_state.py` Kotlin 默认值语义对齐、`consistency_check.py`、`review_submissions.py`、`loop_check.py`；`tools/local_check.py` 自动跑闭环模拟。
+
+## 20. 开源借鉴、非 VPN、到期强杀（2026-12-14，ADR-0030）
+
+- 一手源码：Halt（MIT）`Enforcer/GuardService/Allowance/ClockGuard`、stopscrolling（MIT）`GuardAccessibilityService/TimeChangeReceiver/GuardWatchdogReceiver`。
+- 新增 `WindowClock/WindowStore/WindowAlarm/ExpireReceiver/EngineActions`；`GuardService` 重写事件体（current/ticker/HOME→BACK/循环压制）；`OverlayController.showBlocking` 常驻遮罩。
+- `ShizukuExecutor.hardBlock`（强停→隐藏→挂起）与 `grantWindow`（先解冻）；修 `forceStop` 假强停：`am force-stop` shell 进程 + `IActivityManager` 回落。
+- 中转仓 `manage_packages.py` 管包名/时长/回收；`AccessRule` 加 7 字段契约；`EngineActions.onSnapshot/onRewardApplied` 合并两类窗口。
+- `tools/local_check.py` 与 docs-check 加禁 VPN / 到期强杀防回退；闭环模拟 80 项。

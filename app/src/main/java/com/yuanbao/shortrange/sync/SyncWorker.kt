@@ -91,6 +91,8 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     version = r.snapshot.version, code = 200)
                 LogUploadWorker.enqueue(applicationContext)
                 InventoryWorker.enqueue(applicationContext)
+                // ADR-0030：把新快照的 hand.rules 编译成本机单调钟窗口、解冻生效包、排精确闹钟
+                com.yuanbao.shortrange.engine.EngineActions.onSnapshot(applicationContext, r.snapshot)
                 com.yuanbao.shortrange.data.RefreshBus.bump()
                 Result.success()
             }

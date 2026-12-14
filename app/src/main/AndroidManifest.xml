@@ -12,6 +12,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- ADR-0030：放行窗口到点精确结算；不可用时 WindowAlarm 自动降级 setAndAllowWhileIdle -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- 本应用不创建 VpnService：宿主 VPN 常驻用于科学上网，Android 只允许一个 VPN。
+         检测走无障碍 + 用量统计，拦截走 HOME/遮罩 + Shizuku/Dhizuku 硬拦截。 -->
 
     <!-- 知道手机上装了哪些 APP：launcher intent + QUERY_ALL_PACKAGES（侧载自用工具，无障碍/设备管理属官方允许用例） -->
     <queries>
@@ -77,6 +82,13 @@
         <receiver android:name=".sync.WakeReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="io.heckel.ntfy.MESSAGE_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ADR-0030：AlarmManager 精确闹钟到点结算放行窗口，与 1s ticker 双触发 -->
+        <receiver android:name=".engine.ExpireReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.yuanbao.shortrange.WINDOW_EXPIRE" />
             </intent-filter>
         </receiver>
 

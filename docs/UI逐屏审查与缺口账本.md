@@ -34,6 +34,10 @@
 按「这系统能跑通吗」逐文件审代码 + 沙盒跑完整业务链，发现 6 个编译期看不出的断点（详见 `docs/adr/0028-系统闭环跑通与执行端统一.md`）：**GuardService 实际调 Enforcer，系统下发的 hand.rules 放行窗口一条都不生效**；HandPolicy 与 Enforcer 两套语义冲突；签发侧规范化与 Kotlin 默认值差 20+ 处（少写可选字段→APP 422 静默拒绝整份快照）；审核只有文档 SOP 无工具；UnlockGate 双重写库；名单镜像漏 hand.rules 包。
 一次改完并验证：执行端统一 HandPolicy、名单口径统一、解锁落库单点化、`sign_state.py` 逐字段对齐、`consistency_check.py` 45 组变异、`review_submissions.py` 审核工具化、`loop_check.py` 十环 30 项闭环（真实工具在沙盒副本实跑）。**闭环 30/30 PASS，反向注入 3/3 全被抓到**；线上 V5 seal 与面板 sha256 回归通过。
 
+### 第四轮深挖（ADR-0029/0030，同日：开源借鉴与执行端机制）
+
+按「别手搓、去 GitHub 找先进项目借鉴」「绝对不能用 VPN」「通过中转仓获取包名、脚本怎么管放行多久、时间到了怎么强杀」：实际拉下 Halt/stopscrolling 一手源码逐文件对照，发现名义借鉴下的 4 个真断点：事件体没有 ticker/到期结算、`forceStop()` 在 `IPackageManager` 上找不存在的方法（假强停）、兑换窗口只有墙钟表没有精确闹钟（用户停留不动就没人强杀）、包名单/放行时长只有文档口径没有可执行脚本。落地见 `docs/adr/0030-开源借鉴与非VPN到期强杀.md`，闭环 80/80。
+
 ## 二、本轮一次改完的清单（P0 → P1）
 
 | 级别 | 项 | 落点 |
@@ -86,6 +90,13 @@
 3. 任何没做的、只在编译层验过的、等真机的，一律写进 BACKLOG，不许在回复里说成「已完成」。
 4. 每轮再按研究员 16 条反模式审一遍代码（`tools/local_check.py` 内建），「问题后面还有问题」，不等宿主提醒。
 4. 本地自检 → 单批推送 → 一次 CI → 验 Release 与中转仓一致性，然后才回话。
+
+### 第四轮新增欠账
+
+| # | 欠账 | 状态 | 备注 |
+| --- | --- | --- | --- |
+| B20 | 真机验证 Shizuku 授权链、国产 ROM 无障碍事件、`setHideOverlayWindows` 隐遮罩、Android 17 APM 撤销无障碍 | ⬜ 需真机 | 沙盒源码级验证替代不了 |
+| B21 | Dhizuku/DeviceOwner 的 `setPackagesSuspended` / `lockNow()` 硬锁模式 | ⬜ | APM 用户与 adbd 回环收紧后的推荐兜底 |
 
 ### 第三轮新增欠账
 

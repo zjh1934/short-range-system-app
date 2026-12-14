@@ -38,6 +38,17 @@ object InstalledApps {
     fun scale(src: Bitmap): Bitmap = if (src.width == ICON_PX && src.height == ICON_PX) src
         else Bitmap.createScaledBitmap(src, ICON_PX, ICON_PX, true)
 
+    /** 兑换页只需要包名候选，不解码图标（比 launcherApps 轻得多）。 */
+    suspend fun launcherPackages(context: Context): Set<String> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        runCatching {
+            pm.queryIntentActivities(intent, 0).asSequence()
+                .mapNotNull { it.activityInfo?.applicationInfo?.packageName }
+                .toSet()
+        }.getOrDefault(emptySet())
+    }
+
     suspend fun launcherApps(context: Context): List<InstalledApp> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val self = context.packageName

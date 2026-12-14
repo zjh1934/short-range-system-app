@@ -54,6 +54,8 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> 
                     style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
                 Text("内容层由系统下发，改内容不发版。",
                     style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                Text("本应用不创建 VPN，不影响您常驻的网络工具；放行与到期回封走无障碍 + 高权限执行端。",
+                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
             }
         }
 

@@ -174,3 +174,19 @@
 - 验证：闭环 30/30 PASS；反向注入 3/3 全被抓到（执行端退回 Enforcer / 签发默认值回归 / 审核永远驳回），源码还原后仍全绿；线上 V5 seal 与面板 sha256 回归通过；权威 `state.json` 未被模拟器改动。
 - `tools/local_check.py` 加 ADR-0028 执行端防回退 + 自动跑闭环模拟；docs-check 加同名防回退；ADR 数 28。
 - 边界：沙盒模拟不是真机；`inventory/` 仍无真机清单，未下发真实规则/裁决；B18 真机端到端与 B19 无障碍事件可靠性新增欠账。
+
+## 2026-12-14 · ADR-0029 奖励密钥体系（对话发奖 → 离线兑换）
+
+- 新增 `verify/RewardKey.kt`（载荷 v1 + Ed25519 离线验签：版本/flags/签发与兑换截止/nonce/包名哈希+时长/设备绑定/防重放）、`ui/RedeemKeyScreen.kt`（粘贴兑换、内联结果、当前放行列表与剩余时长）、`AppShell`/`TodayScreen` 入口、`SyncStore.applyReward/redeemedNonces`，以及中转仓 `tools/issue_reward_key.py` 与 `docs/奖励密钥规格.md`。
+- 分工明确：任务发布与验收在对话窗口；软件只管「哪个软件能用多久」。密钥自带应用清单与时长，一把一次，过期作废，改本机时间不认，同包重复兑换不叠加。闭环模拟第 11 环 14 项全通。
+
+## 2026-12-14 · ADR-0030 开源借鉴、非 VPN 到期强杀
+
+- 按「不要手搓，去 GitHub 找先进项目」：用 GitHub API 列目录 + raw 实际拉下 KlayPeter/Halt（MIT）与 zspro/stopscrolling（MIT）的一手源码（`oss_research.md` + `oss/`），逐文件对照后重写事件体。之前只在注释里写「借鉴」，实际没有 ticker/到期结算，且 `forceStop()` 在 `IPackageManager` 上找 `forceStopPackage`（该接口无此方法）是假强停。
+- **非 VPN 硬约束**：全仓禁 `VpnService`/`BIND_VPN_SERVICE`，manifest 与设置页写明不影响宿主常驻网络工具；检测走无障碍+UsageStats，软拦走 HOME+常驻遮罩，硬拦走 Shizuku shell 级 API。
+- 新增 `engine/WindowClock.kt`（单调钟编译/改表校验）、`WindowStore.kt`（窗口落盘）、`WindowAlarm.kt`（精确闹钟）、`ExpireReceiver.kt`（到点结算）、`EngineActions.kt`（执行序编排）；`GuardService` 借 stopscrolling 的 current/三重短路/HOME→BACK 回落 + Halt 的 1s ticker/息屏解锁复核；`OverlayController.showBlocking` 常驻遮罩。
+- `ShizukuExecutor` 新增 `hardBlock`（强停→隐藏→挂起三层）与 `grantWindow`（先解冻再允许启动），修掉假强停：`am force-stop` shell 进程 + `IActivityManager` 反射回落。
+- 中转仓 `tools/manage_packages.py`：包名只从 `inventory/` 清单来（清单外包名直接拒绝），`--allow/--minutes/--status/--expire/--revoke/--apply` 管放行窗口，产出 7 字段契约（duration_ms/expire_at_wall/wall+monotonic 基准/risk_level），改 `state.json` 后重签 seal。`AccessRule` 补对应字段，canonical 不变（45/45 一致性回归通过）。
+- 两条窗口链路合一：`hand.rules` 下发窗口与「奖励密钥兑换」写入的 `unlockWindows()` 都由 `WindowClock.merge()` 合成到期点，用户停留不动也会到点强杀（旧逻辑只能等下一个窗口事件）。
+- 验证：闭环 **80/80 PASS**（真实 `manage_packages.py --apply` 在沙盒副本实跑 + 源码级执行序/双触发/无 VPN 校验）；`WindowClockTest` 6 条 JVM 单测；反向注入 3/3 被抓到（恢复 VPN / 删 hardBlock / 放开手搓包名）。
+- 边界：沙盒模拟非真机；`inventory/` 仍无真机清单；Dhizuku/DeviceOwner 硬锁与 APM 兜底记为 B21。

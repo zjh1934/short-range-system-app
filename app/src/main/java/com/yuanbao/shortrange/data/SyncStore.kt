@@ -108,6 +108,29 @@ class SyncStore(context: Context) {
         p.edit().putString(KEY_WINDOWS, SnapshotJson.encodeToString(w)).apply()
     }
 
+    // ===== ADR-0029 奖励密钥（对话窗口发奖，APP 离线兑换）=====
+    /** 已消费的密钥 nonce：一把只能用一次，本地持久化，重装前一直有效。 */
+    fun redeemedNonces(): Set<String> = p.getStringSet(KEY_REDEEMED_NONCES, emptySet()) ?: emptySet()
+
+    /**
+     * 兑换落库：把密钥携带的「包名 + 分钟」写进与 UnlockGate 同一套 unlockWindows 机制，
+     * GuardService/HandPolicy 会直接执行放行，不需要联网、不需要同步 state.json。
+     * 同包重复兑换取最晚到期时间（不叠加，防止囤积密钥无限续命）。
+     * @return 每项 (包名, 到期毫秒)
+     */
+    fun applyReward(grants: List<Pair<String, Int>>, nonceHex: String, keyId: String,
+                    nowMs: Long = System.currentTimeMillis()): List<Pair<String, Long>> {
+        val out = mutableListOf<Pair<String, Long>>()
+        grants.forEachIndexed { i, (pkg, minutes) ->
+            val until = nowMs + minutes * 60_000L
+            markVerified("reward-" + keyId + "-" + i, "reward-" + nonceHex + "-" + i, until, listOf(pkg))
+            out += pkg to until
+        }
+        val s = redeemedNonces().toMutableSet(); s.add(nonceHex)
+        p.edit().putStringSet(KEY_REDEEMED_NONCES, s).apply()
+        return out
+    }
+
     fun wipeVerified() = p.edit().remove(KEY_VERIFIED).remove(KEY_WINDOWS).apply()
 
     fun deviceHash(): String = p.getString(KEY_DEVICE_HASH, "") ?: ""
@@ -165,6 +188,7 @@ class SyncStore(context: Context) {
         private const val KEY_INVENTORY_AT = "inventory_at"
         private const val KEY_INVENTORY_CODE = "inventory_code"
         private const val KEY_INVENTORY_COUNT = "inventory_count"
+        private const val KEY_REDEEMED_NONCES = "redeemed_reward_nonces"
         private const val KEY_SETUP_DONE = "setup_done"
         private const val KEY_SETUP_STEP = "setup_step"
         private const val KEY_SETUP_SKIPPED = "setup_skipped"

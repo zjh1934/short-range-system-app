@@ -31,6 +31,52 @@ object ShizukuExecutor {
         stub.getMethod("asInterface", IBinder::class.java).invoke(null, wrapper)
     }.getOrNull()
 
+    /**
+     * shell 进程 `am force-stop`：ADR-0030 修复「假强停」。
+     * IPackageManager 根本没有 forceStopPackage 方法，旧 forceStop() 在它上面找同名方法
+     * 永远返回 0/N，等于「时间到了没杀掉」。Shizuku 官方 API 允许以 shell UID 起进程。
+     */
+    private fun shellForceStop(pkg: String): Boolean = runCatching {
+        val cls = Class.forName("rikka.shizuku.Shizuku")
+        val m = cls.methods.firstOrNull { it.name == "newProcess" } ?: return false
+        val p = m.parameterTypes
+        val args: Array<Any?> = when {
+            p.size == 3 -> arrayOf(arrayOf("am", "force-stop", pkg), null, null)
+            p.size == 2 -> arrayOf(arrayOf("am", "force-stop", pkg), null)
+            else -> return false
+        }
+        val proc = m.invoke(null, *args) ?: return false
+        for (name in listOf("getInputStream", "getErrorStream", "getOutputStream")) {
+            runCatching {
+                val st = proc.javaClass.getMethod(name).invoke(proc)
+                st?.javaClass?.getMethod("close")?.invoke(st)
+            }
+        }
+        val wait = proc.javaClass.methods.firstOrNull { it.name == "waitFor" && it.parameterTypes.isEmpty() }
+        (wait?.invoke(proc) as? Int ?: -1) == 0
+    }.getOrDefault(false)
+
+    /** IActivityManager 反射回落：binder 包装方式与 IPackageManager 一致（ShizukuBinderWrapper）。 */
+    private fun activityManagerProxy(): Any? = runCatching {
+        val wrapperCls = Class.forName("rikka.shizuku.ShizukuBinderWrapper")
+        val sm = Class.forName("android.os.ServiceManager")
+        val raw = sm.getMethod("getService", String::class.java).invoke(null, "activity") as? IBinder
+            ?: return null
+        val wrapper = wrapperCls.getConstructor(IBinder::class.java).newInstance(raw)
+        val stub = Class.forName("android.app.IActivityManager\$Stub")
+        stub.getMethod("asInterface", IBinder::class.java).invoke(null, wrapper)
+    }.getOrNull()
+
+    private fun iamForceStop(pkg: String): Boolean = runCatching {
+        val iam = activityManagerProxy() ?: return false
+        iam.javaClass.methods.filter { it.name == "forceStopPackage" }.any { m ->
+            val p = m.parameterTypes
+            if (p.isEmpty() || p[0] != String::class.java) return@any false
+            val args = when (p.size) { 1 -> arrayOf<Any>(pkg); 2 -> arrayOf<Any>(pkg, 0); else -> return@any false }
+            runCatching { m.invoke(iam, *args); true }.getOrDefault(false)
+        }
+    }.getOrDefault(false)
+
     /** 尝试多个版本的方法名与签名，返回第一个成功的调用。 */
     private fun invoke(pm: Any, pkg: String, hidden: Boolean): Boolean {
         val names = listOf("setApplicationHiddenAsUser", "setApplicationHidden")
@@ -91,12 +137,14 @@ object ShizukuExecutor {
         val targets = packages - NEVER
         var ok = 0
         for (pkg in targets) {
-            val done = pm.javaClass.methods.filter { it.name == "forceStopPackage" }.any { m ->
-                val p = m.parameterTypes
-                if (p.isEmpty() || p[0] != String::class.java) return@any false
-                val args = when (p.size) { 1 -> arrayOf<Any>(pkg); 2 -> arrayOf<Any>(pkg, 0); else -> return@any false }
-                runCatching { m.invoke(pm, *args); true }.getOrDefault(false)
-            }
+            // 优先级：shell 进程 > IActivityManager > IPackageManager 上的同名方法（部分 ROM 有）
+            val done = shellForceStop(pkg) || iamForceStop(pkg) ||
+                pm.javaClass.methods.filter { it.name == "forceStopPackage" }.any { m ->
+                    val p = m.parameterTypes
+                    if (p.isEmpty() || p[0] != String::class.java) return@any false
+                    val args = when (p.size) { 1 -> arrayOf<Any>(pkg); 2 -> arrayOf<Any>(pkg, 0); else -> return@any false }
+                    runCatching { m.invoke(pm, *args); true }.getOrDefault(false)
+                }
             if (done) ok++
         }
         val msg = "已强停 " + ok + "/" + targets.size + " 个应用"
@@ -126,6 +174,46 @@ object ShizukuExecutor {
         com.yuanbao.shortrange.data.LogBook.append(ctx, "shizuku_apply",
             detail = msg, code = if (ok > 0) 200 else 422)
         com.yuanbao.shortrange.sync.LogUploadWorker.enqueue(ctx)
+        return Op(ok > 0, msg)
+    }
+
+    /**
+     * 到期硬拦截（ADR-0030）：强停 → 隐藏 → 挂起，三层任一成功即「打不开」。
+     * 借鉴 Amarok / Canta 的 Shizuku 隐藏调用与异常包裹写法（只借 API 顺序，不借 UI）。
+     * 没有 Shizuku 时不抛异常，由 EngineActions 降级到无障碍 HOME + 全屏遮罩。
+     */
+    fun hardBlock(ctx: Context, packages: Set<String>): Op {
+        val targets = packages - NEVER
+        if (targets.isEmpty()) return Op(false, "没有可操作的应用")
+        if (ShizukuBackend.state(ctx) != ShizukuBackend.State.READY)
+            return Op(false, "Shizuku 未就绪：已降级为无障碍回桌面 + 全屏遮罩")
+        val stopped = forceStop(ctx, targets)
+        val hidden = applyHidden(ctx, targets, true)
+        val suspended = applySuspended(ctx, targets, true)
+        val layers = listOf(stopped.ok, hidden.ok, suspended.ok).count { it }
+        val msg = "硬拦截 " + targets.size + " 个应用，生效 " + layers + "/3 层（强停/隐藏/挂起）"
+        com.yuanbao.shortrange.data.LogBook.append(ctx, "hard_block_api",
+            detail = msg, code = if (layers > 0) 200 else 422)
+        com.yuanbao.shortrange.sync.LogUploadWorker.enqueue(ctx)
+        return Op(layers > 0, msg)
+    }
+
+    /**
+     * 放行窗口开启：先取消隐藏、再取消挂起，顺序写反会出现「窗口内点开没反应」。
+     * force-stop 过的包处于 stopped 状态，解冻后由 Launcher 重新拉起（用户点开动作天然晚于本次调用）。
+     */
+    fun grantWindow(ctx: Context, packages: Set<String>): Op {
+        if (ShizukuBackend.state(ctx) != ShizukuBackend.State.READY)
+            return Op(false, "Shizuku 未就绪：窗口仍由无障碍放行，图标不会自动解冻")
+        val pm = packageManagerProxy() ?: return Op(false, "拿不到 IPackageManager")
+        val targets = packages - NEVER
+        if (targets.isEmpty()) return Op(false, "没有可操作的应用")
+        var ok = 0
+        for (pkg in targets) if (invoke(pm, pkg, false)) ok++
+        val uns = applySuspended(ctx, targets, false)
+        val msg = "放行窗口开启：解冻 " + ok + "/" + targets.size + "（" + uns.message + "）"
+        com.yuanbao.shortrange.data.LogBook.append(ctx, "window_grant", detail = msg,
+            code = if (ok > 0) 200 else 422)
         return Op(ok > 0, msg)
     }
 }

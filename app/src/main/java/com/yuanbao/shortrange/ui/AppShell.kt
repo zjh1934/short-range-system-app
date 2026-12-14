@@ -8,9 +8,11 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,6 +22,8 @@ import com.yuanbao.shortrange.data.SyncStore
 /**
  * 应用外壳：M3 NavigationBar 4 个平级目的地，不再一屏翻到底。
  * 规范：3–5 个目的地、图标+文字标签常显、激活项用 filled 图标与 indicator、位置固定不滚动。
+ * ADR-0029：新增「密钥」一级目的地（5 项，仍在 M3 的 3–5 项内）；
+ * 任务发布与验收回到对话窗口，APP 只管放行时长与密钥兑换。
  * ADR-0026：换真 Material 图标（不再用 Unicode 符号），Snackbar 归 Scaffold 管理（不再盖住底栏），
  * 返回键走导航栈（ADR-0025）。
  */
@@ -76,8 +80,10 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
             when (val d = detail) {
                 null -> when (dest) {
                     Dest.TODAY -> TodayScreen(store = store,
-                        onSubmit = { submitTaskId = ""; detail = Detail.SUBMISSION },
+                        onRedeem = { dest = Dest.REDEEM },
                         onFeed = { dest = Dest.FEED }, onMessage = onMessage)
+                    Dest.REDEEM -> RedeemKeyScreen(store = store,
+                        onBack = { dest = Dest.TODAY }, onMessage = onMessage)
                     Dest.APPS -> AppsScreen(store = store, onMessage = onMessage)
                     Dest.FEED -> FeedScreen(store = store,
                         onOpenPanel = { detail = Detail.PANEL }, onSync = onSync,
@@ -109,6 +115,7 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
 
 private enum class Dest(val label: String, val filled: ImageVector, val outlined: ImageVector) {
     TODAY("今日", Icons.Filled.Home, Icons.Outlined.Home),
+    REDEEM("密钥", Icons.Filled.VpnKey, Icons.Outlined.VpnKey),
     APPS("应用", Icons.Filled.Apps, Icons.Outlined.Apps),
     FEED("动态", Icons.Filled.Article, Icons.Outlined.Article),
     SETTINGS("设置", Icons.Filled.Settings, Icons.Outlined.Settings)

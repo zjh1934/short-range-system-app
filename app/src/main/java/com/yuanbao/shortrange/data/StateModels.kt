@@ -57,7 +57,11 @@ data class HostState(
     val from: String = "",
     val until: String = "",
     val reason: String = "",
-    @SerialName("task_id") val taskId: String = ""
+    @SerialName("task_id") val taskId: String = "",
+    /** ADR-0030：系统侧 manage_packages.py 下发的窗口契约，APP 用它编单调钟倒计时。 */
+    @SerialName("duration_ms") val durationMs: Long = 0L,
+    @SerialName("expire_at_wall") val expireAtWall: Long = 0L,
+    @SerialName("risk_level") val riskLevel: String = ""
 )
 
 /** v3 HTML 面板指针：APP 只加载 sha256 匹配的 HTML。 */

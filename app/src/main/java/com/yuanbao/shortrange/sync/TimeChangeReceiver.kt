@@ -10,6 +10,8 @@ class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_TIME_CHANGED && intent?.action != Intent.ACTION_TIMEZONE_CHANGED) return
         ClockGuard.check(context.applicationContext)
+        // ADR-0030：墙钟跳变立即结算放行窗口（宁可误封不可漏封），再补拉快照
+        com.yuanbao.shortrange.engine.EngineActions.reconcileAndSettle(context.applicationContext)
         SyncWorker.enqueue(context.applicationContext)
     }
 }
