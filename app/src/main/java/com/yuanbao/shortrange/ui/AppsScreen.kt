@@ -35,8 +35,8 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
     var shizukuOpen by remember { mutableStateOf(false) }
     var shizukuState by remember { mutableStateOf(ShizukuBackend.State.NOT_INSTALLED) }
     var busy by remember { mutableStateOf(false) }
-    val usage = remember(tick) { UsageEvidence.today(ctx) }
     val tick = rememberResumeTick()
+    val usage = remember(tick) { UsageEvidence.today(ctx) }
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) { InstalledApps.launcherApps(ctx) }
         shizukuState = ShizukuBackend.state(ctx)

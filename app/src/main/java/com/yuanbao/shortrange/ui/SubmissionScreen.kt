@@ -39,10 +39,10 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
             else { shotName = name; onMessage("叮——截图已加入本次验收材料") }
         }
     }
-    val usage = remember(tick, poll) { UsageEvidence.today(ctx) }
     val tick = rememberResumeTick()
     var poll by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
+    val usage = remember(tick, poll) { UsageEvidence.today(ctx) }
     val tasks = remember(tick, poll) { store.snapshot()?.tasks.orEmpty() }
     val task = tasks.firstOrNull { it.id == taskId }
         ?: tasks.firstOrNull { it.status == "issued" || it.status == "in_progress" }

@@ -64,9 +64,9 @@ object ShizukuExecutor {
             for (m in ms) {
                 val p = m.parameterTypes
                 if (p.size < 2 || p[0] != Array<String>::class.java) continue
-                val args = when (p.size) {
-                    3 -> arrayOf<Any>(arrayOf(pkg), suspended, 0)
-                    4 -> arrayOf<Any>(arrayOf(pkg), suspended, null, 0)
+                val args: Array<Any?> = when (p.size) {
+                    3 -> arrayOf<Any?>(arrayOf(pkg), suspended, 0)
+                    4 -> arrayOf<Any?>(arrayOf(pkg), suspended, null, 0)
                     else -> continue
                 }
                 val r = runCatching { m.invoke(pm, *args) }.getOrNull() ?: continue

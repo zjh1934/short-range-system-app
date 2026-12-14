@@ -48,6 +48,20 @@ for p in kt_files:
     for sym, need in NEED_IMPORT.items():
         if sym in s and not any(WILDCARD_OK(i, need) for i in imps):
             errors.append(f"{rel}: 用了 {sym} 但缺 import {need}")
+    # remember(key) / 变量引用必须先声明再用（挡住本轮 "Unresolved reference tick"）
+    lines = s.split("\n")
+    decl_line = {}
+    for i, line in enumerate(lines):
+        for m in re.finditer(r'\b(?:val|var)\s+(\w+)', line):
+            decl_line.setdefault(m.group(1), i)
+    for i, line in enumerate(lines):
+        for m in re.finditer(r'\bremember\(([\w, ]+)\)', line):
+            for key in [k.strip() for k in m.group(1).split(",")]:
+                if key and key.isidentifier() and key not in ("Unit",):
+                    if key not in decl_line: errors.append(f"{rel}:{i+1}: remember key '{key}' 从未声明")
+                    elif decl_line[key] > i: errors.append(f"{rel}:{i+1}: remember key '{key}' 在使用之后才声明")
+        if re.search(r'arrayOf<Any>\(', line) and ", null" in line:
+            errors.append(f"{rel}:{i+1}: arrayOf<Any> 不能含 null，用 arrayOf<Any?>")
     # 顶层声明名与文件名一致（object/class 主声明）
     declared = set(re.findall(r'^(?:object|class|interface|enum class)\s+(\w+)', s, re.M))
     stem = os.path.basename(p)[:-3]
