@@ -80,3 +80,7 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 - **名字/图标**：应用名「界限」，108dp 自适应图标、66dp 安全区、monochrome 单色层。
 - **预览**：`docs/ui-preview/app-shell-v3.html` 两屏截图自查后再改 Compose。
 - **规范来源**：官方 Navigation bar / Compose NavigationBar / M3 insets / app bars / color roles / adaptive icons（见 research 第十一轮）。
+
+## ADR-0024 · 预览稿口径修正
+
+`docs/ui-preview/` 的 HTML 已从公开仓移除。「用代码画出来看」指本地渲染截图自查协调性，是内部手段，不是交付物、不是成果、不进 CI 检查。ADR-0021 的 `verticalScroll`/`bottomBar`、ADR-0023 的 `NavigationBar`/清单/Shizuku 代码结构防回退继续有效，改由 `tools/local_check.py` 与纯代码 grep 检查。

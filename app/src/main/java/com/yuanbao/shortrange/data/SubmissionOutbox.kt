@@ -15,7 +15,9 @@ object SubmissionOutbox {
         val submissionId: String,
         val taskId: String,
         val json: String,
-        val createdAt: Long
+        val createdAt: Long,
+        /** 截图证据的私有文件名；空表示纯文字提交。 */
+        val shotName: String = ""
     )
 
     private const val KEY = "submission_outbox"
@@ -33,11 +35,17 @@ object SubmissionOutbox {
     fun pendingFor(ctx: Context, taskId: String): Int = pending(ctx).count { it.taskId == taskId }
 
     /** 返回 submission_id，UI 立刻能显示「已进入提交队列」。 */
-    fun enqueue(ctx: Context, taskId: String, json: String): String {
+    fun enqueue(ctx: Context, taskId: String, json: String, shotName: String = ""): String {
         val id = "sub-" + UUID.randomUUID().toString().replace("-", "").take(12)
-        val list = pending(ctx) + Entry(id, taskId, json, System.currentTimeMillis())
+        val list = pending(ctx) + Entry(id, taskId, json, System.currentTimeMillis(), shotName)
         prefs(ctx).edit().putString(KEY, SnapshotJson.encodeToString(list)).apply()
         return id
+    }
+
+    /** 截图是在 enqueue 之后才落好正式名的，回填到同一条队列记录。 */
+    fun attachShot(ctx: Context, id: String, shotName: String) {
+        val list = pending(ctx).map { if (it.submissionId == id) it.copy(shotName = shotName) else it }
+        prefs(ctx).edit().putString(KEY, SnapshotJson.encodeToString(list)).apply()
     }
 
     fun ack(ctx: Context, id: String) {

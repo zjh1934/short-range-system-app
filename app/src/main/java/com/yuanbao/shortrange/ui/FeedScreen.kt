@@ -49,6 +49,33 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
             }
         }
 
+        // 系统之手：什么时候什么软件可以用，下发后在这里能看见
+        val rules = snap?.hand?.rules.orEmpty()
+        val windows = store.unlockWindows()
+        Card(shape = SystemTokens.ShapeLg,
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
+            Column(Modifier.padding(SystemTokens.Space4)) {
+                Text("HAND · 系统之手", style = SystemTokens.Eyebrow)
+                Text("默认 " + (snap?.hand?.default ?: "allow") + " · 放行规则 " + rules.size
+                    + " 条 · 生效窗口 " + windows.size + " 个",
+                    style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
+                if (rules.isEmpty() && windows.isEmpty()) {
+                    Text("暂无放行规则。宿主在「应用」页勾选名单、审核通过后，系统才签发限时窗口。",
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                } else {
+                    rules.take(5).forEach { r ->
+                        Text(r.packages.joinToString("、") + " · " + r.from + " ~ " + r.until,
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    }
+                    windows.entries.take(5).forEach { (pkg, until) ->
+                        Text(pkg + " · 放行至 " + java.text.SimpleDateFormat("MM-dd HH:mm",
+                            java.util.Locale.getDefault()).format(java.util.Date(until)),
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.Positive)
+                    }
+                }
+            }
+        }
+
         if (broadcasts.isEmpty()) {
             Card(shape = SystemTokens.ShapeLg,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {

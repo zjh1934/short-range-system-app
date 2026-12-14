@@ -1,5 +1,7 @@
 package com.yuanbao.shortrange.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.yuanbao.shortrange.data.EvidenceStore
 import com.yuanbao.shortrange.data.SubmissionOutbox
+import com.yuanbao.shortrange.data.UsageEvidence
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.SubmissionWorker
 import kotlinx.coroutines.delay
@@ -27,6 +31,15 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                      onMessage: (String) -> Unit, onSync: () -> Unit) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
+    var shotName by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val name = EvidenceStore.copyFrom(ctx, uri, "draft")
+            if (name == null) onMessage("叮——截图读取失败，换一张试试")
+            else { shotName = name; onMessage("叮——截图已加入本次验收材料") }
+        }
+    }
+    val usage = remember(tick, poll) { UsageEvidence.today(ctx) }
     val tick = rememberResumeTick()
     var poll by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
@@ -59,6 +72,12 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                         return@Button
                     }
                     val id = SubmissionOutbox.enqueue(ctx, tid, t)
+                    if (shotName.isNotBlank()) {
+                        val finalShot = id + "-shot.jpg"
+                        runCatching { EvidenceStore.file(ctx, shotName).renameTo(EvidenceStore.file(ctx, finalShot)) }
+                        SubmissionOutbox.attachShot(ctx, id, finalShot)
+                    }
+                    shotName = ""
                     SubmissionWorker.enqueue(ctx)
                     text = ""
                     onMessage("叮——验收材料已进入提交队列（" + id + "），正在上传中转仓。")
@@ -99,6 +118,24 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                 shape = SystemTokens.ShapeMd,
                 supportingText = { Text("系统逐条对照证据要求审核，驳回会给出可执行的重交指引。") })
             Card(shape = SystemTokens.ShapeMd,
+                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(SystemTokens.Space3)) {
+                    Text("SCREENSHOT · 截图证据", style = SystemTokens.Eyebrow)
+                    Spacer(Modifier.height(SystemTokens.Space2))
+                    Text(if (shotName.isBlank()) "没选截图。任务要求 screenshot / text，选一张系统设置页会更稳。"
+                         else "已选 1 张截图，提交时一起上传到中转仓。",
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                        FilledTonalButton(onClick = { picker.launch("image/*") },
+                            shape = SystemTokens.ShapeFull) { Text("添加截图") }
+                        if (shotName.isNotBlank()) OutlinedButton(onClick = {
+                            EvidenceStore.cleanup(ctx, shotName); shotName = ""
+                        }, shape = SystemTokens.ShapeFull) { Text("移除") }
+                    }
+                }
+            }
+            Card(shape = SystemTokens.ShapeMd,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
                 modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(SystemTokens.Space3)) {
@@ -106,6 +143,10 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Text("权限 " + perms.grantedCount + "/4 · 快照 V" + version
                         + " · 设备 " + store.deviceHash().take(8).ifBlank { "未生成" },
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Text("今日前台总时长 " + UsageEvidence.human(usage.totalForegroundMs)
+                        + " · 统计到 " + usage.apps.size + " 个应用"
+                        + if (usage.available) "" else "（用量权限未开，附证为 0）",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                     Text("附证不能替代你写的具体材料；单调时钟防改时间。",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)

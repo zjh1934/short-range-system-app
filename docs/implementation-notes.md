@@ -86,3 +86,8 @@
 - `SyncStore.managedPackages`、`GuardInput.localManaged`、`Enforcer` 合并名单；`ShizukuExecutor.applyHidden` 走 BinderWrapper → IPackageManager 隐藏/恢复。
 - `SystemTokens` 蓝调角色、Manifest label「界限」、108dp 自适应图标与 monochrome 层；预览稿 `docs/ui-preview/app-shell-v3.html`。
 - 中转仓 panel v3 同步换色、快照 V5 重签；改内容未重新出包。
+
+## 15. 证据能力与工作方式（2026-12-14，ADR-0024）
+
+- `UsageEvidence.today()`（UsageStatsManager 当日前台时长）、`EvidenceStore`（截图私有落盘）、`SubmissionWorker` 上传截图 base64 与 usage 附证、`SubmissionOutbox.attachShot`、`ShizukuExecutor.applySuspended/forceStop`、动态页 HAND 规则与窗口。
+- `tools/local_check.py` 本地自检；`docs/ui-preview/` 移除；docs-check 改纯代码结构检查。

@@ -28,15 +28,15 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 23
+          test "$n" -ge 24
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
           f=app/src/main/java/com/yuanbao/shortrange/ui/SetupFlow.kt
           grep -q 'verticalScroll' "$f" || { echo "MISSING verticalScroll: 内容不可滚动会把宿主卡死"; exit 1; }
           grep -q 'bottomBar' "$f" || { echo "MISSING bottomBar: 主操作会掉出屏幕"; exit 1; }
-          test -s docs/ui-preview/setup-step2.html || { echo "MISSING 预览稿"; exit 1; }
-          echo "OK: 引导页可滚动 + 主操作固定 + 预览稿在库"
+          python3 tools/local_check.py || { echo "LOCAL CHECK FAILED"; exit 1; }
+          echo "OK: 引导页可滚动 + 主操作固定 + 本地静态自检通过"
       - name: 功能总账与提交链路（ADR-0022 防回退）
         run: |
           set -e
@@ -52,5 +52,12 @@ jobs:
           grep -q 'saveManagedPackages' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING 受管名单保存"; exit 1; }
           grep -q 'ShizukuExecutor' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING Shizuku 实操入口"; exit 1; }
           test -s app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt || { echo "MISSING Shizuku 执行器"; exit 1; }
-          test -s docs/ui-preview/app-shell-v3.html || { echo "MISSING v3 预览稿"; exit 1; }
-          echo "OK: M3 导航 4 页 + 应用清单 + Shizuku 实操 + 预览稿在库"
+          echo "OK: M3 导航 4 页 + 应用清单 + Shizuku 实操"
+      - name: 证据链与高权限实操（ADR-0024 防回退）
+        run: |
+          set -e
+          test -s app/src/main/java/com/yuanbao/shortrange/data/UsageEvidence.kt || { echo "MISSING 用量证据"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/data/EvidenceStore.kt || { echo "MISSING 截图证据"; exit 1; }
+          grep -q 'applySuspended' app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt || { echo "MISSING 冻结能力"; exit 1; }
+          grep -q 'UsageEvidence.today' app/src/main/java/com/yuanbao/shortrange/sync/SubmissionWorker.kt || { echo "MISSING 用量入载荷"; exit 1; }
+          echo "OK: 截图/用量证据 + Shizuku 冻结/强停"

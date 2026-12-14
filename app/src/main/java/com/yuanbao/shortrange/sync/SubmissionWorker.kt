@@ -10,10 +10,12 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.yuanbao.shortrange.data.EvidenceStore
 import com.yuanbao.shortrange.data.LogBook
 import com.yuanbao.shortrange.data.SubmissionOutbox
 import com.yuanbao.shortrange.data.SubmissionPayload
 import com.yuanbao.shortrange.data.SyncStore
+import com.yuanbao.shortrange.data.UsageEvidence
 import com.yuanbao.shortrange.ui.readPermissions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,12 +30,12 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /**
- * 原生提交通道（ADR-0022 / 通道 B）：把验收材料写进中转仓 submissions/。
- * 用第二把只写 PAT；每个 submission 一个独立文件，GET 200 即视为已提交（幂等），
- * 404 才 PUT 创建。GitHub Contents API 要求 base64 content + branch，创建不需要 sha。
+ * 原生提交通道（ADR-0022 / 0024）：文字载荷 + 可选截图，一起写进中转仓 submissions/。
+ * 用第二把只写 PAT；每个 submission 一个独立文件，GET 200 视为已提交（幂等），
+ * 404 才 PUT 创建。截图另起一个 base64 文件，失败不影响文字结论的提交。
  */
 class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
+    private val client = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
     private val base = "https://api.github.com/repos/${SyncStore.RELAY_OWNER}/${SyncStore.RELAY_REPO}/contents/"
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -49,44 +51,68 @@ class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
         var allOk = true
         for (e in queue) {
             val path = "submissions/" + e.taskId + "-" + e.submissionId + ".json"
-            val head = Request.Builder().url(base + path + "?ref=main")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/vnd.github+json").build()
-            val exists = runCatching { client.newCall(head).execute().use { it.code } }.getOrDefault(-1)
-            if (exists == 200) {          // 已提交成功（可能是上次 ack 前进程被杀）
+            val exists = head(path, token)
+            if (exists == 200) {
                 SubmissionOutbox.ack(c, e.submissionId)
+                EvidenceStore.cleanup(c, e.shotName)
                 LogBook.append(c, "submission", detail = "幂等确认：" + e.submissionId, code = 200)
                 continue
             }
             if (exists != 404) { allOk = false; continue }
             val now = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(System.currentTimeMillis()).atOffset(ZoneOffset.UTC))
             val perms = readPermissions(c)
+            val usage = UsageEvidence.today(c)
             val json = SubmissionPayload.build(
-                submissionId = e.submissionId, taskId = e.taskId,
-                text = e.json,                  // outbox 里存的是宿主写的证据正文
+                submissionId = e.submissionId, taskId = e.taskId, text = e.json,
                 permissionFlags = mapOf("accessibility" to perms.accessibility, "overlay" to perms.overlay,
                     "usage" to perms.usage, "notifications" to perms.notifications),
                 stateVersion = store.version(), elapsedMs = SystemClock.elapsedRealtime(),
                 device = store.deviceHash().take(8), submittedAt = now,
-                client = "com.yuanbao.shortrange"
+                client = "com.yuanbao.shortrange", shotName = e.shotName,
+                usage = if (perms.usage) usage else null
             )
-            val body = "{\"message\":\"submission: " + e.taskId + "/" + e.submissionId +
-                "\",\"content\":\"" + Base64.getEncoder().encodeToString(json.toByteArray(Charsets.UTF_8)) +
-                "\",\"branch\":\"main\"}"
-            val req = Request.Builder().url(base + path)
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/vnd.github+json")
-                .put(body.toRequestBody("application/json".toMediaType())).build()
-            val code = runCatching { client.newCall(req).execute().use { it.code } }.getOrDefault(-1)
+            val code = put(path, token, "submission: " + e.taskId + "/" + e.submissionId, json)
             if (code in 200..299) {
+                // 截图单独一个文件：与文字载荷同目录、同前缀，审核时可逐条对照
+                if (e.shotName.isNotBlank()) {
+                    val shot = EvidenceStore.file(c, e.shotName)
+                    if (shot.exists()) {
+                        val shotPath = "submissions/" + e.taskId + "-" + e.submissionId + "-shot.jpg"
+                        val b64 = Base64.getEncoder().encodeToString(shot.readBytes())
+                        val sc = put(shotPath, token, "evidence: " + e.submissionId, b64, rawBase64 = true)
+                        LogBook.append(c, "submission_shot", detail = "截图上传 " + sc, code = sc)
+                    }
+                }
                 SubmissionOutbox.ack(c, e.submissionId)
-                LogBook.append(c, "submission", detail = "已提交 " + e.taskId + "/" + e.submissionId, code = code)
+                EvidenceStore.cleanup(c, e.shotName)
+                LogBook.append(c, "submission", detail = "已提交 " + e.taskId + "/" + e.submissionId
+                    + "（含真实用量统计 " + UsageEvidence.human(usage.totalForegroundMs) + "）", code = code)
             } else {
                 allOk = false
                 LogBook.append(c, "submission", detail = "提交失败，稍后重试", code = code)
             }
         }
         if (allOk) Result.success() else Result.retry()
+    }
+
+    private fun head(path: String, token: String): Int {
+        val req = Request.Builder().url(base + path + "?ref=main")
+            .header("Authorization", "Bearer " + token)
+            .header("Accept", "application/vnd.github+json").build()
+        return runCatching { client.newCall(req).execute().use { it.code } }.getOrDefault(-1)
+    }
+
+    /** rawBase64=true 表示 body 已是 base64（截图），不再二次编码。 */
+    private fun put(path: String, token: String, message: String, body: String,
+                    rawBase64: Boolean = false): Int {
+        val content = if (rawBase64) body
+            else Base64.getEncoder().encodeToString(body.toByteArray(Charsets.UTF_8))
+        val obj = "{\"message\":\"" + message + "\",\"content\":\"" + content + "\",\"branch\":\"main\"}"
+        val req = Request.Builder().url(base + path)
+            .header("Authorization", "Bearer " + token)
+            .header("Accept", "application/vnd.github+json")
+            .put(obj.toRequestBody("application/json".toMediaType())).build()
+        return runCatching { client.newCall(req).execute().use { it.code } }.getOrDefault(-1)
     }
 
     companion object {

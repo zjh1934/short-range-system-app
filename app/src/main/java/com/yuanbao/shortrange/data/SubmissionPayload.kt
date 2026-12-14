@@ -1,15 +1,14 @@
 package com.yuanbao.shortrange.data
 
 /**
- * 验收材料载荷（纯 Kotlin、可 JVM 单测）：不依赖 Android / org.json，避免本地单测拿到 stub。
- * 系统只认证据：text 是宿主写的具体材料，attached 是终端自动附上的机器附证，不能替代证据。
+ * 验收载荷（纯 Kotlin、JVM 单测）：text 是宿主写的具体材料，screenshot 是本机落盘的截图名，
+ * usage 是 UsageStatsManager 的真实统计。三者都只是「证据」，审核由系统侧做。
  */
 object SubmissionPayload {
     fun esc(s: String): String = s
         .replace("\\", "\\\\").replace("\"", "\\\"")
         .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 
-    /** 与中转仓 submissions/README.md 的单文件格式一致。 */
     fun build(
         submissionId: String,
         taskId: String,
@@ -19,19 +18,34 @@ object SubmissionPayload {
         elapsedMs: Long,
         device: String,
         submittedAt: String,
-        client: String
+        client: String,
+        shotName: String = "",
+        usage: UsageEvidence.Report? = null
     ): String {
         val flags = permissionFlags.entries.joinToString(",") { (k, v) ->
             "\"" + esc(k) + "\":" + if (v) "true" else "false"
         }
-        return "{\"submission_id\":\"" + esc(submissionId) +
-            "\",\"task_id\":\"" + esc(taskId) +
-            "\",\"kind\":\"text\",\"text\":\"" + esc(text) +
-            "\",\"attached\":{\"permissions\":{" + flags +
-            "},\"state_version\":" + stateVersion +
-            ",\"elapsed_ms\":" + elapsedMs +
-            ",\"device\":\"" + esc(device) + "\"}" +
-            ",\"submitted_at\":\"" + esc(submittedAt) +
-            "\",\"client\":\"" + esc(client) + "\"}"
+        val usageJson = if (usage == null) "null" else
+            "{\"day_start\":" + usage.dayStartMs + ",\"now\":" + usage.nowMs +
+                ",\"elapsed\":" + usage.elapsedMs + ",\"available\":" + usage.available +
+                ",\"total_foreground_ms\":" + usage.totalForegroundMs +
+                ",\"apps\":[" + usage.apps.take(20).joinToString(",") { a ->
+                    "{\"pkg\":\"" + esc(a.packageName) + "\",\"fg_ms\":" + a.foregroundMs + "}"
+                } + "]}"
+        val sb = StringBuilder()
+        sb.append("{\"submission_id\":\"").append(esc(submissionId))
+            .append("\",\"task_id\":\"").append(esc(taskId))
+            .append("\",\"kind\":\"").append(if (shotName.isBlank()) "text" else "text+screenshot")
+            .append("\",\"text\":\"").append(esc(text))
+            .append("\",\"evidence_files\":[")
+        if (shotName.isNotBlank()) sb.append("{\"file\":\"").append(esc(shotName)).append("\",\"type\":\"screenshot\"}")
+        sb.append("],\"attached\":{\"permissions\":{").append(flags)
+            .append("},\"state_version\":").append(stateVersion)
+            .append(",\"elapsed_ms\":").append(elapsedMs)
+            .append(",\"device\":\"").append(esc(device)).append("\"")
+            .append(",\"usage\":").append(usageJson).append("}")
+            .append(",\"submitted_at\":\"").append(esc(submittedAt))
+            .append("\",\"client\":\"").append(esc(client)).append("\"}")
+        return sb.toString()
     }
 }

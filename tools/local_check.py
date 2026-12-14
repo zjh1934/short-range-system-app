@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""本地静态自检（替代『改一点→推一次→等 CI→红灯→再推』的往返）。
+挡：括号不配平、Compose 常用符号缺 import、SystemTokens 引用未定义、
+    Activity/Worker 类名与文件不符、XML 合法性。
+不替代 Gradle 编译，但能把之前两种红灯（漏 background import / Set-List 不匹配）拦在推送前。
+用法：python3 tools/local_check.py
+"""
+import os, re, sys, xml.dom.minidom as MD
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "app/src/main/java")
+errors = []
+
+# 符号 → 必须存在的 import（只列踩过坑和易漏的）
+NEED_IMPORT = {
+    "verticalScroll(": "androidx.compose.foundation.verticalScroll",
+    "rememberScrollState(": "androidx.compose.foundation.rememberScrollState",
+    "Modifier.background": "androidx.compose.foundation.background",
+    ".clickable": "androidx.compose.foundation.clickable",
+    "NavigationBar(": "androidx.compose.material3.*",
+    "NavigationBarItem(": "androidx.compose.material3.*",
+    "Checkbox(": "androidx.compose.material3.*",
+    "ListItem(": "androidx.compose.material3.*",
+    "LazyColumn(": "androidx.compose.foundation.lazy.LazyColumn",
+    "items(": "androidx.compose.foundation.lazy.items",
+    "Arrangement.": "androidx.compose.foundation.layout.*",
+    "CoroutineWorker": "androidx.work.CoroutineWorker",
+    "OneTimeWorkRequestBuilder": "androidx.work.OneTimeWorkRequestBuilder",
+    "RequestBody.Companion.toRequestBody": "okhttp3.RequestBody.Companion.toRequestBody",
+}
+WILDCARD_OK = lambda imp, need: imp == need or (need.endswith(".*") and imp.startswith(need[:-1]))
+
+kt_files = []
+for base, _, fs in os.walk(SRC):
+    for f in fs:
+        if f.endswith(".kt"): kt_files.append(os.path.join(base, f))
+
+for p in kt_files:
+    s = open(p, encoding="utf-8").read()
+    rel = os.path.relpath(p, ROOT)
+    # 去掉字符串与注释里的花括号再配平
+    stripped = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
+    stripped = re.sub(r'//[^\n]*', '', stripped)
+    stripped = re.sub(r'/\*.*?\*/', '', stripped, flags=re.S)
+    if stripped.count("{") != stripped.count("}"):
+        errors.append(f"{rel}: 花括号不配平 {stripped.count('{')}/{stripped.count('}')}")
+    imps = set(re.findall(r'^import\s+([\w.]+)', s, re.M))
+    for sym, need in NEED_IMPORT.items():
+        if sym in s and not any(WILDCARD_OK(i, need) for i in imps):
+            errors.append(f"{rel}: 用了 {sym} 但缺 import {need}")
+    # 顶层声明名与文件名一致（object/class 主声明）
+    declared = set(re.findall(r'^(?:object|class|interface|enum class)\s+(\w+)', s, re.M))
+    stem = os.path.basename(p)[:-3]
+    if declared and stem not in declared:
+        errors.append(f"{rel}: 没有任何顶层声明叫 {stem}（有 {','.join(sorted(declared))}）")
+    # SystemTokens.X 引用必须已定义
+    tokens = open(os.path.join(SRC, "com/yuanbao/shortrange/ui/SystemTokens.kt"), encoding="utf-8").read()
+    defined = set(re.findall(r'val\s+(\w+)\s*[:=]', tokens))
+    for t in set(re.findall(r'SystemTokens\.(\w+)', s)):
+        if t not in defined: errors.append(f"{rel}: SystemTokens.{t} 未定义")
+
+# XML 合法性 + Manifest label
+for base, _, fs in os.walk(os.path.join(ROOT, "app/src/main/res")):
+    for f in fs:
+        if f.endswith(".xml"):
+            try: MD.parse(os.path.join(base, f))
+            except Exception as e: errors.append(f"{f}: XML 非法 {e}")
+
+# 已知的 Kotlin 类型坑
+store = open(os.path.join(SRC, "com/yuanbao/shortrange/data/SyncStore.kt"), encoding="utf-8").read()
+if "ActivationGate.of(hasToken(), managedPackages())" in store:
+    errors.append("SyncStore: ActivationGate.of 需要 List，managedPackages() 是 Set")
+
+print("本地自检：", len(kt_files), "个 kt 文件")
+if errors:
+    print("FAIL")
+    for e in errors: print(" -", e)
+    sys.exit(1)
+print("OK：括号/import/token/XML/类型坑 全过，可一次推送")

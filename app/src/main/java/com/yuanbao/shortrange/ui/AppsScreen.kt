@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.apps.InstalledApp
 import com.yuanbao.shortrange.apps.InstalledApps
 import com.yuanbao.shortrange.data.SyncStore
+import com.yuanbao.shortrange.data.UsageEvidence
 import com.yuanbao.shortrange.engine.ShizukuBackend
 import com.yuanbao.shortrange.engine.ShizukuExecutor
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
     var shizukuOpen by remember { mutableStateOf(false) }
     var shizukuState by remember { mutableStateOf(ShizukuBackend.State.NOT_INSTALLED) }
     var busy by remember { mutableStateOf(false) }
+    val usage = remember(tick) { UsageEvidence.today(ctx) }
     val tick = rememberResumeTick()
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) { InstalledApps.launcherApps(ctx) }
@@ -70,7 +72,7 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
                             color = SystemTokens.Primary)
                     }
                     if (shizukuOpen) {
-                        Text("状态：" + shizukuState.name + "。授权后可借助 shell 身份一键隐藏/恢复已勾选应用，不只是无障碍踢回桌面。",
+                        Text("状态：" + shizukuState.name + "。授权后借 shell 身份隐藏 / 冻结 / 强停已勾选应用，不只是无障碍踢回桌面。",
                             style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2),
                             modifier = Modifier.padding(top = SystemTokens.Space2)) {
@@ -94,7 +96,35 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
                                     busy = false; onMessage(r.message)
                                 }
                             }, enabled = !busy, shape = SystemTokens.ShapeFull) { Text("恢复") }
+                            FilledTonalButton(onClick = {
+                                busy = true
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) {
+                                        ShizukuExecutor.applySuspended(ctx, selected, true)
+                                    }
+                                    busy = false; onMessage(r.message)
+                                }
+                            }, enabled = !busy, shape = SystemTokens.ShapeFull) { Text("冻结已选") }
+                            OutlinedButton(onClick = {
+                                busy = true
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) {
+                                        ShizukuExecutor.applySuspended(ctx, selected, false)
+                                    }
+                                    busy = false; onMessage(r.message)
+                                }
+                            }, enabled = !busy, shape = SystemTokens.ShapeFull) { Text("解冻") }
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) { ShizukuExecutor.forceStop(ctx, selected) }
+                                    onMessage(r.message)
+                                }
+                            }, shape = SystemTokens.ShapeFull) { Text("强停") }
                         }
+                        Text("今日前台总时长 " + UsageEvidence.human(usage.totalForegroundMs)
+                            + "（用量权限真实统计，作为任务验收辅助）",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SystemTokens.OnSurfaceVariant)
                     }
                 }
             }
@@ -119,9 +149,12 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
                             ListItem(
                                 headlineContent = { Text(a.label, maxLines = 1,
                                     color = SystemTokens.OnSurface) },
-                                supportingContent = { Text(a.packageName, maxLines = 1,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SystemTokens.OnSurfaceVariant) },
+                                supportingContent = {
+                                    val fg = usage.of(a.packageName)
+                                    Text(a.packageName + if (fg > 0L) " · 今日 " + UsageEvidence.human(fg) else "",
+                                        maxLines = 1, style = MaterialTheme.typography.bodySmall,
+                                        color = SystemTokens.OnSurfaceVariant)
+                                },
                                 leadingContent = {
                                     Surface(shape = SystemTokens.ShapeMd,
                                         color = SystemTokens.SurfaceContainer,

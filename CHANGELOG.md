@@ -129,3 +129,11 @@
 - 工程文件：ADR-0023、功能总账新增 G 组与本轮状态、docs-check 加导航/清单/Shizuku/预览稿防回退、research 第十一轮、ui-design、README、STATE、MEMORY、DECISIONS 同步。
 - 中间红灯一次：`ActivationGate.of` 要 List，本地名单是 Set（issue #17/18，编译期拦下），已修；最终 run **49214570224 success**、Release **v0.1.133**、71 单测全过。
 - **诚实边界**：Shizuku 反射调用未在真机验（需 Shizuku 授权）；Dhizuku Binder 代理真调仍未做；旧 `SystemScreen`/`AppPickerScreen` 仍在库但未挂载，下轮清理。
+
+## 2026-12-14 · ADR-0024 工作方式纠偏 + 一轮补齐证据与高权限能力
+
+- 用户指出「用代码画图看」不是「再做个 HTML」、「一轮时间全去跑 CI」「一轮一轮只改一点点」。认两个问题：自查截图被当成交付物写进成果与 CI 检查；为漏 import 与 Set/List 类型不匹配各红一次、各等一次 CI。
+- 工作方式：删 `docs/ui-preview/*.html`（不再入库/交付/检查）；新增 `tools/local_check.py` 本地静态自检（括号/易漏 Compose import/SystemTokens 引用/XML/已知类型坑），本地与 docs-check 同一套；**所有改动攒一批、一次推送、只等一次 CI**；AGENTS/MEMORY/ui-design 改口径。
+- 本轮功能（一次批量交付，不再是皮肤小改）：截图证据真做（`EvidenceStore` + `SubmissionScreen` 选图 + `SubmissionWorker` base64 上传 `submissions/*-shot.jpg`）；用量证据真做（`UsageEvidence.today()` 取 UsageStatsManager 当日前台时长进载荷、应用页逐项显示）；Shizuku 加 `setPackagesSuspended` 冻结/解冻与 `forceStopPackage` 强停；动态页显示系统之手规则与已验签窗口有效期；载荷加 kind/evidence_files/usage（含单调时钟）；`SubmissionOutbox.attachShot` 保证截图名与 submission_id 一致；单测 8 个。
+- 中转仓 `submissions/README.md` 同步图片附件格式与 usage 字段。
+- 「是在写文档还是做软件」的答复：这轮文档只是留痕，交付的是 APK 里能点的功能。

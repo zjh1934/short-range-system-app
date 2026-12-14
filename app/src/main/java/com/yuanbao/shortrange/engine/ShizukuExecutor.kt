@@ -50,6 +50,61 @@ object ShizukuExecutor {
         return false
     }
 
+    /** setPackagesSuspended：冻结受管应用（比隐藏更彻底，图标仍在但点不开）。 */
+    fun applySuspended(ctx: Context, packages: Set<String>, suspended: Boolean): Op {
+        if (ShizukuBackend.state(ctx) != ShizukuBackend.State.READY)
+            return Op(false, "Shizuku 未就绪：先装 Shizuku 并授权本应用")
+        val pm = packageManagerProxy()
+            ?: return Op(false, "拿不到 Shizuku 包装的 IPackageManager")
+        val targets = packages - NEVER
+        if (targets.isEmpty()) return Op(false, "没有可操作的应用")
+        var ok = 0
+        for (pkg in targets) {
+            val ms = pm.javaClass.methods.filter { it.name == "setPackagesSuspended" }
+            for (m in ms) {
+                val p = m.parameterTypes
+                if (p.size < 2 || p[0] != Array<String>::class.java) continue
+                val args = when (p.size) {
+                    3 -> arrayOf<Any>(arrayOf(pkg), suspended, 0)
+                    4 -> arrayOf<Any>(arrayOf(pkg), suspended, null, 0)
+                    else -> continue
+                }
+                val r = runCatching { m.invoke(pm, *args) }.getOrNull() ?: continue
+                // 返回 String[] 表示未成功的包；空数组即成功
+                if (r is Array<*> && r.isEmpty()) { ok++; break }
+                if (r == null) { ok++; break }
+            }
+        }
+        val verb = if (suspended) "冻结" else "解冻"
+        val msg = "Shizuku 已" + verb + " " + ok + "/" + targets.size + " 个应用"
+        com.yuanbao.shortrange.data.LogBook.append(ctx, "shizuku_suspend", detail = msg,
+            code = if (ok > 0) 200 else 422)
+        com.yuanbao.shortrange.sync.LogUploadWorker.enqueue(ctx)
+        return Op(ok > 0, msg)
+    }
+
+    /** forceStopPackage：立即停掉受管应用后台（谨慎，白名单永不动）。 */
+    fun forceStop(ctx: Context, packages: Set<String>): Op {
+        if (ShizukuBackend.state(ctx) != ShizukuBackend.State.READY)
+            return Op(false, "Shizuku 未就绪")
+        val pm = packageManagerProxy() ?: return Op(false, "拿不到 IPackageManager")
+        val targets = packages - NEVER
+        var ok = 0
+        for (pkg in targets) {
+            val done = pm.javaClass.methods.filter { it.name == "forceStopPackage" }.any { m ->
+                val p = m.parameterTypes
+                if (p.isEmpty() || p[0] != String::class.java) return@any false
+                val args = when (p.size) { 1 -> arrayOf<Any>(pkg); 2 -> arrayOf<Any>(pkg, 0); else -> return@any false }
+                runCatching { m.invoke(pm, *args); true }.getOrDefault(false)
+            }
+            if (done) ok++
+        }
+        val msg = "已强停 " + ok + "/" + targets.size + " 个应用"
+        com.yuanbao.shortrange.data.LogBook.append(ctx, "shizuku_force_stop", detail = msg,
+            code = if (ok > 0) 200 else 422)
+        return Op(ok > 0, msg)
+    }
+
     /** 批量隐藏/恢复已勾选应用；返回逐项结果，UI 只显示汇总。 */
     fun applyHidden(ctx: Context, packages: Set<String>, hidden: Boolean): Op {
         if (ShizukuBackend.state(ctx) != ShizukuBackend.State.READY) {
