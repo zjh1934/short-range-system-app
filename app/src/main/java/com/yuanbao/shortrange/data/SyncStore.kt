@@ -38,6 +38,15 @@ class SyncStore(context: Context) {
     fun hasLogToken(): Boolean = !p.getString(KEY_LOG_TOKEN, "").isNullOrBlank()
     fun logTokenMasked(): String = if (!hasLogToken()) "未配置" else TokenVault.mask(logToken())
 
+    /** ADR-0020：首次引导进度与完成标记。跳过只收起引导，不拦功能。 */
+    fun setupDone(): Boolean = p.getBoolean(KEY_SETUP_DONE, false)
+    fun markSetupDone() = p.edit().putBoolean(KEY_SETUP_DONE, true).apply()
+    fun setupStep(): Int = p.getInt(KEY_SETUP_STEP, 0).coerceIn(0, 3)
+    fun saveSetupStep(step: Int) = p.edit().putInt(KEY_SETUP_STEP, step.coerceIn(0, 3)).apply()
+    fun setupSkipped(): Boolean = p.getBoolean(KEY_SETUP_SKIPPED, false)
+    fun markSetupSkipped() = p.edit().putBoolean(KEY_SETUP_SKIPPED, true).apply()
+    fun clearSetupSkipped() = p.edit().remove(KEY_SETUP_SKIPPED).apply()
+
     /** 已验签通过的 HTML 面板缓存（离线也能显示面板）。 */
     fun panelHtml(): String = p.getString(KEY_PANEL_HTML, "") ?: ""
     fun savePanelHtml(html: String, version: Int) = p.edit()
@@ -130,6 +139,9 @@ class SyncStore(context: Context) {
         private const val KEY_LOG_TOKEN = "log_pat"
         private const val KEY_PANEL_HTML = "panel_html"
         private const val KEY_PANEL_VERSION = "panel_version"
+        private const val KEY_SETUP_DONE = "setup_done"
+        private const val KEY_SETUP_STEP = "setup_step"
+        private const val KEY_SETUP_SKIPPED = "setup_skipped"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }
