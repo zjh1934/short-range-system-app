@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 22
+          test "$n" -ge 23
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -44,3 +44,13 @@ jobs:
           test -s app/src/main/java/com/yuanbao/shortrange/sync/SubmissionWorker.kt || { echo "MISSING 提交 Worker"; exit 1; }
           grep -q 'verticalScroll' app/src/main/java/com/yuanbao/shortrange/ui/SubmissionScreen.kt || { echo "MISSING 提交页可滚动"; exit 1; }
           echo "OK: 总账在库 + 原生提交通道存在"
+      - name: 多界面与清单/Shizuku 实操（ADR-0023 防回退）
+        run: |
+          set -e
+          f=app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt
+          grep -q 'NavigationBar' "$f" || { echo "MISSING NavigationBar: 又退回单页"; exit 1; }
+          grep -q 'saveManagedPackages' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING 受管名单保存"; exit 1; }
+          grep -q 'ShizukuExecutor' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING Shizuku 实操入口"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt || { echo "MISSING Shizuku 执行器"; exit 1; }
+          test -s docs/ui-preview/app-shell-v3.html || { echo "MISSING v3 预览稿"; exit 1; }
+          echo "OK: M3 导航 4 页 + 应用清单 + Shizuku 实操 + 预览稿在库"

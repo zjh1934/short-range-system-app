@@ -71,3 +71,12 @@ UI 是**系统面板**，不是效率工具首页：宿主档案 → 系统公�
 ## ADR-0022 边界补记
 
 `docs/ui-preview/` 的 HTML 是**设计预览稿**（chromium 截图自查用），不进 APK、不参与编译；APP 本体是 Kotlin/Compose。系统发布的内容层是中转仓 `panel/index.html`，由 `AndroidView`/WebView 加载并校验 sha256。三者互不混同。
+
+## ADR-0023 · M3 导航与多界面（真机「一个界面吗」纠偏）
+
+- **信息架构**：`AppShell` + `NavigationBar` 4 个平级目的地（今日/应用/动态/设置），二级页从目的地进入且不显示底栏；导航项位置固定、图标+文字标签常显、激活项用 indicator。
+- **折叠**：今日页只留状态条 + 当前一件事 + 一个主按钮；任务详情、裁决日志、Shizuku 说明、终端诊断默认折叠；设置页用分组列表；Scaffold insets 由 shell 统一消费。
+- **颜色**：墨绿整体退役，蓝调 M3 角色成对（中性近黑底 + 5 级 surfaceContainer + 单一亮蓝 primary），primary 只给一两个该点的东西。
+- **名字/图标**：应用名「界限」，108dp 自适应图标、66dp 安全区、monochrome 单色层。
+- **预览**：`docs/ui-preview/app-shell-v3.html` 两屏截图自查后再改 Compose。
+- **规范来源**：官方 Navigation bar / Compose NavigationBar / M3 insets / app bars / color roles / adaptive icons（见 research 第十一轮）。

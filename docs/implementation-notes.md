@@ -79,3 +79,10 @@
 - 内容：中转仓 `panel/index.html` v2 五区 tab、`tools/publish_content.py` 一键更新指针 + 重签 seal；`state.json` V4、panel v2、`sha256=943689a3…`。
 - 分工：APP 本体 Kotlin/APK；HTML 只是系统发布的内容层；`docs/ui-preview/` 是设计预览稿不进 APK。
 - 功能总账与路线图落在 `docs/功能总账与路线图.md`，每轮开工必读，系统侧默认推进项不再等拍板。
+
+## 14. M3 多界面与清单/Shizuku 实操（2026-12-14，ADR-0023）
+
+- `AppShell`（NavigationBar 4 目的地）+ `TodayScreen`/`AppsScreen`/`FeedScreen`/`SettingsScreen`；二级页 `BindingScreen`/`PermissionGuideScreen`/`PanelScreen`/`SubmissionScreen` 从目的地进入且不显示底栏。
+- `SyncStore.managedPackages`、`GuardInput.localManaged`、`Enforcer` 合并名单；`ShizukuExecutor.applyHidden` 走 BinderWrapper → IPackageManager 隐藏/恢复。
+- `SystemTokens` 蓝调角色、Manifest label「界限」、108dp 自适应图标与 monochrome 层；预览稿 `docs/ui-preview/app-shell-v3.html`。
+- 中转仓 panel v3 同步换色、快照 V5 重签；改内容未重新出包。

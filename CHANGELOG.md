@@ -115,3 +115,17 @@
 - **诚实边界**：`reviews[]` 仍为空，未伪造任何审核结论；阶段 7 等宿主真交第一份材料。`screenshot`/`usage_stats` 证据类型未做。
 
 - 最终验收：`build-apk` run **49209813415 success**（71 单测全过）、Release **v0.1.128**、公开仓 128 文件 / 22 ADR、中转仓 V4 与 panel v2 sha256 实测一致、issue 全关。
+
+## 2026-12-14 · ADR-0023 M3 多界面重做、应用清单与 Shizuku 真实执行
+
+- 用户真机反馈「一个软件就一个界面吗」「该折叠不折叠、该多界面不多界面」「墨绿丑」「LOGO 和名字莫名其妙」「mui 规范看没看」「获取应用列表就是为了锁哪些应用」「Shizuku 权限能干那么多事不拿来干」「多去看 26 年资料」「在写文档还是做软件」。
+- 第十一轮检索 2026 官方 M3 导航/insets/app bars/color roles/M3E rail/自适应图标几何与 Shizuku BinderWrapper 实操，逐条映射到组件（不是集中看一波凭记忆写）。
+- 先出 `docs/ui-preview/app-shell-v3.html` 两屏预览稿并 chromium 截图自查，再动 Compose。
+- 落地：`AppShell` NavigationBar 4 目的地（今日/应用/动态/设置）+ 二级页不显示底栏；`TodayScreen` 状态条 + 当前一件事 + 一个主按钮 + 折叠详情；`AppsScreen` 已装应用搜索/勾选/保存 + Shizuku 隐藏/恢复；`FeedScreen` 公告折叠 + HTML 面板入口；`SettingsScreen` 分组列表 + 折叠诊断。
+- 名单链路：`SyncStore.managedPackages/saveManagedPackages`、`activation()` 改看宿主勾选、`GuardInput.localManaged`、`Enforcer` 合并本机与系统名单 —— 应用列表不再白拿。
+- Shizuku 实操：`ShizukuExecutor` 用 `ShizukuBinderWrapper` 包装 package service → `IPackageManager.Stub.asInterface` → 反射 `setApplicationHiddenAsUser`，多签名 fallback、失败可读、结果写日志；未授权给请求入口。
+- 视觉/身份：墨绿整体退役 → 蓝调 M3 角色；应用名改「界限」；108dp 自适应图标 + 66dp 安全区 + monochrome 单色层；Manifest/strings 同步。
+- 中转仓 `panel/index.html` v3 同步蓝调，`publish_content.py` 重签至 `state.json` V5 / panel v3（sha256 `9ec8b144…`，离线验签通过）；**这次内容改版没有重新出包**。
+- 工程文件：ADR-0023、功能总账新增 G 组与本轮状态、docs-check 加导航/清单/Shizuku/预览稿防回退、research 第十一轮、ui-design、README、STATE、MEMORY、DECISIONS 同步。
+- 中间红灯一次：`ActivationGate.of` 要 List，本地名单是 Set（issue #17/18，编译期拦下），已修；最终 run **49214570224 success**、Release **v0.1.133**、71 单测全过。
+- **诚实边界**：Shizuku 反射调用未在真机验（需 Shizuku 授权）；Dhizuku Binder 代理真调仍未做；旧 `SystemScreen`/`AppPickerScreen` 仍在库但未挂载，下轮清理。

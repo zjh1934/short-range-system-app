@@ -126,3 +126,11 @@
 - 分工落到桥上：HTML 的提交按钮调 `SystemBridge.submit()` 拉起原生 Compose 页，Kotlin Worker 负责上传。内容用 HTML，功能用原生。
 - **功能推进看 `docs/功能总账与路线图.md`，不等用户逐项踢**；只有装包、给权限、填令牌、交证据、给名单这类物理操作才算宿主侧阻塞。
 - 通道 B 已落地：`SubmissionPayload`/`SubmissionOutbox`/`SubmissionWorker`/`SubmissionScreen`；审核结论必带理由、幂等、写 `reviews[]` + `decisions/` 归档 + 重签 seal。未收到真实提交前不许伪造裁决。
+
+## 界面与能力口径（2026-12-14，ADR-0023）
+
+- **好用软件的界面**：3–5 个平级目的地用底部导航（标签常显、激活 indicator、位置固定），一级页面只放当前该做的一件事 + 一个主按钮，次要/工程信息默认折叠，颜色用角色且 primary 只给一两个该点的东西，触控目标 ≥48dp、状态不靠颜色单独表达。不能一个 LazyColumn 塞全部功能让人一屏屏翻。
+- **应用列表的用途**：宿主在「应用」页勾选要锁哪些 → 本机名单 → 激活闸门与 Enforcer 判断。Shizuku 授权后还要真调 `setApplicationHiddenAsUser` 隐藏/恢复，不许只探活。
+- **名字/视觉**：应用名「界限」，蓝调 M3 角色，墨绿退役；自适应图标 108dp/66dp 安全区 + monochrome。
+- **资料不是集中看一波**：改界面前按官方规范逐条映射到组件并写进 research；先出预览稿截图自查再动 Compose；CI 静态防回退。
+- 用户判定「是在写文档还是在做软件」：每轮必须有可安装的 APK 与真机可见变化，文档只是留痕。
