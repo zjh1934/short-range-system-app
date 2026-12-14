@@ -49,7 +49,8 @@ jobs:
           set -e
           f=app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt
           grep -q 'NavigationBar' "$f" || { echo "MISSING NavigationBar: 又退回单页"; exit 1; }
-          grep -q 'saveManagedPackages' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING 受管名单保存"; exit 1; }
+          grep -q 'saveManagedPackages' app/src/main/java/com/yuanbao/shortrange/data/SyncStore.kt || { echo "MISSING 系统名单镜像"; exit 1; }
+          grep -q 'Checkbox(' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt && { echo "BAD: 又让宿主勾选名单"; exit 1; }
           grep -q 'ShizukuExecutor' app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt || { echo "MISSING Shizuku 实操入口"; exit 1; }
           test -s app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt || { echo "MISSING Shizuku 执行器"; exit 1; }
           echo "OK: M3 导航 4 页 + 应用清单 + Shizuku 实操"
