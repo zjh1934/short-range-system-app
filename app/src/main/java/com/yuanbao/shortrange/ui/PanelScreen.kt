@@ -64,7 +64,7 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
                 Column(Modifier.fillMaxSize().padding(horizontal = SystemTokens.Space4),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    Icon(Icons.AutoMirrored.Filled.Article, null, tint = SystemTokens.OnSurfaceVariant,
+                    Icon(Icons.Filled.Article, null, tint = SystemTokens.OnSurfaceVariant,
                         modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(SystemTokens.Space4))
                     Text("面板还没送到", style = MaterialTheme.typography.titleMedium,

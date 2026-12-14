@@ -263,3 +263,11 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
 改成 `for ... break`（真实用户退出即离开），并在注释里写死原因，避免下次重踩。
 顺手把 `AppShell.kt` / `PanelScreen.kt` 的 deprecated `Icons.Filled.Article` 换成 AutoMirrored 版本，
 清掉每次构建刷屏的警告（警告也是上下文垃圾）。
+
+### ADR-0034 第三次红灯复盘（CI 49239678223）
+
+把 deprecated 警告里的「Use the AutoMirrored version at Icons.AutoMirrored.Filled.Article」当成
+**API 一定存在**直接改，未核验当前 compose 版本；编译日志明确列出候选项只有
+`Icons.Filled.Article` / `Icons.Outlined.Article`，`Icons.AutoMirrored` 组里没有 Article → 编译红。
+按宪章第 2 条（点子须上网核验，不凭警告文本推断 API）回退到原图标，deprecated 警告无害、不阻断。
+教训写进 MEMORY：编译器建议 ≠ 当前依赖里存在该符号。
