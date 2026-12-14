@@ -49,6 +49,26 @@ class SystemCopyTest {
         assertTrue(SystemCopy.syncRequested().startsWith(SystemCopy.DING))
         assertTrue(SystemCopy.emptyToken().startsWith(SystemCopy.DING))
     }
+    @Test fun `错态给可点的下一步而不是裸码`() {
+        assertEquals(SystemCopy.tokenHint(), SystemCopy.syncAction(401))
+        assertEquals(SystemCopy.tokenHint(), SystemCopy.syncAction(404))
+        assertEquals(SystemCopy.retryHint(), SystemCopy.syncAction(-1))
+        assertEquals(SystemCopy.retryHint(), SystemCopy.syncAction(429))
+        assertEquals("", SystemCopy.syncAction(200))
+    }
+    @Test fun `人话文案不含工程术语`() {
+        assertTrue(SystemCopy.syncResult(401).contains("重新填"))
+        assertFalse(SystemCopy.syncResult(401).contains("PAT"))
+        assertFalse(SystemCopy.offline().contains("封禁维持"))
+        assertTrue(SystemCopy.offline().contains("不会封禁"))
+        assertFalse(SystemCopy.setupWhyToken().contains("Contents"))
+        assertTrue(SystemCopy.setupWhyToken().contains("不会读"))
+    }
+    @Test fun `引导台词三屏齐备`() {
+        assertTrue(SystemCopy.setupWelcome().startsWith(SystemCopy.DING))
+        assertTrue(SystemCopy.setupWhyPermission().contains("四项"))
+        assertTrue(SystemCopy.setupDone().startsWith(SystemCopy.DING))
+    }
     @Test fun `类型与难度标签`() {
         assertEquals("主线", SystemCopy.typeLabel("main"))
         assertEquals("日常", SystemCopy.typeLabel("daily"))

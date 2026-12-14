@@ -27,6 +27,7 @@ import com.yuanbao.shortrange.ui.PanelScreen
 import com.yuanbao.shortrange.ui.PermissionGuideScreen
 import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.ui.SystemScreen
+import com.yuanbao.shortrange.ui.SetupFlow
 import com.yuanbao.shortrange.ui.SystemTokens
 import com.yuanbao.shortrange.util.Notifications
 import kotlinx.coroutines.launch
@@ -42,7 +43,9 @@ class MainActivity : ComponentActivity() {
         GuardianService.start(this)
         LogUploadWorker.enqueue(this)
         setContent {
-            var screen by remember { mutableStateOf(Screen.SYSTEM) }
+            var screen by remember {
+                mutableStateOf(if (store.setupDone()) Screen.SYSTEM else Screen.SETUP)
+            }
             val snackbar = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
             val onMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
@@ -57,6 +60,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 Box(Modifier.fillMaxSize()) {
                     when (screen) {
+                        Screen.SETUP -> SetupFlow(store = store,
+                            onFinish = { screen = Screen.SYSTEM }, onMessage = onMessage)
                         Screen.SYSTEM -> SystemScreen(store = store,
                             onSync = {
                                 SyncWorker.enqueue(this@MainActivity)
@@ -67,10 +72,13 @@ class MainActivity : ComponentActivity() {
                             onBind = { screen = Screen.BINDING },
                             onOpenPanel = { screen = Screen.PANEL },
                             onUploadLogs = { LogUploadWorker.enqueue(this@MainActivity); onMessage("叮——日志上传请求已提交") },
+                            onSetup = { screen = Screen.SETUP },
                             onMessage = onMessage)
                         Screen.PANEL -> PanelScreen(store = store,
                             onBack = { screen = Screen.SYSTEM }, onMessage = onMessage,
-                            onOpenBinding = { screen = Screen.BINDING })
+                            onOpenBinding = { screen = Screen.BINDING },
+                            onOpenSetup = { screen = Screen.SETUP },
+                            onSync = { SyncWorker.enqueue(this@MainActivity); onMessage(SystemCopy.syncRequested()) })
                         Screen.BINDING -> BindingScreen(store = store,
                             onBack = { screen = Screen.SYSTEM },
                             onMessage = onMessage,
@@ -83,5 +91,5 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private enum class Screen { SYSTEM, PANEL, BINDING, APPS, PERMISSIONS }
+    private enum class Screen { SETUP, SYSTEM, PANEL, BINDING, APPS, PERMISSIONS }
 }

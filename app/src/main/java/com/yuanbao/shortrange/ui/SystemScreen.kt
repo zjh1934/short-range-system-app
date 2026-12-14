@@ -24,15 +24,15 @@ import com.yuanbao.shortrange.tts.SystemSpeaker
 import com.yuanbao.shortrange.util.PermissionChecker
 
 /**
- * 系统面板（ADR-0015 方向纠偏后的主界面）。
- * 一级信息层：宿主档案 → 系统公告 → 系统日志 → 奖惩结果；工程细节全部下沉到「终端诊断」。
- * 视觉仍遵循 M3E skill 的 token 化 / 单一 hero / 五态 / 48dp 胶囊按钮准则（ADR-0011）。
+ * 系统面板（ADR-0020 重做）：一级信息层只留「宿主档案 → 当前该做的一步 → 任务公告 → 奖惩」。
+ * 同步码 / ETag / 后端 / 锁策略全部收进默认折叠的「终端诊断」；错态按类型给可点 CTA；
+ * 按钮两列等权不溢出。视觉沿用 M3E skill 的 token 化 / 单一 hero / 48dp 胶囊（ADR-0011）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
                  onOpenPermissions: () -> Unit, onBind: () -> Unit, onOpenPanel: () -> Unit,
-                 onUploadLogs: () -> Unit, onMessage: (String) -> Unit) {
+                 onUploadLogs: () -> Unit, onSetup: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val speaker = remember { SystemSpeaker(ctx) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
@@ -47,150 +47,170 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
     val backend = BackendManager.select(deviceOwner = false, shizuku = false, accessibility = perms.accessibility)
     val active = snap?.tasks?.filter { it.status == "issued" || it.status == "in_progress" }.orEmpty()
     val host = snap?.system?.host ?: HostState()
+    var diagnostics by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = SystemTokens.Page,
+    Scaffold(containerColor = SystemTokens.Page,
         topBar = {
             TopAppBar(
-                title = { Text("系统面板", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SystemTokens.Page)
-            )
+                title = { Text("系统面板", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SystemTokens.Page))
         }
     ) { pad ->
-        LazyColumn(
-            modifier = Modifier.padding(pad).padding(horizontal = SystemTokens.Space4),
+        LazyColumn(modifier = Modifier.padding(pad).padding(horizontal = SystemTokens.Space4),
             verticalArrangement = Arrangement.spacedBy(SystemTokens.Space3),
-            contentPadding = PaddingValues(bottom = SystemTokens.Space12)
-        ) {
+            contentPadding = PaddingValues(bottom = SystemTokens.Space12)) {
+
             item {
-                Text("SYSTEM PANEL · ${if (snap == null) "OFFLINE" else "V${snap.version}"} · ${ActivationGate.label(activation)}",
-                    style = SystemTokens.Eyebrow)
+                Text("SYSTEM PANEL · " + ActivationGate.label(activation), style = SystemTokens.Eyebrow)
                 Spacer(Modifier.height(SystemTokens.Space1))
                 HostStatusBar(host)
             }
 
-            // ADR-0016：未绑定/名单未确认时先给明确状态与下一步，绝不静默
-            if (activation != Activation.ACTIVE) {
+            // 当前该做的一步：单一主 CTA，直接把宿主送到能解决的地方
+            val action = SystemCopy.syncAction(syncCode)
+            if (!store.setupDone() || store.setupSkipped()) {
                 item {
-                    StateCard(eyebrow = activation.name,
-                        title = if (activation == Activation.NOT_BOUND) "叮——系统终端尚未绑定" else "叮——名单尚未确认",
-                        body = ActivationGate.hint(activation),
-                        containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface)
+                    ActionCard(eyebrow = "NEXT STEP", title = "完成系统绑定",
+                        body = "三步就好：填只读钥匙、开执行端权限、接收第一条指令。完成前不会封禁任何应用。",
+                        button = SystemCopy.continueSetup(), primary = true, onClick = onSetup)
+                }
+            } else if (action == SystemCopy.tokenHint()) {
+                item {
+                    ActionCard(eyebrow = "ATTENTION", title = "令牌没通过验证",
+                        body = syncDetail.ifBlank { SystemCopy.syncResult(syncCode) } + " 其余设置不用重来。",
+                        button = SystemCopy.tokenHint(), primary = true, onClick = onBind)
+                }
+            } else if (action == SystemCopy.retryHint()) {
+                item {
+                    ActionCard(eyebrow = "ATTENTION", title = "暂时连不上系统",
+                        body = syncDetail.ifBlank { SystemCopy.syncResult(syncCode) },
+                        button = SystemCopy.retryHint(), primary = true, onClick = onSync)
+                }
+            } else if (perms.grantedCount < 4) {
+                item {
+                    ActionCard(eyebrow = "NEXT STEP", title = "执行端还差 " + (4 - perms.grantedCount) + " 项权限",
+                        body = "开启前会告诉你为什么需要。系统不会封禁任何应用，直到你确认受管名单。",
+                        button = "去开启权限", primary = true, onClick = onOpenPermissions)
                 }
             }
 
             item { PermissionStatusRow(perms) }
 
-            item {
-                val hand = snap?.hand
-                Card(shape = SystemTokens.ShapeXl,
-                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
-                    modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(SystemTokens.Space4)) {
-                        Text("HAND · 系统之手", style = SystemTokens.Eyebrow)
-                        Spacer(Modifier.height(SystemTokens.Space2))
-                        Text("放行规则 ${hand?.rules?.size ?: 0} 条 · 默认 ${hand?.default ?: "allow"}",
-                            style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurface)
-                        Text("面板 v${snap?.panel?.version ?: 0} · 日志 ${if (store.hasLogToken()) "已配置上传" else "仅本地记录"}",
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                    }
+            // 任务公告：系统发布什么，宿主先看到什么
+            if (active.isEmpty()) {
+                item {
+                    StateCard(eyebrow = "EMPTY", title = "暂无进行中的任务公告",
+                        body = if (snap == null) SystemCopy.offline().removePrefix(SystemCopy.DING)
+                               else "系统发布任务后，这里会出现主线 / 支线 / 日常公告、时限、证据要求与奖惩预告。",
+                        containerColor = SystemTokens.SurfaceLow, onColor = SystemTokens.OnSurface)
                 }
-            }
-
-            item {
-                Card(shape = SystemTokens.ShapeXl,
-                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
-                    modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(SystemTokens.Space4)) {
-                        Text("SYNC RESULT · $syncCode", style = SystemTokens.Eyebrow)
-                        Spacer(Modifier.height(SystemTokens.Space2))
-                        Text(syncDetail.ifBlank { SystemCopy.syncResult(0) },
-                            style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurface)
-                    }
-                }
-            }
-
-            if (snap == null) {
-                item { StateCard(eyebrow = "OFFLINE", title = "系统指令暂不可达",
-                    body = SystemCopy.offline().removePrefix(SystemCopy.DING) + " 点「接收系统指令」重试。",
-                    containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface) }
-            } else if (!perms.accessibility) {
-                item { StateCard(eyebrow = "ATTENTION", title = "终端尚未激活",
-                    body = "宿主，执行端权限未开启，封禁不会生效。去权限引导把它打开——这是主线任务 task-001 的验收项。",
-                    containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface) }
-            } else if (active.isEmpty()) {
-                item { StateCard(eyebrow = "EMPTY", title = "暂无进行中的系统公告",
-                    body = "系统发布任务后，这里会出现主线/支线/日常公告、时限、惩罚与奖励预告。封禁维持。",
-                    containerColor = SystemTokens.SurfaceLow, onColor = SystemTokens.OnSurface) }
             } else {
                 item { SystemAnnouncement(active.first(), speaker) }
                 if (active.size > 1) {
-                    item { Text("TASK QUEUE · 后续公告 ${active.size - 1}", style = SystemTokens.Eyebrow) }
+                    item { Text("后续公告 " + (active.size - 1), style = SystemTokens.Eyebrow) }
                     items(active.drop(1)) { t -> TaskRow(t) }
                 }
             }
 
             snap?.system?.broadcast?.lastOrNull()?.let { b ->
-                item { Text("SYSTEM LOG · ${b.text}", style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant) }
+                item { Text("系统日志 · " + b.text, style = MaterialTheme.typography.bodySmall,
+                    color = SystemTokens.OnSurfaceVariant) }
             }
 
             snap?.reviews?.lastOrNull()?.let { r ->
                 item {
                     val approved = r.result == "approved"
-                    StateCard(
-                        eyebrow = if (approved) "APPROVED" else "REJECTED",
+                    StateCard(eyebrow = if (approved) "APPROVED" else "REJECTED",
                         title = if (approved) "叮——验收通过" else "叮——验收驳回",
-                        body = "${r.taskId}：${r.reason}",
+                        body = r.taskId + "：" + r.reason,
                         containerColor = if (approved) SystemTokens.PrimaryContainer else SystemTokens.SurfaceHigh,
-                        onColor = if (approved) SystemTokens.OnPrimaryContainer else SystemTokens.OnSurface
-                    )
+                        onColor = if (approved) SystemTokens.OnPrimaryContainer else SystemTokens.OnSurface)
                 }
             }
 
             snap?.unlocks?.lastOrNull()?.let { u ->
                 item { StateCard(eyebrow = "PENDING VERIFY", title = "解封指令待验签",
-                    body = "${u.id} 至 ${u.until}。验签不通过一律不放行。",
+                    body = u.id + " 至 " + u.until + "。验签不通过一律不放行。",
                     containerColor = SystemTokens.SurfaceLow, onColor = SystemTokens.OnSurface) }
             }
 
+            // 两列等权，杜绝真机上 4 按钮挤成小灰块
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-                    Button(onClick = onBind, shape = SystemTokens.ShapeFull,
-                        colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary, contentColor = SystemTokens.OnPrimary),
-                        modifier = Modifier.height(48.dp)) { Text("绑定系统令牌") }
-                    Button(onClick = onSync, shape = SystemTokens.ShapeFull,
-                        colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary, contentColor = SystemTokens.OnPrimary),
-                        modifier = Modifier.height(48.dp)) { Text("接收系统指令") }
-                    FilledTonalButton(onClick = onOpenPermissions, shape = SystemTokens.ShapeFull,
-                        modifier = Modifier.height(48.dp)) { Text("权限引导") }
-                    OutlinedButton(onClick = onOpenApps, shape = SystemTokens.ShapeFull,
-                        modifier = Modifier.height(48.dp)) { Text("应用清单") }
+                Column(verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                        FilledTonalButton(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("系统面板 HTML", maxLines = 1) }
+                        FilledTonalButton(onClick = onSync, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("接收系统指令", maxLines = 1) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                        FilledTonalButton(onClick = onBind, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("更换令牌", maxLines = 1) }
+                        FilledTonalButton(onClick = onUploadLogs, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("上传日志", maxLines = 1) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                        OutlinedButton(onClick = onOpenPermissions, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("权限引导", maxLines = 1) }
+                        OutlinedButton(onClick = onOpenApps, shape = SystemTokens.ShapeFull,
+                            modifier = Modifier.weight(1f).height(48.dp)) { Text("应用清单", maxLines = 1) }
+                    }
                 }
             }
 
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-                    FilledTonalButton(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
-                        modifier = Modifier.height(48.dp)) { Text("系统面板 HTML") }
-                    FilledTonalButton(onClick = onUploadLogs, shape = SystemTokens.ShapeFull,
-                        modifier = Modifier.height(48.dp)) { Text("上传日志") }
-                }
-            }
-
-            // 次级：工程细节不进入宿主一级信息层（docs/系统设定.md 第 7 节）
+            // 工程细节默认折叠，不进入宿主一级信息层
             item {
                 Card(shape = SystemTokens.ShapeXl,
                     colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
                     modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(SystemTokens.Space4)) {
-                        Text("TERMINAL DIAGNOSTICS", style = SystemTokens.Eyebrow)
-                        Spacer(Modifier.height(SystemTokens.Space2))
-                        Text("同步码 ${store.lastSyncCode()} · 后端 ${BackendManager.label(backend)}",
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                        Text("锁策略 ${snap?.lockPolicy?.mode ?: "未知"} · 受管包 ${snap?.lockPolicy?.packages?.size ?: 0} 个 · ETag ${store.etag().take(12)}",
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                        TextButton(onClick = { diagnostics = !diagnostics }) {
+                            Text(if (diagnostics) "▾ 终端诊断" else "▸ 终端诊断（点开看工程细节）",
+                                color = SystemTokens.OnSurfaceVariant)
+                        }
+                        if (diagnostics) {
+                            Text("同步码 " + syncCode + " · " + syncDetail,
+                                style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                            Text("后端 " + BackendManager.label(backend) + " · 快照 V" + (snap?.version ?: 0),
+                                style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                            Text("锁策略 " + (snap?.lockPolicy?.mode ?: "未知") + " · 受管包 "
+                                + (snap?.lockPolicy?.packages?.size ?: 0) + " 个 · 放行规则 "
+                                + (snap?.hand?.rules?.size ?: 0) + " 条 · 面板 v" + (snap?.panel?.version ?: 0),
+                                style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                            Text("ETag " + store.etag().take(12),
+                                style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** 当前该做的一步：一句人话 + 一个明确按钮（2026 空态/错误态 CTA 规范）。 */
+@Composable
+private fun ActionCard(eyebrow: String, title: String, body: String,
+                       button: String, primary: Boolean, onClick: () -> Unit) {
+    Card(shape = SystemTokens.ShapeXl,
+        colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceHigh),
+        modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(SystemTokens.Space6)) {
+            Text(eyebrow, style = SystemTokens.Eyebrow, color = SystemTokens.OnSurfaceVariant)
+            Spacer(Modifier.height(SystemTokens.Space2))
+            Text(title, style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
+            Spacer(Modifier.height(SystemTokens.Space2))
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurfaceVariant)
+            Spacer(Modifier.height(SystemTokens.Space4))
+            if (primary) {
+                Button(onClick = onClick, shape = SystemTokens.ShapeFull,
+                    colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
+                        contentColor = SystemTokens.OnPrimary),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(button) }
+            } else {
+                FilledTonalButton(onClick = onClick, shape = SystemTokens.ShapeFull,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(button) }
             }
         }
     }
@@ -205,18 +225,18 @@ private fun HostStatusBar(host: HostState) {
             Text("HOST PROFILE", style = SystemTokens.Eyebrow)
             Spacer(Modifier.height(SystemTokens.Space2))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${host.codename} · Lv.${host.level}", style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
+                Text(host.codename + " · Lv." + host.level,
+                    style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
                 Text(host.title, style = MaterialTheme.typography.titleMedium, color = SystemTokens.Primary)
             }
             Spacer(Modifier.height(SystemTokens.Space2))
             LinearProgressIndicator(
                 progress = { (host.xp.toFloat() / host.xpToNext.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = SystemTokens.Primary,
-                trackColor = SystemTokens.SurfaceHigh
-            )
+                modifier = Modifier.fillMaxWidth(), color = SystemTokens.Primary,
+                trackColor = SystemTokens.SurfaceHigh)
             Spacer(Modifier.height(SystemTokens.Space2))
-            Text("XP ${host.xp}/${host.xpToNext} · 连续完成 ${host.streak} · 累计通过 ${host.approvedTotal}",
+            Text("XP " + host.xp + "/" + host.xpToNext + " · 连续完成 " + host.streak
+                + " · 累计通过 " + host.approvedTotal,
                 style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
         }
     }
@@ -231,29 +251,34 @@ private fun SystemAnnouncement(task: TaskItem, speaker: SystemSpeaker) {
         colors = CardDefaults.cardColors(containerColor = SystemTokens.PrimaryContainer),
         modifier = Modifier.fillMaxWidth().scale(pulse)) {
         Column(Modifier.padding(SystemTokens.Space6)) {
-            Text("${SystemCopy.typeLabel(task.type).uppercase()} TASK · ${task.id} · ${SystemCopy.difficultyLabel(task.difficulty)}",
+            Text(SystemCopy.typeLabel(task.type).uppercase() + " TASK · " + task.id + " · "
+                + SystemCopy.difficultyLabel(task.difficulty),
                 style = SystemTokens.Eyebrow, color = SystemTokens.OnPrimaryContainer)
             Spacer(Modifier.height(SystemTokens.Space2))
             Text(task.title, style = SystemTokens.HeroTitle, color = SystemTokens.OnPrimaryContainer)
             if (task.narrative.isNotBlank()) {
                 Spacer(Modifier.height(SystemTokens.Space3))
-                Text(task.narrative, style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
+                Text(task.narrative, style = MaterialTheme.typography.bodyMedium,
+                    color = SystemTokens.OnPrimaryContainer)
             }
             Spacer(Modifier.height(SystemTokens.Space4))
-            Text("截止 ${task.deadline.ifBlank { "系统另行通知" }}", style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
-            Text("证据：${task.evidence.joinToString("、").ifBlank { "未指定" }}",
+            Text("截止 " + task.deadline.ifBlank { "系统另行通知" },
+                style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
+            Text("证据：" + task.evidence.joinToString("、").ifBlank { "未指定" },
                 style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
             task.penalty?.text?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(SystemTokens.Space2))
-                Text("失败惩罚：$it", style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
+                Text("失败惩罚：" + it, style = MaterialTheme.typography.bodyMedium,
+                    color = SystemTokens.OnPrimaryContainer)
             }
             task.reward?.text?.takeIf { it.isNotBlank() }?.let {
                 Spacer(Modifier.height(SystemTokens.Space2))
-                Text("成功奖励：$it", style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnPrimaryContainer)
+                Text("成功奖励：" + it, style = MaterialTheme.typography.bodyMedium,
+                    color = SystemTokens.OnPrimaryContainer)
             }
             Spacer(Modifier.height(SystemTokens.Space4))
             Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-                AssistChip(onClick = {}, label = { Text("+${task.xp} XP") }, shape = SystemTokens.ShapeFull)
+                AssistChip(onClick = {}, label = { Text("+" + task.xp + " XP") }, shape = SystemTokens.ShapeFull)
                 AssistChip(onClick = { speaker.announce(SystemCopy.announce(task)) },
                     label = { Text("重播系统播报") }, shape = SystemTokens.ShapeFull)
             }
@@ -266,9 +291,11 @@ private fun TaskRow(task: TaskItem) {
     Card(shape = SystemTokens.ShapeXl, colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(SystemTokens.Space4)) {
-            Text("${SystemCopy.typeLabel(task.type)} · ${task.title}", style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
+            Text(SystemCopy.typeLabel(task.type) + " · " + task.title,
+                style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
             Spacer(Modifier.height(SystemTokens.Space1))
-            Text("截止 ${task.deadline.ifBlank { "未设定" }} · ${task.status} · ${SystemCopy.difficultyLabel(task.difficulty)}",
+            Text("截止 " + task.deadline.ifBlank { "未设定" } + " · "
+                + SystemCopy.difficultyLabel(task.difficulty),
                 style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
         }
     }
@@ -276,14 +303,15 @@ private fun TaskRow(task: TaskItem) {
 
 @Composable
 fun StateCard(eyebrow: String, title: String, body: String,
-                      containerColor: androidx.compose.ui.graphics.Color,
-                      onColor: androidx.compose.ui.graphics.Color) {
+              containerColor: androidx.compose.ui.graphics.Color,
+              onColor: androidx.compose.ui.graphics.Color) {
     Card(shape = SystemTokens.ShapeXl, colors = CardDefaults.cardColors(containerColor = containerColor),
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(SystemTokens.Space6)) {
             Text(eyebrow, style = SystemTokens.Eyebrow, color = onColor)
             Spacer(Modifier.height(SystemTokens.Space2))
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = onColor)
+            Text(title, style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold, color = onColor)
             Spacer(Modifier.height(SystemTokens.Space2))
             Text(body, style = MaterialTheme.typography.bodyMedium, color = onColor)
         }

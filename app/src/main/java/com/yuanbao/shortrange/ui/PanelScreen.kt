@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Unit,
-                onOpenBinding: () -> Unit) {
+                onOpenBinding: () -> Unit, onOpenSetup: () -> Unit, onSync: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var html by remember { mutableStateOf<String?>(null) }
@@ -56,9 +56,19 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
             Text(status, style = MaterialTheme.typography.bodySmall,
                 color = SystemTokens.OnSurfaceVariant, modifier = Modifier.padding(horizontal = SystemTokens.Space4))
             if (html == null) {
-                StateCard(eyebrow = "PANEL", title = "面板暂不可用",
-                    body = "$status 先去绑定令牌并接收系统指令；面板 HTML 由系统下发，校验不过一律不渲染。",
+                StateCard(eyebrow = "PANEL", title = "面板还没送到",
+                    body = status + " 先完成绑定、再接收一次系统指令。HTML 面板由系统下发，校验不过一律不渲染。",
                     containerColor = SystemTokens.SurfaceHigh, onColor = SystemTokens.OnSurface)
+                Spacer(Modifier.height(SystemTokens.Space3))
+                Row(Modifier.fillMaxWidth().padding(horizontal = SystemTokens.Space4),
+                    horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                    Button(onClick = onOpenSetup, shape = SystemTokens.ShapeFull,
+                        colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
+                            contentColor = SystemTokens.OnPrimary),
+                        modifier = Modifier.weight(1f).height(48.dp)) { Text("去完成设置", maxLines = 1) }
+                    FilledTonalButton(onClick = onSync, shape = SystemTokens.ShapeFull,
+                        modifier = Modifier.weight(1f).height(48.dp)) { Text("接收系统指令", maxLines = 1) }
+                }
             } else {
                 SystemWebView(html = html!!, store = store, onMessage = onMessage,
                     onOpenBinding = onOpenBinding, onRefresh = { refresh++ })
