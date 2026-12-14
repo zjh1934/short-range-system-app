@@ -114,13 +114,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          set -e
+          set -o pipefail
           # ADR-0019/0020：把带 enclosure 的 feed 也挂到本次 Release，
           # 使 /releases/latest/download/release.atom 与 APK 同通道、无第三方缓存。
-          # 独立 best-effort 步骤：feed 生成或上传失败不影响 APK 已发布这一事实。
-          python3 tools/update_release_feed.py
-          python3 tools/publish_feed_asset.py
-          echo "feed asset 已挂到 $TAG"
+          {
+            python3 tools/update_release_feed.py
+            python3 tools/publish_feed_asset.py
+            echo "feed asset 已挂到 $TAG"
+          } 2>&1 | tee "$RUNNER_TEMP/feed.log"
+      - name: Report feed asset failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -c 30000 "$RUNNER_TEMP/feed.log" > "$RUNNER_TEMP/feed-slice.txt" || true
+          gh issue create --title "FEED log ${{ github.run_id }}" --body-file "$RUNNER_TEMP/feed-slice.txt" || true
       - name: Regenerate APK Atom feed with enclosure
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
