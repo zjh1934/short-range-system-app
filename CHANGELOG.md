@@ -294,3 +294,16 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
   `local_check.py` / `ui_walkthrough.py` / `loop_check.py` / `workstyle_check.py` 共用契约段。
 - 调研落 `docs/research/2026-质量工程前沿.md`（变异测试、正向指令、GitHub 平台能力、Android 静态分析分层）。
 - 欠账新增 B26（B23 真机走查）、B27（Android Lint / Detekt 报告态）；B24/B25/B18/B20/B22 仍在。
+
+### ADR-0035 收尾：平台能力开启与首轮抓错
+
+- 通过 GitHub API 开启 **机密扫描 + 推送保护**（公共仓可用），配置 **CodeQL 默认代码扫描**
+  （actions / java-kotlin / python），topics 换成质量工程相关 10 项；`actions/attest@v4`
+  在 build-apk 中实际执行成功（产物来源证明与仓库/工作流/commit 绑定）。
+- 平台**首轮自动抓到 10 项过期依赖**（PR #33–#42），全部登记 `docs/依赖升级台账.md`，
+  按「低风险 Actions → 中风险 Kotlin 库 → 高影响 AGP/Compose BOM」分批复核；
+  记 ⬜ B28，不盲目合大版本（此前 AutoMirrored 翻车即版本差异）。
+- 最终验证：build-apk / docs-check / code-scanning 三工作流在 HEAD `ba2cf4e` 全绿，
+  CodeQL Setup success，Release `v0.1.162`（APK + SHA256SUMS + release.atom 齐备），
+  code-scanning alerts 0、secret-scanning alerts 0、attest 步骤 success。
+- 历史 issue #23 关闭。
