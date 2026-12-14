@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 33
+          test "$n" -ge 34
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -110,6 +110,14 @@ jobs:
           grep -q 'EngineActions.onRewardApplied' app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt || { echo "MISSING 兑换窗口并入结算"; exit 1; }
           test -s docs/adr/0030-开源借鉴与非VPN到期强杀.md || { echo "MISSING ADR-0030"; exit 1; }
           echo "OK: 禁 VPN + 精确闹钟 + 到期强杀文件齐全"
+      - name: 工作宪章与上下文卫生（ADR-0034 防回退）
+        run: |
+          set -e
+          test -s WORKSTYLE.md || { echo "MISSING 工作宪章"; exit 1; }
+          test -s docs/adr/0034-每一步都妙-工作宪章与上下文卫生.md || { echo "MISSING ADR-0034"; exit 1; }
+          grep -q 'WORKSTYLE.md' AGENTS.md || { echo "MISSING AGENTS 开工必读"; exit 1; }
+          python3 tools/workstyle_check.py || { echo "工作宪章门禁红：声称不算事实"; exit 1; }
+          echo "OK: 每一步都妙可判定，退出码为准"
       - name: 真机体验与结构欠账（ADR-0033 防回退）
         run: |
           set -e

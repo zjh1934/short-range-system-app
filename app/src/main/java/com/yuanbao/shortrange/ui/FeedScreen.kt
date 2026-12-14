@@ -37,7 +37,7 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(SystemTokens.Space6),
-                horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
                 Text("系统面板", style = SystemTokens.Eyebrow, color = SystemTokens.Primary)
                 Text("系统发下来的内容都在这里", style = MaterialTheme.typography.titleMedium,
                     color = SystemTokens.OnSurface)

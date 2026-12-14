@@ -262,6 +262,7 @@ NEW_SYMBOLS = {
     "Uri.parse": "android.net.Uri",
     "Settings.ACTION_": "android.provider.Settings",
     "Intent(action)": "android.content.Intent",
+    "LocalContext.current": "androidx.compose.ui.platform.LocalContext",
     "re.findall": "__builtin__",   # 占位，不参与检查
 }
 for p_, s_ in [(k, v) for k, v in NEW_SYMBOLS.items() if v != "__builtin__"]:
@@ -285,6 +286,37 @@ for _k in ["GetMultipleContents", "ShotThumb", "onRemove", "Dialog(", "attachSho
 _logw = read("app/src/main/java/com/yuanbao/shortrange/sync/LogUploadWorker.kt")
 for _k in ["PeriodicWorkRequestBuilder", "manual: Boolean", "markLogUploadAt"]:
     if _k not in _logw: errors.append("日志 Worker 缺 " + _k)
+
+# ============ ADR-0034：布局参数白名单（CI 49238024008 红灯复盘） ============
+# 复盘：FeedScreen.kt 给 Column 写了 horizontalArrangement（Column 只有 verticalArrangement），
+# 连带一串「@Composable invocations can only happen from...」连锁报错。物理门禁该在推送前拦住。
+def _call_args(text, start, name):
+    """从 name( 起按括号配平取出调用参数区；只检查参数区，避免把后续嵌套 Row 误判成 Column 参数。"""
+    i = text.find(name + "(", start)
+    if i < 0: return None
+    j = i + len(name); depth = 0
+    while j < len(text):
+        if text[j] == "(": depth += 1
+        elif text[j] == ")":
+            depth -= 1
+            if depth == 0: return text[i:j + 1]
+        j += 1
+    return text[i:]
+for _p, _t in [(p, open(p, encoding="utf-8").read()) for p in kt_files]:
+    _pos = 0
+    while True:
+        _a = _call_args(_t, _pos, "Column")
+        if _a is None: break
+        _pos = _t.find("Column(", _pos) + 7
+        if "horizontalArrangement" in _a:
+            errors.append(os.path.relpath(_p, ROOT) + ": Column 参数区出现 horizontalArrangement（应为 verticalArrangement）")
+    _pos = 0
+    while True:
+        _a = _call_args(_t, _pos, "Row")
+        if _a is None: break
+        _pos = _t.find("Row(", _pos) + 4
+        if "verticalArrangement" in _a:
+            errors.append(os.path.relpath(_p, ROOT) + ": Row 参数区出现 verticalArrangement（应为 horizontalArrangement）")
 
 # ============ ADR-0032：同包重名坑防回退（CI 红灯复盘） ============
 # 复盘：AppShell.kt 仍留 private enum class Dest，与 NavRouter.kt 的 public Dest 同包重名，

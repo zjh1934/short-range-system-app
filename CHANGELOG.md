@@ -244,3 +244,14 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
 - **首页/兑换页/系统栏**：首页状态并进 hero eyebrow；兑换页输入框压到 2–4 行、按钮固定底栏、粘贴即时反馈、禁用态给原因；`themes.xml` 深色导航栏消掉浅灰割裂带。
 - **验证**：走查扩到 18 步并覆盖本轮全部结构约束；`local_check` 加 14 个新增符号 import 防回退与结构硬断言，修 `remember key` 形参假阳性；`NavRouterTest` 连续返回测试改成正确语义；docs-check 的 `VAULT(` 旧断言改 `Dest.VAULT`。
 - **上轮红灯复盘**：commit `90bd681` 双红真因是 docs-check 里 ADR-0031 的 `VAULT(` grep 与新枚举不符、以及 `连续按十次返回` 单测语义错误（真实用户退出后不会再按），均已修且加防回退。
+
+## 2026-12-14 · ADR-0034 每一步都妙：把「怎么干活」写进工程系统
+
+宿主明确：这是长期工作契约，不是某一轮的方法。
+
+- 新增 `WORKSTYLE.md` 顶层宪章（8 条，跨会话开工强制重读、不进压缩管线）：结构判断先行 / 点子上网核验找更妙的 / 上下文卫生（只灌结论·依据·证据指针，原始日志与大段源码不回灌，可逆压缩，错误信息不过度压缩）/ 不拿真机当验收员 / 敢想不保守一轮改够 / 只信文件与退出码 / 每轮维护工程文件与 GitHub 界面 / 中途补上下文不闷头杠。
+- 新增 `tools/workstyle_check.py`：把 1/2/3/5/6/7/8 条可判定部分换成退出码（宪章在位、AGENTS 引用、ADR 含结构判断与依据、5 份工程文件本轮维护、无原始日志入库、改动清单 ≥8 文件、欠账登记）。**宪章第 6 条自己先成立**，不只是一篇散文。
+- `AGENTS.md` 开工必读引用宪章 + 补上下文条款 + 推送前必跑 workstyle_check。
+- **红灯复盘（CI 49238024008）**：`FeedScreen.kt` 给 Column 写了不存在的 `horizontalArrangement`，`RedeemKeyScreen.kt` 用 `LocalContext` 缺 import，连带一串 @Composable 连锁报错。修法不是补两行：`tools/local_check.py` 新增通用 Compose 符号 import 守卫（含 `LocalContext.current`）与「Column/Row 参数区按括号配平」白名单检查；`MoreScreen.kt`、`PermissionStatus.kt` 的全限定 LocalContext 调用统一改短调用。反向注入两种破坏均被抓到，源码还原。
+- 依据：本轮检索 2026 上下文工程与 AI-Native 工程治理一手资料（结论外置/源头裁剪/可逆压缩、四层外置、宪章+物理门禁、少写规则多设计系统、规格驱动三轮、完成声明只含独立证据的 Claim），逐条核对后压成 8 条，不写厚说明书。
+- 欠账仍为 B23/B24/B25/B18/B20/B22，未假装完成。

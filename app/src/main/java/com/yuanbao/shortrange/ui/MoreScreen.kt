@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
@@ -21,7 +22,7 @@ import com.yuanbao.shortrange.engine.BackendManager
 @Composable
 fun MoreScreen(store: SyncStore, onBack: () -> Unit, onFeed: () -> Unit,
                onOpenPanel: () -> Unit, onSync: () -> Unit, onMessage: (String) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val refresh = rememberAppRefresh()
     val snap = remember(refresh) { store.snapshot() }
     val task = snap?.tasks?.firstOrNull { it.status == "issued" || it.status == "in_progress" }

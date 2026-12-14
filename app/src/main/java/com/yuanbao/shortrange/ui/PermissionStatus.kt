@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -34,7 +35,7 @@ fun readPermissions(ctx: android.content.Context) = PermissionSnapshot(
 @Composable
 fun rememberResumeTick(): Int {
     var tick by remember { mutableStateOf(0) }
-    val owner = androidx.compose.ui.platform.LocalContext.current as? LifecycleOwner
+    val owner = LocalContext.current as? LifecycleOwner
     DisposableEffect(owner) {
         if (owner == null) {
             onDispose {}
