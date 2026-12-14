@@ -1,0 +1,13 @@
+# ADR-0035：依赖与工作流版本持续更新，把「过期」也变成自动上报的问题单
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "quality"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]

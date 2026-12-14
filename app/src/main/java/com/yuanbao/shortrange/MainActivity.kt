@@ -1,5 +1,6 @@
 package com.yuanbao.shortrange
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -31,6 +32,23 @@ import com.yuanbao.shortrange.util.Notifications
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object { const val EXTRA_SUBMIT = "open_submission" }
+
+    /** 拦截遮罩交作业合流（B23）：Activity 已在前台时走 onNewIntent，冷启动走 onCreate 末尾。 */
+    private var navState by mutableStateOf(NavState())
+
+    private fun handleIntent(i: Intent?) {
+        val tid = i?.getStringExtra(EXTRA_SUBMIT) ?: return
+        i.removeExtra(EXTRA_SUBMIT)
+        navState = NavRouter.open(navState, com.yuanbao.shortrange.ui.Detail.SUBMISSION, tid)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = SyncStore(this)
@@ -47,10 +65,9 @@ class MainActivity : ComponentActivity() {
         val snackbar = SnackbarHostState()
         // ADR-0032：导航状态由 Activity 持有，Compose 只读；首次启动进引导二级页，
         // 不再切 if/else 分支销毁整棵树。
-        var navState by mutableStateOf(
-            if (!store.setupDone() && !store.setupSkipped())
-                NavRouter.setup(NavState(), store.setupStep().coerceIn(0, 3))
-            else NavState())
+        navState = if (!store.setupDone() && !store.setupSkipped())
+            NavRouter.setup(NavState(), store.setupStep().coerceIn(0, 3))
+        else NavState()
         val onMessage: (String) -> Unit = { msg ->
             lifecycleScope.launch { snackbar.showSnackbar(msg) }
         }
@@ -93,6 +110,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        handleIntent(intent)
 
         // 官方兼容入口：OnBackPressedCallback 在「启用/未启用 OnBackInvokedCallback」两种
         // 分发机制下都有效（官方明确它向后兼容）。单一回调 → 没有多 BackHandler 的优先级

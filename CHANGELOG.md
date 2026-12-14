@@ -271,3 +271,26 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
 `Icons.Filled.Article` / `Icons.Outlined.Article`，`Icons.AutoMirrored` 组里没有 Article → 编译红。
 按宪章第 2 条（点子须上网核验，不凭警告文本推断 API）回退到原图标，deprecated 警告无害、不阻断。
 教训写进 MEMORY：编译器建议 ≠ 当前依赖里存在该符号。
+
+## 2026-12-14 · ADR-0035 CI 升级为探测器、宪章正向化、平台能力全开
+
+**结构判断**：绿灯只证明没踩过已知坑。CI 该主动制造错误，用「能抓到多少」度量质量；
+存活变异体就是下一批该补的断言。散装断言 → 可配置契约；只在 Actions 里找错 → 平台持续找错。
+
+- **质量探测器** `tools/quality_gate.py`：20 个真实缺陷变异体，逐个注入 → 跑四门禁 → 还原 →
+  输出 `docs/质量探测报告.md` 与 `results.sarif`；分数只升不降；`OBLIGATIONS` 未完成义务旗标。
+- **探测三轮如实记**：4/20（16 存活）→ 落 `tools/contracts.json` + 四门禁共用契约段 → 13/20 →
+  升级「有效代码形态判定」（跳注释行、剥字符串字面量、按形态分 code/text）→ **20/20，存活 0**，
+  契约守卫正常源码 0 违反、SARIF 0 告警。先挖出 16 个盲区再补掉，比直接宣布全绿可信。
+- **平台能力**：`.github/dependabot.yml`、`code-scanning.yml`（upload-sarif）、
+  `nightly-deep-scan.yml`、`ISSUE_TEMPLATE/quality-finding.yml`；`build-apk.yml` 加
+  `actions/attest@v4` 产物来源证明与权限，并修 `Verify feed asset` 步骤 `$TAG` 未定义。
+- **宪章正向化**：8 条改配方 / 结构模板 / 谓词条件句，字面化禁令压成 5 条短清单并配正向规则；
+  新增「质量来自主动找错」「平台能力都用起来」「未完成义务旗标」条款。
+- **B23 落地**：`OverlayController.showRedeemGate` 有主线任务时渲染「交这份作业的证据」；
+  `GuardService` 从快照取任务；`MainActivity` 用 `EXTRA_SUBMIT` + onNewIntent 跨态拉起提交页。
+  被拦那一刻合流「交券 / 交作业 / 看公告」，无任务时按钮数不增。
+- `workstyle_check.py` 改为自动发现最新 ADR，并加探测报告满分、平台能力在位、契约配置在位判定；
+  `local_check.py` / `ui_walkthrough.py` / `loop_check.py` / `workstyle_check.py` 共用契约段。
+- 调研落 `docs/research/2026-质量工程前沿.md`（变异测试、正向指令、GitHub 平台能力、Android 静态分析分层）。
+- 欠账新增 B26（B23 真机走查）、B27（Android Lint / Detekt 报告态）；B24/B25/B18/B20/B22 仍在。

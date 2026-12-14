@@ -6,6 +6,8 @@ on:
 permissions:
   contents: write          # 发 Release + 回写 feeds/release.atom
   issues: write
+  id-token: write          # ADR-0035：actions/attest 生成 APK 构建来源证明
+  attestations: write
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -68,6 +70,12 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --print-certs "$OUT"
           sha256sum artifacts/*.apk | tee artifacts/SHA256SUMS.txt
+      # ADR-0035：把「哪个仓库、哪条工作流、哪个 commit 产出了这份 APK」签进证明；
+      # 订阅源拿到的包可用 gh attestation verify 核对来源，不只靠文件名和 SHA256SUMS。
+      - name: Generate build provenance attestation
+        uses: actions/attest@v4
+        with:
+          subject-path: artifacts/short-range-system.apk
       - uses: actions/upload-artifact@v4
         with:
           name: short-range-system-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}
@@ -144,6 +152,8 @@ jobs:
           git push origin HEAD:main
       - name: Verify feed asset (best effort)
         if: always()
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           # ADR-0019：主推订阅源走 release asset，与 APK 直链同通道；
           # jsDelivr purge 已 403、@main 缓存卡在旧版，Pages 仅作备选（部署有 1-2 分钟延迟）。

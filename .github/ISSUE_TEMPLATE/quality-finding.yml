@@ -1,0 +1,23 @@
+name: 质量发现 / 门禁盲区
+description: 质量探测器或真机走查抓到的问题，结构化登记成下一批待补断言
+title: "[质量] "
+labels: ["quality"]
+body:
+  - type: dropdown
+    id: source
+    attributes:
+      label: 发现来源
+      options: [质量探测存活变异体, CI 红灯, 真机走查, 依赖告警, 手工审查]
+    validations: { required: true }
+  - type: input
+    id: evidence
+    attributes:
+      label: 证据指针
+      description: 日志 run id、文件路径与行号、或变异体编号
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes:
+      label: 打算补成哪条可判定断言
+      description: 写清楚「注入什么 → 哪个门禁应该报错」
+    validations: { required: true }

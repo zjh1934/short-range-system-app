@@ -1,0 +1,29 @@
+name: nightly-deep-scan
+# ADR-0035：变异测试贵，适合定期体检而非每次提交；夜间全量探测 + 分数只升不降。
+on:
+  schedule:
+    - cron: '20 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Full mutation probe, baseline must not regress
+        id: probe
+        run: |
+          set -o pipefail
+          python3 tools/quality_gate.py --check 2>&1 | tee probe.log
+      - name: Open issue on surviving mutants
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tail -c 30000 probe.log > slice.txt || true
+          gh issue create --title "质量探测存活变异体 ${{ github.run_id }}" \
+            --body-file slice.txt --label quality || true

@@ -1,0 +1,211 @@
+{
+  "_comment": "ADR-0035 质量契约：把「源码必须长成什么形态」写成可判定配置。新增门禁断言 = 加一行，不散落 16 处 grep。required=必须存在，absent=必须消失；报告统一用「期望形态」表述。",
+  "contracts": [
+    {
+      "file": "app/src/main/AndroidManifest.xml",
+      "absent": [
+        "android:name=\".VpnBlocker\"",
+        "android.permission.BIND_VPN_SERVICE"
+      ],
+      "desc": "执行端保持无障碍+悬浮窗+高权限形态，走网络工具常驻不受影响的通道"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/verify/RewardKey.kt",
+      "absent": [
+        "if (false) return Result.Failure(",
+        "// return verify",
+        "return true //"
+      ],
+      "desc": "离线验签调用真实 verify",
+      "required": [
+        "if (!ok) return Result.Failure("
+      ]
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/FeedScreen.kt",
+      "required": [
+        "verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {"
+      ],
+      "absent": [
+        "horizontalArrangement"
+      ],
+      "desc": "面板 hero 用 Column 的纵向排布参数"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/RedeemKeyScreen.kt",
+      "required": [
+        "import androidx.compose.ui.platform.LocalContext"
+      ],
+      "desc": "兑换页符号与 import 同在"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/SubmissionScreen.kt",
+      "required": [
+        "ActivityResultContracts.GetMultipleContents()",
+        "ShotThumb",
+        "attachShots",
+        "Dialog("
+      ],
+      "desc": "验收提交使用官方多选契约 + 缩略图/放大预览/逐张回填"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/sync/LogUploadWorker.kt",
+      "required": [
+        "PeriodicWorkRequestBuilder<LogUploadWorker>(30, TimeUnit.MINUTES)",
+        "manual: Boolean",
+        "markLogUploadAt"
+      ],
+      "desc": "详细日志定时(30min)+手动 REPLACE+上次成功时间"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt",
+      "required": [
+        "i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)",
+        "Uri.parse("
+      ],
+      "desc": "权限跳转 intent 带本应用包名，直达设置页"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt",
+      "required": [
+        "Dest.FEED -> \"面板\""
+      ],
+      "desc": "底栏面板直达",
+      "mode": "text"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt",
+      "required": [
+        "HandPolicy.decide(",
+        "showRedeemGate"
+      ],
+      "desc": "执行端统一 HandPolicy 而非旧 Enforcer"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/engine/EngineActions.kt",
+      "required": [
+        "forceStop"
+      ],
+      "absent": [
+        "noopForceStop"
+      ],
+      "desc": "到点强杀动作在位",
+      "mode": "text"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/engine/OverlayController.kt",
+      "required": [
+        "onSubmit",
+        "taskLabel",
+        "交这份作业的证据"
+      ],
+      "desc": "拦截遮罩里交券与交作业合流（B23）",
+      "absent": [
+        "onSubmitRemoved"
+      ],
+      "mode": "text"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/MainActivity.kt",
+      "required": [
+        "EXTRA_SUBMIT",
+        "onNewIntent",
+        "handleIntent"
+      ],
+      "desc": "遮罩交作业能跨态拉起提交页"
+    },
+    {
+      "file": "WORKSTYLE.md",
+      "required": [
+        "# 工作宪章 · 每一步都妙",
+        "结构判断先行",
+        "上下文卫生"
+      ],
+      "desc": "顶层工作宪章以标题与核心条款在位",
+      "mode": "text"
+    },
+    {
+      "file": "AGENTS.md",
+      "required": [
+        "读 `WORKSTYLE.md`",
+        "tools/workstyle_check.py"
+      ],
+      "desc": "开工必读引用宪章与门禁",
+      "mode": "text"
+    },
+    {
+      "file": "app/src/test/java/com/yuanbao/shortrange/ui/NavRouterTest.kt",
+      "required": [
+        "for (n in 0 until 10) {"
+      ],
+      "absent": [],
+      "desc": "返回键测试用真正终止的循环"
+    },
+    {
+      "file": "tools/ui_walkthrough.py",
+      "required": [
+        "check(blocks <= 1",
+        "截图多选/预览/叉掉"
+      ],
+      "desc": "模拟使用走查的断言阈值未被放宽、覆盖本轮功能",
+      "mode": "text"
+    },
+    {
+      "file": "tools/quality_gate.py",
+      "required": [
+        "MUTANTS = ["
+      ],
+      "desc": "质量探测器自身的变异体清单在位"
+    },
+    {
+      "file": "tools/contract_guard.py",
+      "required": [
+        "def violations"
+      ],
+      "desc": "契约守卫自身可判定"
+    },
+    {
+      "file": "docs/功能总账与路线图.md",
+      "required": [
+        "| ⬜ B23",
+        "| ⬜ B24",
+        "### O. 工作宪章与上下文卫生"
+      ],
+      "desc": "欠账逐项登记，未假装完成",
+      "mode": "text"
+    },
+    {
+      "file": ".github/workflows/build-apk.yml",
+      "required": [
+        "\"$APKSIGNER\" verify --print-certs",
+        "uses: actions/attest@v4",
+        "https://github.com/zjh1934/short-range-system-app/releases/latest/download/release.atom",
+        "id-token: write",
+        "attestations: write"
+      ],
+      "desc": "固定签名校验 + APK 构建来源证明 + 带附件的订阅源"
+    },
+    {
+      "file": ".github/workflows/code-scanning.yml",
+      "required": [
+        "github/codeql-action/upload-sarif@v4",
+        "security-events: write"
+      ],
+      "desc": "SARIF 上传 GitHub 代码扫描面板"
+    },
+    {
+      "file": ".github/workflows/nightly-deep-scan.yml",
+      "required": [
+        "quality_gate.py --check"
+      ],
+      "desc": "夜间全量变异探测，分数只升不降"
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "required": [
+        "package-ecosystem: \"github-actions\""
+      ],
+      "desc": "依赖与工作流版本持续更新"
+    }
+  ]
+}

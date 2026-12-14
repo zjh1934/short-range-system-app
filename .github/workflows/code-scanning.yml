@@ -1,0 +1,28 @@
+name: code-scanning
+# ADR-0035：把质量探测器发现的「门禁盲区」变成 GitHub 代码扫描面板里的告警。
+# 官方第三方 SARIF 上传路径（github/codeql-action/upload-sarif），公共仓可用。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '45 15 * * 4'
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+jobs:
+  sarif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Run quality probe (emit SARIF for surviving mutants)
+        run: python3 tools/quality_gate.py
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results.sarif
+          category: shortrange-quality-gate

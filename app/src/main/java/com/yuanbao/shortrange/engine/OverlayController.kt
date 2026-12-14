@@ -87,7 +87,9 @@ class OverlayController(private val context: Context) {
         onUse: (String) -> Unit,
         onPaste: () -> Unit,
         onOpenPanel: () -> Unit,
-        onLeave: () -> Unit
+        onLeave: () -> Unit,
+        taskLabel: String? = null,
+        onSubmit: (() -> Unit)? = null
     ) {
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -137,6 +139,25 @@ class OverlayController(private val context: Context) {
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             }
+        }
+
+        // ADR-0035 / B23：被拦那一刻是唯一有动机的时刻。有主线任务时，把「交这份作业的证据」
+        // 合流进同一屏，宿主不用事后再去翻面板找提交入口。条件行为用谓词条件句：无任务时整块不渲染。
+        if (taskLabel != null && onSubmit != null) {
+            column.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(chip) }
+                addView(TextView(context).apply {
+                    text = "当前主线任务"; setTextColor(accent); textSize = 11f
+                })
+                addView(TextView(context).apply {
+                    text = taskLabel; setTextColor(white); textSize = 15f
+                    setPadding(0, dp(4), 0, dp(10))
+                })
+                addView(pill("交这份作业的证据") { onSubmit() })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
         }
 
         val actions = LinearLayout(context).apply {

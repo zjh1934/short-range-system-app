@@ -6,7 +6,7 @@
 返回键链路、Activity 栈不叠层。每次改动界面后跑它，防止「不是人用的」回退。
 用法：python3 tools/ui_walkthrough.py
 """
-import os, re, sys
+import os, re, sys, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/com/yuanbao/shortrange")
@@ -163,6 +163,12 @@ open_("PANEL"); go("APPS")
 check(state["detail"] is None and state["dest"] == "APPS", "底栏切换一律清掉二级页")
 open_("BINDING")
 check(state["detail"] is not None, "二级页只有一层")
+
+# ADR-0035 契约段：走查脚本自身也受期望形态约束（防断言阈值被悄悄放宽）
+_cg = os.path.join(ROOT, "tools", "contract_guard.py") if "ROOT" in dir() else os.path.join(os.path.dirname(os.path.abspath(__file__)), "contract_guard.py")
+_r = subprocess.run([sys.executable, _cg], capture_output=True, text=True)
+if _r.returncode != 0:
+    errors.append("质量契约未成立：" + (_r.stdout.strip().splitlines()[-1] if _r.stdout.strip() else "无输出"))
 
 print("== 结论 ==")
 for t in trace:

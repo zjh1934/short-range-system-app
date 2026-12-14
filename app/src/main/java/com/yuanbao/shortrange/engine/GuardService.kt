@@ -136,6 +136,8 @@ class GuardService : AccessibilityService() {
                     it.first.substringAfterLast('.') + " " + it.second + " 分钟"
                 }.take(60))
             }
+            val snap = com.yuanbao.shortrange.data.SyncStore(ctx).snapshot()
+            val task = snap?.tasks?.firstOrNull { it.status == "issued" || it.status == "in_progress" }
             val why = when (reason) {
                 "MANAGED" -> "该应用不在放行窗口内。用一张系统签发的卡券换一段时间。"
                 "CLOCK_SKEW" -> "检测到本机时间被改动，放行窗口已结算。"
@@ -160,7 +162,17 @@ class GuardService : AccessibilityService() {
                                 or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     }
                 },
-                onLeave = { kickHome() }
+                onLeave = { kickHome() },
+                taskLabel = task?.let { "主线 · " + it.title },
+                onSubmit = if (task == null) null else ({
+                    overlay.remove()
+                    runCatching {
+                        startActivity(Intent(applicationContext, com.yuanbao.shortrange.MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            .putExtra(com.yuanbao.shortrange.MainActivity.EXTRA_SUBMIT, task.id))
+                    }
+                })
             )
         }
     }

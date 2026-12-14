@@ -5,7 +5,7 @@
 不替代 Gradle 编译，但能把之前两种红灯（漏 background import / Set-List 不匹配）拦在推送前。
 用法：python3 tools/local_check.py
 """
-import os, re, sys, xml.dom.minidom as MD
+import os, re, sys, subprocess, xml.dom.minidom as MD
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java")
@@ -352,7 +352,13 @@ if os.path.exists(loop):
     r = _sp.run([sys.executable, loop], capture_output=True, text=True)
     if r.returncode != 0: errors.append("闭环模拟未全绿：" + (r.stdout + r.stderr).strip().splitlines()[-1][:120])
     print("闭环模拟：", r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "无输出")
-print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计 + 闭环模拟 + 非VPN/到期强杀防回退")
+# ADR-0035 契约段：与其余三个物理门禁共用同一份「期望形态」真相
+_cg = os.path.join(ROOT, "tools", "contract_guard.py")
+_r = subprocess.run([sys.executable, _cg], capture_output=True, text=True)
+if _r.returncode != 0:
+    for _l in (_r.stdout + _r.stderr).splitlines():
+        if "FAIL" in _l: errors.append("质量契约：" + _l.strip()[6:])
+print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计 + 闭环模拟 + 非VPN/到期强杀防回退 + 质量契约")
 if errors:
     print("FAIL")
     for e in errors: print(" -", e)
