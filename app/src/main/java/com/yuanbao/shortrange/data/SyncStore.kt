@@ -65,7 +65,7 @@ class SyncStore(context: Context) {
     fun hasManagedList(): Boolean = managedPackages().isNotEmpty()
 
     fun activation(): com.yuanbao.shortrange.engine.Activation =
-        com.yuanbao.shortrange.engine.ActivationGate.of(hasToken(), managedPackages())
+        com.yuanbao.shortrange.engine.ActivationGate.of(hasToken(), managedPackages().toList())
 
     fun seenNonce(nonce: String): Boolean = (p.getStringSet(KEY_NONCES, emptySet()) ?: emptySet()).contains(nonce)
     fun addNonce(nonce: String) {
