@@ -96,3 +96,8 @@
 
 - `BackHandler` 导航栈；`InstalledApps` 真图标、`InventoryPayload`/`InventoryWorker` 自动回传；中转仓 `analyze_inventory.py` 生成规则并 `--apply` 重签；`SyncWorker` 验签后写名单镜像；`AppsScreen` 图形化无勾选。
 - Shizuku `api/provider:13.1.5` + manifest `ShizukuProvider` + 真 API 三监听；状态化授权入口。
+
+## 17. 逐屏审查修复（2026-12-14，ADR-0026）
+
+- `BindingScreen` 可滚动 + 底栏；`AppShell` snackbarHost + 真 Icons；`AppsScreen` 两行等权网格；三页 hero 退 surfaceContainer + 细条；中文标签与真折叠图标；`SetupFlow` 权限行 70dp/按钮 44dp；`OverlayController` 蓝调。
+- `tools/local_check.py` 与 docs-check 加 6 项防回退；`docs/UI逐屏审查与缺口账本.md` 长期维护。

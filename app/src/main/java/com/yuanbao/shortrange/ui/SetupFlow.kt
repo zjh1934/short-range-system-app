@@ -208,7 +208,7 @@ private fun PermissionStep(perms: PermissionSnapshot, onMessage: (String) -> Uni
 private fun PermissionRow(name: String, ok: Boolean, why: String, onOpen: () -> Unit) {
     Surface(shape = SystemTokens.ShapeMd,
         color = if (ok) SystemTokens.PrimaryContainer else SystemTokens.SurfaceLow,
-        modifier = Modifier.fillMaxWidth().height(62.dp)) {
+        modifier = Modifier.fillMaxWidth().height(70.dp)) {
         Row(Modifier.fillMaxSize().padding(horizontal = SystemTokens.Space3),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -228,7 +228,7 @@ private fun PermissionRow(name: String, ok: Boolean, why: String, onOpen: () -> 
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
                     contentPadding = PaddingValues(horizontal = SystemTokens.Space3),
-                    modifier = Modifier.height(32.dp)) { Text("去开启", style = MaterialTheme.typography.bodySmall) }
+                    modifier = Modifier.height(44.dp)) { Text("去开启", style = MaterialTheme.typography.bodySmall) }
             }
         }
     }

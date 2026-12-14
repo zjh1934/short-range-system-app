@@ -3,6 +3,7 @@ package com.yuanbao.shortrange.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -32,20 +33,23 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
         Spacer(Modifier.height(SystemTokens.Space1))
 
         Card(shape = SystemTokens.ShapeLg,
-            colors = CardDefaults.cardColors(containerColor = SystemTokens.PrimaryContainer)) {
-            Column(Modifier.padding(SystemTokens.Space4)) {
-                Text("SYSTEM PANEL · CONTENT v" + (snap?.panel?.version ?: 0),
-                    style = SystemTokens.Eyebrow, color = SystemTokens.OnPrimaryContainer)
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
+            Column {
+                Box(Modifier.fillMaxWidth().height(4.dp).background(SystemTokens.Primary))
+                Column(Modifier.padding(SystemTokens.Space4)) {
+                Text("系统面板 · 内容 v" + (snap?.panel?.version ?: 0),
+                    style = SystemTokens.Eyebrow, color = SystemTokens.Primary)
                 Text("系统面板", style = MaterialTheme.typography.titleMedium,
-                    color = SystemTokens.OnPrimaryContainer)
+                    color = SystemTokens.OnSurface)
                 Spacer(Modifier.height(SystemTokens.Space1))
                 Text("系统下发的内容层 · 改内容不发版",
-                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
+                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 Button(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                         contentColor = SystemTokens.OnPrimary),
                     modifier = Modifier.fillMaxWidth().height(44.dp)
                         .padding(top = SystemTokens.Space2)) { Text("打开系统面板") }
+                }
             }
         }
 
@@ -55,12 +59,12 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
         Card(shape = SystemTokens.ShapeLg,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
             Column(Modifier.padding(SystemTokens.Space4)) {
-                Text("HAND · 系统之手", style = SystemTokens.Eyebrow)
+                Text("系统之手", style = SystemTokens.Eyebrow)
                 Text("默认 " + (snap?.hand?.default ?: "allow") + " · 放行规则 " + rules.size
                     + " 条 · 生效窗口 " + windows.size + " 个",
                     style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
                 if (rules.isEmpty() && windows.isEmpty()) {
-                    Text("暂无放行规则。宿主在「应用」页勾选名单、审核通过后，系统才签发限时窗口。",
+                    Text("暂无放行规则。系统分析应用清单后下发，审核通过才签发限时窗口。",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 } else {
                     rules.take(5).forEach { r ->
@@ -80,7 +84,7 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
             Card(shape = SystemTokens.ShapeLg,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
                 Column(Modifier.padding(SystemTokens.Space4)) {
-                    Text("NO BROADCAST", style = SystemTokens.Eyebrow)
+                    Text("暂无公告", style = SystemTokens.Eyebrow)
                     Text("还没有系统公告", style = MaterialTheme.typography.bodyMedium,
                         color = SystemTokens.OnSurface)
                 }
@@ -94,7 +98,7 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
                         Text(b.text, style = MaterialTheme.typography.bodyMedium,
                             color = SystemTokens.OnSurface)
                         TextButton(onClick = { openId = if (openId == b.id) null else b.id }) {
-                            Text(if (openId == b.id) "收起 ▴" else "详情 ▾", color = SystemTokens.Primary)
+                            Text(if (openId == b.id) "收起" else "详情", color = SystemTokens.Primary)
                         }
                         if (openId == b.id) {
                             Text("快照 V" + (snap?.version ?: 0) + " · 内容由系统侧签发，校验不过不渲染。",

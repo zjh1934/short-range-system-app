@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 25
+          test "$n" -ge 26
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -70,3 +70,12 @@ jobs:
           grep -q 'BackHandler(enabled = true)' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 返回键导航栈"; exit 1; }
           test -s app/src/main/java/com/yuanbao/shortrange/sync/InventoryWorker.kt || { echo "MISSING 清单回传"; exit 1; }
           echo "OK: 导航栈 + 授权入口 + 清单自动回传"
+      - name: 逐屏审查修复（ADR-0026 防回退）
+        run: |
+          set -e
+          grep -q 'snackbarHost' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING snackbarHost"; exit 1; }
+          grep -q 'Icons.Filled.Home' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 真 Material 图标"; exit 1; }
+          grep -q 'verticalScroll' app/src/main/java/com/yuanbao/shortrange/ui/BindingScreen.kt || { echo "MISSING 绑定页可滚动"; exit 1; }
+          grep -q 'bottomBar' app/src/main/java/com/yuanbao/shortrange/ui/BindingScreen.kt || { echo "MISSING 绑定页底栏"; exit 1; }
+          test -s docs/UI逐屏审查与缺口账本.md || { echo "MISSING 逐屏审查与缺口账本"; exit 1; }
+          echo "OK: 逐屏审查修复 + 未完成账本在库"

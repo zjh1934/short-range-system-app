@@ -1,8 +1,12 @@
 package com.yuanbao.shortrange.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -44,7 +48,7 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
             Row(Modifier.fillMaxWidth().padding(SystemTokens.Space4),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("TERMINAL STATUS", style = SystemTokens.Eyebrow)
+                    Text("终端状态", style = SystemTokens.Eyebrow)
                     Text("执行端权限 " + perms.grantedCount + "/4",
                         style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurface)
                 }
@@ -68,40 +72,48 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
             }
         } else {
             Card(shape = SystemTokens.ShapeLg,
-                colors = CardDefaults.cardColors(containerColor = SystemTokens.PrimaryContainer)) {
-                Column(Modifier.padding(SystemTokens.Space4)) {
-                    Text("MAIN TASK · " + task.id, style = SystemTokens.Eyebrow,
-                        color = SystemTokens.OnPrimaryContainer)
+                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
+                Column {
+                    // 单一 primary 只在细条与主按钮，不铺满整张卡（M3 color roles）
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(SystemTokens.Primary))
+                    Column(Modifier.padding(SystemTokens.Space4)) {
+                    Text(SystemCopy.typeLabel(task.type) + "任务 · " + task.id,
+                        style = SystemTokens.Eyebrow, color = SystemTokens.Primary)
                     Text(task.title, style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold, color = SystemTokens.OnPrimaryContainer)
+                        fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Text("交一份证据，系统审核。",
-                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
                         AssistChip(onClick = {}, enabled = false, label = { Text("截止 " + task.deadline.take(16)) },
-                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnPrimaryContainer))
+                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnSurface))
                         AssistChip(onClick = {}, enabled = false, label = { Text("+" + task.xp + " XP") },
-                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnPrimaryContainer))
+                            colors = AssistChipDefaults.assistChipColors(disabledLabelColor = SystemTokens.OnSurface))
                     }
                     Button(onClick = onSubmit, shape = SystemTokens.ShapeFull,
                         colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
                             contentColor = SystemTokens.OnPrimary),
                         modifier = Modifier.fillMaxWidth().height(44.dp)
                             .padding(top = SystemTokens.Space2)) { Text("提交验收材料") }
-                    TextButton(onClick = { taskOpen = !taskOpen }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (taskOpen) "收起任务详情 ▴" else "任务详情 ▾",
-                            color = SystemTokens.OnPrimaryContainer)
+                    IconButton(onClick = { taskOpen = !taskOpen }, modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Icon(if (taskOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                if (taskOpen) "收起" else "展开", tint = SystemTokens.Primary)
+                            Text(if (taskOpen) "收起详情" else "任务详情",
+                                color = SystemTokens.Primary, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     if (taskOpen) {
                         Text("证据：" + task.evidence.joinToString("、"),
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                         Text(task.narrative, style = MaterialTheme.typography.bodySmall,
-                            color = SystemTokens.OnPrimaryContainer)
+                            color = SystemTokens.OnSurfaceVariant)
                         task.penalty?.text?.let { Text("失败：" + it,
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer) }
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant) }
                         task.reward?.text?.let { Text("奖励：" + it,
-                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer) }
+                            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant) }
+                    }
                     }
                 }
             }
@@ -112,8 +124,12 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
             Column(Modifier.padding(horizontal = SystemTokens.Space4)) {
                 TextButton(onClick = { logOpen = !logOpen }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (logOpen) "最近裁决与系统日志 ▴" else "最近裁决与系统日志 ▾",
-                        color = SystemTokens.OnSurfaceVariant)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Icon(if (logOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            if (logOpen) "收起" else "展开", tint = SystemTokens.OnSurfaceVariant)
+                        Text("最近裁决与系统日志", color = SystemTokens.OnSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 if (logOpen) {
                     Text(review?.let { it.taskId + "：" + it.reason } ?: "暂无裁决",

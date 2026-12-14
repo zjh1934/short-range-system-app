@@ -107,6 +107,23 @@ if "asImageBitmap" not in apps: errors.append("AppsScreen: 未显示真实应用
 if "ShizukuBackend.requestPermission()" in read("app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt"):
     errors.append("PermissionGuideScreen: requestPermission 缺 context 参数")
 
+# ADR-0026 逐屏审查防回退
+shell = read("app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt")
+if "snackbarHost" not in shell: errors.append("AppShell: Snackbar 没归 Scaffold，会盖住底栏")
+if "Icons.Filled.Home" not in shell or "material-icons-extended" not in read("app/build.gradle.kts"):
+    errors.append("AppShell/build.gradle: 又退回 Unicode 占位符图标")
+bind = read("app/src/main/java/com/yuanbao/shortrange/ui/BindingScreen.kt")
+if "verticalScroll" not in bind: errors.append("BindingScreen: 又退回不可滚动 Column（控件点不到）")
+if "bottomBar" not in bind: errors.append("BindingScreen: 缺固定底栏")
+for nm in ["TodayScreen","FeedScreen","SubmissionScreen"]:
+    t = read("app/src/main/java/com/yuanbao/shortrange/ui/"+nm+".kt")
+    if "containerColor = SystemTokens.PrimaryContainer" in t:
+        errors.append(nm+": hero 又铺满 PrimaryContainer 大色块")
+if "⌂" in shell: errors.append("AppShell: 仍有 Unicode 图标")
+small = read("app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt")
+if "chunked(3)" not in small: errors.append("AppsScreen: 高权限按钮又挤成一行")
+if "SmallAction" in small: errors.append("AppsScreen: 残留 SmallAction 未清理")
+
 print("本地自检：", len(kt_files), "个 kt 文件")
 if errors:
     print("FAIL")

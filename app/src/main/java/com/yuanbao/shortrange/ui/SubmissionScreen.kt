@@ -96,20 +96,23 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
             .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
             verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
             Card(shape = SystemTokens.ShapeLg,
-                colors = CardDefaults.cardColors(containerColor = SystemTokens.PrimaryContainer),
+                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
                 modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(SystemTokens.Space4)) {
-                    Text("SUBMISSION · " + tid, style = SystemTokens.Eyebrow,
-                        color = SystemTokens.OnPrimaryContainer)
+                Column {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(SystemTokens.Primary))
+                    Column(Modifier.padding(SystemTokens.Space4)) {
+                    Text("验收提交 · " + tid, style = SystemTokens.Eyebrow,
+                        color = SystemTokens.Primary)
                     Text(task?.title ?: "系统任务", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold, color = SystemTokens.OnPrimaryContainer)
+                        fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Text("证据要求：" + (task?.evidence?.joinToString("、").ifNullOrBlank { "文字说明" }),
-                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                     if (deadline.isNotBlank()) {
                         Text("截止 " + deadline, style = MaterialTheme.typography.bodySmall,
-                            color = SystemTokens.OnPrimaryContainer)
+                            color = SystemTokens.OnSurfaceVariant)
                     }
+                }
                 }
             }
             OutlinedTextField(value = text, onValueChange = { text = it },
@@ -121,7 +124,7 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow),
                 modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(SystemTokens.Space3)) {
-                    Text("SCREENSHOT · 截图证据", style = SystemTokens.Eyebrow)
+                    Text("截图证据", style = SystemTokens.Eyebrow)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Text(if (shotName.isBlank()) "没选截图。任务要求 screenshot / text，选一张系统设置页会更稳。"
                          else "已选 1 张截图，提交时一起上传到中转仓。",
@@ -148,8 +151,6 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                         + " · 统计到 " + usage.apps.size + " 个应用"
                         + if (usage.available) "" else "（用量权限未开，附证为 0）",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                    Text("附证不能替代你写的具体材料；单调时钟防改时间。",
-                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 }
             }
             Card(shape = SystemTokens.ShapeMd,
@@ -160,8 +161,6 @@ fun SubmissionScreen(store: SyncStore, taskId: String, onBack: () -> Unit,
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Text("队列中 " + pending + " 份 · 累计已上传 " + done + " 份",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurface)
-                    Text("上传成功后材料落在中转仓 submissions/，由系统审核；同一份只出一次结论。",
-                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 }
             }
             if (review != null) {

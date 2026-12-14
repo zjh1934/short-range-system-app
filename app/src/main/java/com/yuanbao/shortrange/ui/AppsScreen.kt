@@ -63,7 +63,7 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
                 Row(Modifier.fillMaxWidth().padding(SystemTokens.Space4),
                     horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatDot("清单回传", SystemTokens.Positive)
+                    StatDot("清单已回传", SystemTokens.Positive)
                     StatDot("系统规则 " + rules.size, if (rules.isEmpty()) SystemTokens.OnSurfaceVariant else SystemTokens.Primary)
                     StatDot("受管 " + managed.size, if (managed.isEmpty()) SystemTokens.OnSurfaceVariant else SystemTokens.Primary)
                 }
@@ -92,12 +92,28 @@ fun AppsScreen(store: SyncStore, onMessage: (String) -> Unit) {
                         Text(if (shizukuOpen) "收起操作 ▴" else "高权限操作 ▾", color = SystemTokens.Primary)
                     }
                     if (shizukuOpen) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space1)) {
-                            SmallAction("隐藏") { op(busy, scope, onMessage) { ShizukuExecutor.applyHidden(ctx, managed, true) } }
-                            SmallAction("恢复") { op(busy, scope, onMessage) { ShizukuExecutor.applyHidden(ctx, managed, false) } }
-                            SmallAction("冻结") { op(busy, scope, onMessage) { ShizukuExecutor.applySuspended(ctx, managed, true) } }
-                            SmallAction("解冻") { op(busy, scope, onMessage) { ShizukuExecutor.applySuspended(ctx, managed, false) } }
-                            SmallAction("强停") { op(busy, scope, onMessage) { ShizukuExecutor.forceStop(ctx, managed) } }
+                        // 两行等权网格，每行最多 3 个，触控目标 ≥44dp（逐屏审查 2-apps.png）
+                        val ops = listOf<Pair<String, () -> ShizukuExecutor.Op>>(
+                            "隐藏" to { ShizukuExecutor.applyHidden(ctx, managed, true) },
+                            "恢复" to { ShizukuExecutor.applyHidden(ctx, managed, false) },
+                            "冻结" to { ShizukuExecutor.applySuspended(ctx, managed, true) },
+                            "解冻" to { ShizukuExecutor.applySuspended(ctx, managed, false) },
+                            "强停" to { ShizukuExecutor.forceStop(ctx, managed) }
+                        )
+                        ops.chunked(3).forEach { row ->
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                                row.forEach { (name, block) ->
+                                    FilledTonalButton(onClick = { op(busy, scope, onMessage, block) },
+                                        shape = SystemTokens.ShapeFull,
+                                        contentPadding = PaddingValues(horizontal = SystemTokens.Space1),
+                                        modifier = Modifier.weight(1f).height(44.dp)) {
+                                        Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                    }
+                                }
+                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                            Spacer(Modifier.height(SystemTokens.Space2))
                         }
                     }
                 }
@@ -188,8 +204,3 @@ private fun op(busy: Boolean,
     }
 }
 
-@Composable private fun SmallAction(text: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, shape = SystemTokens.ShapeFull,
-        contentPadding = PaddingValues(horizontal = SystemTokens.Space2),
-        modifier = Modifier.height(34.dp)) { Text(text, style = MaterialTheme.typography.bodySmall) }
-}

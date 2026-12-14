@@ -145,3 +145,12 @@
 - Shizuku：补 `api/provider:13.1.5`、manifest `ShizukuProvider`、真 API 与三个 sticky 监听，入口按状态拉起管理端或请求授权。
 - 文案压缩；local_check/docs-check 加架构防回退。单批推送，只等一次 CI。
 - 边界：`inventory/` 尚无真机数据，未下发任何真实规则，不编造包名。
+
+## 2026-12-14 · ADR-0026 逐屏审查 + 一次改完 + 未完成账本
+
+- 按「一个页面一个页面画出来看」：用代码按真实 Compose 布局参数渲染 8 屏自查图（`/data/workspace/uicheck/*.png`，本地自查不入库不交付），逐张看并记录到 `docs/UI逐屏审查与缺口账本.md`。
+- 抓到 P0 两项：绑定页普通 Column 无滚动/底栏，3 个控件掉屏外点不到；SnackbarHost 挂全局盖住底部导航。P1：Unicode 图标、5 按钮挤一行、三块 PrimaryContainer 大色块、英文 eyebrow、32dp 触控目标、旧墨绿遮罩、过期文案。
+- **一次改完 12 项**：绑定页可滚动+固定底栏+次要卡折叠；Snackbar 归 Scaffold；`material-icons-extended` 真 filled/outlined 图标 + indicator；按钮两行等权网格 44dp；hero 退 surfaceContainer + 4dp 细 primary 条；中文短标签与真折叠/箭头图标；权限行 44dp；遮罩蓝调；动态页文案纠正。
+- 建立长期 BACKLOG（B1–B12：真机清单/Shizuku 真机验/Dhizuku 真调/首单审核/每日任务池/解封签发/ntfy 联调/死代码/大屏适配/动态配色/图标缓存/HTML 面板复核），写进账本并加进 AGENTS 开工必读。
+- local_check 与 docs-check 加 ADR-0026 防回退；DECISIONS/STATE/MEMORY/AGENTS/功能总账/ui-design/implementation-notes 同步。
+- 边界：自查图是近似渲染不是真机截图；不宣称「软件能用了」，只宣称「8 屏看过、12 项改完、欠账全部记账」。

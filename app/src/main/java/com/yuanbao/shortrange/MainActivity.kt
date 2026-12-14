@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
@@ -14,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.GuardHealthWorker
@@ -60,7 +58,7 @@ class MainActivity : ComponentActivity() {
                     if (setup) {
                         SetupFlow(store = store, onFinish = { setup = false }, onMessage = onMessage)
                     } else {
-                        AppShell(store = store, onMessage = onMessage,
+                        AppShell(store = store, snackbar = snackbar, onMessage = onMessage,
                             onSync = {
                                 SyncWorker.enqueue(this@MainActivity)
                                 onMessage(SystemCopy.syncRequested())
@@ -72,7 +70,6 @@ class MainActivity : ComponentActivity() {
                             onOpenSetup = { setup = true },
                             onExit = { finish() })
                     }
-                    SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
         }

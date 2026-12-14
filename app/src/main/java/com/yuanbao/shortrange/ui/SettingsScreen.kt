@@ -2,6 +2,8 @@ package com.yuanbao.shortrange.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -52,7 +54,7 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () ->
             Column(Modifier.padding(SystemTokens.Space4)) {
                 Text("系统面板 v" + (snap?.panel?.version ?: 0),
                     style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
-                Text("任务公告、规则、日志与验收入口由系统下发 HTML；APP 本体是原生 Kotlin，改内容不用发版。",
+                Text("内容层由系统下发，改内容不发版。",
                     style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
             }
         }
@@ -62,7 +64,7 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () ->
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
             Column(Modifier.padding(horizontal = SystemTokens.Space4)) {
                 TextButton(onClick = { diag = !diag }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (diag) "工程细节 ▴" else "点开看工程细节 ▾", color = SystemTokens.OnSurfaceVariant)
+                    Text(if (diag) "收起工程细节" else "点开看工程细节", color = SystemTokens.OnSurfaceVariant)
                 }
                 if (diag) {
                     Text("同步码 " + store.lastSyncCode() + " · " + store.lastSyncDetail(),
@@ -85,8 +87,8 @@ private fun SettingsItem(title: String, subtitle: String, onClick: () -> Unit) {
         headlineContent = { Text(title, color = SystemTokens.OnSurface) },
         supportingContent = { Text(subtitle, color = SystemTokens.OnSurfaceVariant,
             style = MaterialTheme.typography.bodySmall, maxLines = 1) },
-        trailingContent = { Text("›", color = SystemTokens.Primary,
-            style = MaterialTheme.typography.titleLarge) },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+            tint = SystemTokens.OnSurfaceVariant) },
         colors = ListItemDefaults.colors(containerColor = SystemTokens.SurfaceLow),
         modifier = Modifier.clickable(onClick = onClick)
     )

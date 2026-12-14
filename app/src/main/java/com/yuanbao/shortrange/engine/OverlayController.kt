@@ -26,18 +26,18 @@ class OverlayController(private val context: Context) {
         remove()
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
-        val container = FrameLayout(context).apply { setBackgroundColor(Color.parseColor("#F20B1016")) }
+        val container = FrameLayout(context).apply { setBackgroundColor(Color.parseColor("#F20F131A")) }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), 0, dp(28), 0) }
-        column.addView(TextView(context).apply { text = title; setTextColor(Color.WHITE); textSize = 24f; gravity = Gravity.CENTER })
+        column.addView(TextView(context).apply { text = title; setTextColor(Color.WHITE); textSize = 26f; gravity = Gravity.CENTER })
         column.addView(TextView(context).apply {
             text = subtitle; setTextColor(Color.parseColor("#B0FFFFFF")); textSize = 15f; gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, 0)
         })
         if (actionLabel != null && onAction != null) {
             column.addView(TextView(context).apply {
-                text = actionLabel; setTextColor(Color.parseColor("#0B1016")); textSize = 16f; gravity = Gravity.CENTER
-                setPadding(dp(28), dp(12), dp(28), dp(12))
-                background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(Color.parseColor("#64D8CB")) }
+                text = actionLabel; setTextColor(Color.parseColor("#0A2347")); textSize = 16f; gravity = Gravity.CENTER
+                setPadding(dp(32), dp(14), dp(32), dp(14))
+                background = GradientDrawable().apply { cornerRadius = dp(26).toFloat(); setColor(Color.parseColor("#A9C7FF")) }
                 setOnClickListener { remove(); onAction() }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(26); gravity = Gravity.CENTER_HORIZONTAL
