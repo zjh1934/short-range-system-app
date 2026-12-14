@@ -110,3 +110,5 @@
 - 2026 口径：onboarding 2–3 步上限、<2min 激活；权限用 primer（先解释为什么，再单按钮进系统设置）；进度条 + Step X of N；可跳过可恢复、跳过后不反复弹；空/错态按类型给原因 + 通俗语言 + 明确 CTA；Loading 与 Empty 分开。
 - 实现：首启 `SetupFlow`，`setup_done/setup_step/setup_skipped` 本地持久化，ON_RESUME 回填权限；主面板工程细节默认折叠；错态 CTA 走 `SystemCopy.syncAction(code)`；按钮两列等权、短标签 + maxLines=1。
 - 踩坑：改动 `SystemCopy` 文案后旧单测断言会跟着红，改文案必须同步改断言；`PanelScreen` 这类 Compose 文件新用 `dp` 要显式 import。
+
+- 发布通道踩坑：CI 里 `continue-on-error` + 无 `set -e` 的 run 块会把脚本 NameError 吞成 success，表现为「Release 出了、feed asset 一直没挂」；必须 `set -o pipefail` + 失败日志直报 issue 才能看到 traceback。本轮真因是 `update_release_feed.py` 双写副本用了未定义变量 `new`（应为 `text`）。

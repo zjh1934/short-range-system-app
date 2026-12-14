@@ -90,3 +90,7 @@
 - 落地：`ui/SetupFlow.kt`（欢迎→只读钥匙→权限 primer→接收指令，进度条 + 持久化 + 跳过后可续 + ON_RESUME 回填）、`MainActivity` 首启路由、`SystemScreen` 整份重写（`ActionCard` 错态 CTA、诊断折叠、两列等权按钮）、`PermissionStatus` tile 修截断、`PanelScreen` 空态给两个动作、`SystemCopy` 人话化 + 引导台词 + CTA 映射；`SystemCopyTest` 扩 3 个（共 67）。
 - 不引第三方 UI 库：AppIntro / OnboardingScreen 只作模式参考，保持固定签名与 CI 基线稳定。
 - 红灯复盘：`PanelScreen` 漏 `dp` import（issue #12）、旧 404 断言仍查「私密仓」而新文案改「重新填」（issue #13），均已修并关 issue。
+
+- **最终**：run **49206750406 success**，67 单测全过，Release **v0.1.121**（8,370,797 B APK + `release.atom` 26,123 B）；公开仓 119 文件 / 20 ADR，issue 全关。
+- **发布通道连环红灯复盘（本轮新增，重要）**：为修 ADR-0019 订阅源，多次改 `build-apk.yml` 与 `tools/update_release_feed.py`。真因是加 Pages 双写副本时写了 `fp.write(new)`，而脚本里内容变量叫 `text` → `NameError`。因为 feed 上传步骤最初 `continue-on-error` 且 run 块无 `set -e`，该错误被 `echo` 兜底成 success，于是 **v0.1.112/114/117/119 四个版本都静默漏挂 `release.atom`**（`/releases/latest/download/release.atom` 会 404）。定位过程：拆出独立 best-effort 步骤 → 按 TAG 明确取 release 消除 latest 时序疑点 → 加 `set -o pipefail` + 失败日志直报 issue，从 issue #14 拿到 traceback 才锁死真因。修复 `fp.write(text)` 后 `Publish feed asset` 步骤真 success，v0.1.121 三个 asset 齐备。
+- 教训：**best-effort 步骤不能没有 `set -e`/`pipefail`**，否则脚本挂了还显示绿；改脚本变量必须跑一次端到端（本次靠手动复现 `publish_feed_asset.py` 才确认能挂上）。
