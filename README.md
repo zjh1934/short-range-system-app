@@ -6,7 +6,7 @@
 
 - **本仓公开**：Android 源码、工程文件、设计与调研。
 - **控制仓私密**：`short-range-system-relay`（私有），存 `state.json` 权威快照、任务与审核归档。公开仓不含任何凭据、私钥或用户数据。
-- **当前阶段**：ADR-0035 把 CI 升级成探测器（20 个变异缺陷、20/20 杀死、SARIF 上传代码扫描）、宪章正向化、GitHub 平台能力全开（Dependabot / 产物来源证明 / 夜间深度扫描）；B23 遮罩内交作业合流落地。结构欠账 B24–B27 与真机走查见 `STATE.md`。
+- **当前阶段**：ADR-0036 导航收成 3 个同层级目的地（面板默认首页 + 全局状态条）、权限 4/4 自动收起、第一批依赖分批复核、Dependabot 分组、探测面扩到 29/29；B23 遮罩内交作业合流在前序已落地。剩余欠账 B26–B30 与真机走查见 `STATE.md`。
 
 ## 固定身份（升级不卸载重装）
 
@@ -70,7 +70,7 @@ GitHub Actions `build-apk.yml`：单测 + `assembleRelease` + aapt 包名断言 
 
 ## 工程文件索引（只信文件，不信上下文）
 
-`AGENTS.md` / `PROJECT.md` / `STATE.md` / `MEMORY.md` / `DECISIONS.md` + `docs/adr/`（0001–0035）、`CHANGELOG.md`、`docs/code-provenance.md`、`docs/implementation-notes.md`、设计层 7 份、`docs/research/`、`docs/plans/`。
+`AGENTS.md` / `PROJECT.md` / `STATE.md` / `MEMORY.md` / `DECISIONS.md` + `docs/adr/`（0001–0036）、`CHANGELOG.md`、`docs/code-provenance.md`、`docs/implementation-notes.md`、设计层 7 份、`docs/research/`、`docs/plans/`。
 
 ## 边界
 

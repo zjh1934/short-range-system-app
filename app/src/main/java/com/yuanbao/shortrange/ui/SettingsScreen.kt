@@ -23,12 +23,14 @@ import java.util.Locale
  * 立即上传、上次成功时间、日志令牌，不再只有一个干巴巴的「上传日志」行。
  * 「内容」分组里的系统面板改成可点击直达（之前只有文字，面板藏得深）。
  * 工程解释性长句全部下沉到折叠的诊断区。
+ * ADR-0036：应用清单与公告日志降为设置里的二级页，底栏只留 3 个同层级目的地。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> Unit,
                    onPermissions: () -> Unit, onSetup: () -> Unit, onUploadLogs: () -> Unit,
-                   onOpenPanel: () -> Unit, onSync: () -> Unit, onMessage: (String) -> Unit) {
+                   onOpenPanel: () -> Unit, onApps: () -> Unit, onMore: () -> Unit,
+                   onSync: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val refresh = rememberAppRefresh()
     val snap = remember(refresh) { store.snapshot() }
@@ -53,6 +55,8 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> 
                 SettingsItem("执行端权限", "权限与进阶能力", onPermissions)
                 SettingsItem("接收系统指令", "立刻拉一次权威快照", onSync)
                 SettingsItem("重看引导", "三步说明，随时可以再看一次", onSetup)
+                SettingsItem("受管应用", "本机清单与系统规则", onApps)
+                SettingsItem("公告与日志", "系统裁决与终端诊断", onMore)
             }
         }
 

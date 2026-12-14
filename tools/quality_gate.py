@@ -55,7 +55,7 @@ MUTANTS = [
     ("M13", "返回键测试回归 return@repeat", "app/src/test/java/com/yuanbao/shortrange/ui/NavRouterTest.kt",
      "for (n in 0 until 10) {", "repeat(10) {", "local"),
     ("M14", "底栏 5 tab 结构断言被弱化", "tools/ui_walkthrough.py",
-     'check(blocks <= 1, "首页最多 1 张卡', 'check(blocks <= 99, "首页最多 1 张卡', "walk"),
+     'check(blocks == 0, "全局状态条不放卡', 'check(blocks <= 99, "全局状态条不放卡', "walk"),
     ("M15", "欠账登记被抹掉", "docs/功能总账与路线图.md", "| ⬜ B23", "| ✅ B23", "workstyle"),
     ("M16", "固定签名校验删掉", ".github/workflows/build-apk.yml",
      '"$APKSIGNER" verify --print-certs', '# "$APKSIGNER" verify --print-certs', "local"),
@@ -68,6 +68,25 @@ MUTANTS = [
      "onSubmit", "onSubmitRemoved", "walk"),
     ("M20", "质量探测器自身被绕过", "tools/quality_gate.py",
      "MUTANTS = [", "MUTANTS_DISABLED = [", "workstyle"),
+    # ---- ADR-0036 新增探测面：结构升级、权限收起、依赖分批复核、平台分组 ----
+    ("M21", "B24 回退到 5 个平级 tab", "app/src/main/java/com/yuanbao/shortrange/ui/NavRouter.kt",
+     "enum class Dest { FEED, VAULT, SETTINGS }", "enum class Dest { TODAY, VAULT, APPS, FEED, SETTINGS }", "local"),
+    ("M22", "默认首页不再是面板", "app/src/main/java/com/yuanbao/shortrange/ui/NavRouter.kt",
+     "val dest: Dest = Dest.FEED", "val dest: Dest = Dest.VAULT", "local"),
+    ("M23", "全局状态条被摘掉", "app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt",
+     "SystemStatusBar(store)", "// SystemStatusBar(store)", "walk"),
+    ("M24", "应用清单又占回底栏", "app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt",
+     "Detail.APPS -> AppsScreen(", "Detail.APPS -> VaultScreen(", "walk"),
+    ("M25", "B25 权限 4/4 不再收起", "app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt",
+     "if (perms.grantedCount == 4)", "if (false)", "walk"),
+    ("M26", "setup-python 退回 v5", ".github/workflows/code-scanning.yml",
+     "actions/setup-python@v7", "actions/setup-python@v5", "walk"),
+    ("M27", "Dependabot 分组策略被删", ".github/dependabot.yml",
+     "github-actions-major", "github-actions-single", "workstyle"),
+    ("M28", "依赖台账抹掉第一批复核记录", "docs/依赖升级台账.md",
+     "第一批已合入", "第一批未合入", "walk"),
+    ("M29", "契约守卫自身被改名绕过", "tools/contract_guard.py",
+     "def violations", "def violationsOff", "workstyle"),
 ]
 
 OBLIGATIONS = ["local", "walk", "loop", "workstyle"]
@@ -82,10 +101,12 @@ def mutate_and_probe(m):
     mid, desc, rel, old, new, gate = m
     path = os.path.join(ROOT, rel)
     if not os.path.isfile(path):
-        return dict(id=mid, desc=desc, gate=gate, killed=False, note="文件不存在", sarif=None)
+        return dict(id=mid, desc=desc, gate=gate, killed=False, stale=True,
+                    note="文件不存在", sarif=None)
     src = open(path, encoding="utf-8").read()
     if old not in src:
-        return dict(id=mid, desc=desc, gate=gate, killed=False, note="变异点未命中（源码已演进）", sarif=rel)
+        return dict(id=mid, desc=desc, gate=gate, killed=False, stale=True,
+                    note="变异点未命中（源码已演进，需更新变异体）", sarif=rel)
     backup = src
     killed, out = False, ""
     try:
@@ -94,7 +115,7 @@ def mutate_and_probe(m):
         killed = caught
     finally:
         open(path, "w", encoding="utf-8").write(backup)
-    return dict(id=mid, desc=desc, gate=gate, killed=killed,
+    return dict(id=mid, desc=desc, gate=gate, killed=killed, stale=False,
                 note=("被 %s 抓到" % gate) if killed else "存活：门禁盲区", sarif=rel)
 
 
@@ -109,7 +130,7 @@ def write_sarif(results):
     """存活变异体 → GitHub code scanning 告警（upload-sarif 官方契约，v2.1.0）。"""
     rules, res = [], []
     for r in results:
-        if r["killed"]: continue
+        if r["killed"] or r.get("stale"): continue
         rid = r["id"]
         rules.append({"id": rid, "name": "GateBlindSpot/" + rid,
                       "shortDescription": {"text": "门禁盲区：" + r["desc"]},
@@ -142,11 +163,15 @@ def write_report(results, score, total, prev):
         lines.append("| %s | %s | `%s` | %s |" %
                      (r["id"], r["desc"], r["gate"], "✅ 杀死" if r["killed"] else "⬜ 存活 · 待补断言"))
     lines += ["", "## 存活体处置", ""]
-    s = [r for r in results if not r["killed"]]
+    s = [r for r in results if not r["killed"] and not r.get("stale")]
+    stale = [r for r in results if r.get("stale")]
     if s:
         for r in s: lines.append("- %s：%s（%s）→ 补 `%s` 的可判定断言" % (r["id"], r["desc"], r["note"], r["gate"]))
     else:
         lines.append("- 无。本轮注入的缺陷全部被门禁杀死；下一轮继续加入新变异体扩大探测面。")
+    if stale:
+        lines += ["", "## 过期变异体（探测面缩水，必须更新）", ""]
+        for r in stale: lines.append("- %s：%s（%s）" % (r["id"], r["desc"], r["note"]))
     lines += ["", "## 义务清单（收尾前核对）", ""]
     for o in OBLIGATIONS: lines.append("- `%s`：%s" % (o, "已跑" if o in _ran else "⬜ 未跑"))
     lines += ["", "> 生成：`python3 tools/quality_gate.py`；SARIF 同步写入 `results.sarif`，",
@@ -171,14 +196,19 @@ def main():
     write_report(results, score, total, prev)
     print("== 质量探测器 ==")
     for r in results:
-        print("  %-4s %-9s %s" % (r["id"], "KILLED" if r["killed"] else "SURVIVED", r["desc"]))
-    print("探测分数：%d/%d（基线 %d）· 存活 %d · SARIF 告警 %d" % (score, total, prev, total - score, blind))
+        st = "KILLED" if r["killed"] else ("STALE" if r.get("stale") else "SURVIVED")
+        print("  %-4s %-9s %s" % (r["id"], st, r["desc"]))
+    stale = [r for r in results if r.get("stale")]
+    print("探测分数：%d/%d（基线 %d）· 存活 %d · 过期 %d · SARIF 告警 %d"
+          % (score, total, prev, total - score - len(stale), len(stale), blind))
     if missing:
         print("未完成义务（收尾被拦）：", missing); return 1
     if check and score < prev:
         print("探测分数低于基线，质量回退：%d < %d" % (score, prev)); return 1
-    if check and total - score > 0:
-        print("存活变异体 %d 个 → 先补断言再说完成" % (total - score)); return 1
+    if check and stale:
+        print("过期变异体 %d 个 → 探测面缩水，先更新变异点" % len(stale)); return 1
+    if check and any(not r["killed"] and not r.get("stale") for r in results):
+        print("存活变异体 → 先补断言再说完成"); return 1
     return 0
 
 if __name__ == "__main__":

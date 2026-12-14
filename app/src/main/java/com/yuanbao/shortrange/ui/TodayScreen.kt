@@ -1,31 +1,26 @@
 package com.yuanbao.shortrange.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.DeviceOwnerBackend
 import com.yuanbao.shortrange.engine.ShizukuBackend
 import kotlinx.coroutines.delay
 
 /**
- * 今日（ADR-0032 重做）：**一屏只有一块内容 + 一个按钮**。
+ * 全局状态条（ADR-0036 重写 TodayScreen；文件名保留以维持工程连续性）。
  *
- * 上一版被判定「首页一堆冗余垃圾」：标题+副标题+执行端卡+3 个 badge+放行卡+主按钮+
- * 公告折叠卡+日志折叠卡 = 7 个块。现在把公告、裁决、日志、动态全部移进二级页 `MoreScreen`，
- * 首页只回答一件事：现在哪些应用能用、还剩多久；以及一个动作：去藏宝箱用卡。
- * 执行端状态压成一行小字，不再单独占卡。
+ * 结构判断：**状态不是页面，是三个终端态目的地共享的一行**。原先「今日」是一整屏
+ * hero + 主按钮，把诊断状态和动作面混进底栏平级目的地；M3 官方要求导航列承载
+ * 3–5 个同一层级、同等重要的顶层目的地。现在 3 个目的地（面板/藏宝箱/设置）都挂
+ * 同一条状态行，切到任何一屏都能看见「还剩几分钟」，且不占内容块、不放按钮。
  */
 @Composable
-fun TodayScreen(store: SyncStore, onVault: () -> Unit, onMore: () -> Unit,
-                onMessage: (String) -> Unit) {
+fun SystemStatusBar(store: SyncStore) {
     val ctx = LocalContext.current
     val refresh = rememberAppRefresh()
     val perms = remember(refresh) { readPermissions(ctx) }
@@ -40,53 +35,18 @@ fun TodayScreen(store: SyncStore, onVault: () -> Unit, onMore: () -> Unit,
     }
     val top = windows.maxByOrNull { it.value }
     val leftMin = top?.let { (it.value - nowMs) / 60_000 + 1 } ?: 0
+    val status = if (top == null) "封禁中" else
+        top.key.substringAfterLast('.').ifBlank { top.key } + " " + leftMin + " 分钟后回封"
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space6),
-        verticalArrangement = Arrangement.spacedBy(SystemTokens.Space4)) {
-
-        // 唯一 hero（状态并进卡片 eyebrow，首页不再单独占一行文字块）
-        Card(shape = SystemTokens.ShapeHero,
-            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
-            modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(SystemTokens.Space6),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("执行端 " + perms.grantedCount + "/4 · " + backend,
-                    style = SystemTokens.Eyebrow, color = SystemTokens.OnSurfaceVariant)
-                Spacer(Modifier.height(SystemTokens.Space2))
-                if (top == null) {
-                    Text("封禁中", style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
-                    Spacer(Modifier.height(SystemTokens.Space2))
-                    Text("受管应用现在打不开", style = MaterialTheme.typography.bodyMedium,
-                        color = SystemTokens.OnSurfaceVariant)
-                } else {
-                    Text(top.key.substringAfterLast('.').ifBlank { top.key },
-                        style = MaterialTheme.typography.titleMedium, color = SystemTokens.OnSurfaceVariant)
-                    Text(leftMin.toString(), style = SystemTokens.HeroNumber,
-                        color = SystemTokens.Primary)
-                    Text("分钟后回封", style = MaterialTheme.typography.bodyMedium,
-                        color = SystemTokens.OnSurfaceVariant)
-                    if (windows.size > 1) {
-                        Spacer(Modifier.height(SystemTokens.Space2))
-                        Text("另有 " + (windows.size - 1) + " 个应用放行中",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SystemTokens.OnSurfaceVariant)
-                    }
-                }
-            }
-        }
-
-        // 唯一主按钮
-        Button(onClick = onVault, shape = SystemTokens.ShapeFull,
-            colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
-                contentColor = SystemTokens.OnPrimary),
-            modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("打开藏宝箱") }
-
-        // 次级动作：轻量文本按钮，不占卡、不折叠
-        TextButton(onClick = onMore, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("更多 · 面板、公告与日志", color = SystemTokens.OnSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
-        }
+    Row(Modifier.fillMaxWidth().height(36.dp)
+            .padding(horizontal = SystemTokens.Space4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("执行端 " + perms.grantedCount + "/4 · " + backend,
+            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant,
+            maxLines = 1, modifier = Modifier.weight(1f))
+        Text(status, style = MaterialTheme.typography.bodySmall,
+            color = if (top == null) SystemTokens.OnSurfaceVariant else SystemTokens.Primary,
+            maxLines = 1)
     }
 }

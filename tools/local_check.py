@@ -129,8 +129,15 @@ if "ShizukuBackend.requestPermission()" in read("app/src/main/java/com/yuanbao/s
 # ADR-0026 逐屏审查防回退
 shell = read("app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt")
 if "snackbarHost" not in shell: errors.append("AppShell: Snackbar 没归 Scaffold，会盖住底栏")
-if "Icons.Filled.Home" not in shell or "material-icons-extended" not in read("app/build.gradle.kts"):
+if not any(k in shell for k in ["Icons.Filled.Article", "Icons.Filled.Inventory2"]) \
+        or "material-icons-extended" not in read("app/build.gradle.kts"):
     errors.append("AppShell/build.gradle: 又退回 Unicode 占位符图标")
+# ADR-0036 / B24：底栏 3 个同层级目的地与全局状态条（旧断言盯的是 5 tab 时代的 Home 图标）
+_nav = read("app/src/main/java/com/yuanbao/shortrange/ui/NavRouter.kt")
+if "enum class Dest { FEED, VAULT, SETTINGS }" not in _nav or "val dest: Dest = Dest.FEED" not in _nav:
+    errors.append("NavRouter: B24 三目的地/默认面板形态被破坏")
+if "SystemStatusBar(store)" not in shell or "topBar" not in shell:
+    errors.append("AppShell: 全局状态条缺位（状态重新变成一个页面）")
 bind = read("app/src/main/java/com/yuanbao/shortrange/ui/BindingScreen.kt")
 if "verticalScroll" not in bind: errors.append("BindingScreen: 又退回不可滚动 Column（控件点不到）")
 if "bottomBar" not in bind: errors.append("BindingScreen: 缺固定底栏")

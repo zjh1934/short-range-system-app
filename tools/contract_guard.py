@@ -25,8 +25,12 @@ def code_view(rel, text):
         if st.startswith(("#", "//", "/*", "*", "<!--")):
             continue
         if strip_literals:
+            # 顺序要紧：先把字符串字面量替换成空串，再剥行内注释；
+            # 否则 URL 里的 // 会被当成注释开头、注释里的代码会被当成有效形态。
             line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line)
             line = re.sub(r"'(?:[^'\\]|\\.)*'", "''", line)
+            line = re.sub(r"//.*$", "", line) if rel.endswith(".kt") else line
+            line = re.sub(r"#.*$", "", line) if rel.endswith(".py") else line
         out.append(line)
     return "\n".join(out)
 
@@ -41,7 +45,7 @@ def violations():
         if not os.path.isfile(p):
             out.append("%s：文件缺失（期望 %s）" % (rel, desc)); continue
         raw = open(p, encoding="utf-8").read()
-        t = raw if c.get("mode") == "text" else code_view(rel, raw)
+        t = raw if c.get("mode") == "text" else code_view(rel, raw)  # code / 默认都走有效代码形态
         for tok in c.get("required", []):
             if tok not in t:
                 out.append("%s：缺期望形态 `%s`（%s）" % (rel, tok[:70], desc))

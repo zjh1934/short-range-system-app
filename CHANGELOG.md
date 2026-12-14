@@ -307,3 +307,28 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
   CodeQL Setup success，Release `v0.1.162`（APK + SHA256SUMS + release.atom 齐备），
   code-scanning alerts 0、secret-scanning alerts 0、attest 步骤 success。
 - 历史 issue #23 关闭。
+
+## 2026-12-14 · ADR-0036 状态不是页面与依赖分批复核
+
+**结构判断**：目的地从「信息分类」改成「宿主在什么状态下会打开它」；状态从整屏页面降级成
+三个目的地共享的一行。对齐 Android 官方 2026-12 版面与导航模式（导航列 3–5 个同层级、
+同等重要的顶层目的地，不该用于单一任务；FAB 一次一个动作）。
+
+- **B24**：`NavRouter` Dest 收成 FEED/VAULT/SETTINGS，默认 FEED，`DEFAULT_DEST` 单一真相，新增 `Detail.APPS`；
+  `AppShell` 把 `SystemStatusBar` 挂 Scaffold 顶栏（3 目的地共享、0 卡 0 按钮），应用清单降二级页；
+  `TodayScreen.kt` 整屏 hero 重写为状态行；`SettingsScreen` 加「受管应用」「公告与日志」入口。
+- **B25**：`PermissionGuideScreen` 拿全 4/4 后权限块收成一行「执行端已就绪」；未拿全仍是紧凑 4 行。
+- **B28 第一批**：合入 #33/#34/#36/#37（setup-java 6、upload-artifact 7、checkout 7、gradle/actions 5）；
+  #40 与 #36 同文件 squash 冲突，按 staleness policy 关闭并把 setup-python 5→7 随本轮一批落地。
+  台账 `docs/依赖升级台账.md` 记录逐项结果与 commit。
+- **平台分组**：`.github/dependabot.yml` 加 semver 分组（github-actions-major / gradle-major /
+  gradle-minor-patch）+ cooldown 7 天；major 仍人工分批。核验要点：Actions 标签是 major-only，
+  忽略 semver-major 会连带禁掉全部 Actions 更新，所以分组而不禁用。
+- **探测器自校准**：M21–M29 九个新变异体扩面到 29；`contract_guard.code_view` 增行内注释剥离、
+  同文件 text/code 双契约；`quality_gate` 增加 STALE 独立口径与「过期变异体红灯」，
+  避免把「自己过期」误报成「门禁瞎了」。三轮：26/29 → 28/29 → **29/29，存活 0、过期 0**。
+- **旧规则随结构升级**：`local_check` 的「Home 图标」守卫改 B24 形态守卫；`loop_check` 的
+  「首页一块 hero」拆成「全局状态条零卡」与「默认面板唯一 hero」两个独立 Claim。
+  `NavRouterTest` 与 `ui_walkthrough` 同源镜像同步，`docs-check` 满分判定改动态（分母随探测面扩大）。
+- 调研落 `docs/research/2026-导航与平台分组.md`。
+- 欠账新增 B29（分组策略下一轮生效性）、B30（Actions 锁定完整 SHA）。

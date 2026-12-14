@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 35
+          test "$n" -ge 36
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -110,13 +110,24 @@ jobs:
           grep -q 'EngineActions.onRewardApplied' app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt || { echo "MISSING 兑换窗口并入结算"; exit 1; }
           test -s docs/adr/0030-开源借鉴与非VPN到期强杀.md || { echo "MISSING ADR-0030"; exit 1; }
           echo "OK: 禁 VPN + 精确闹钟 + 到期强杀文件齐全"
+      - name: 导航分层与依赖分批（ADR-0036 防回退）
+        run: |
+          set -e
+          test -s docs/adr/0036-状态不是页面与依赖分批复核.md || { echo "MISSING ADR-0036"; exit 1; }
+          grep -q 'enum class Dest { FEED, VAULT, SETTINGS }' app/src/main/java/com/yuanbao/shortrange/ui/NavRouter.kt || { echo "MISSING B24 三目的地"; exit 1; }
+          grep -q 'SystemStatusBar(store)' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 全局状态条"; exit 1; }
+          grep -q 'grantedCount == 4' app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt || { echo "MISSING B25"; exit 1; }
+          grep -q 'github-actions-major' .github/dependabot.yml || { echo "MISSING 分组策略"; exit 1; }
+          grep -q 'actions/setup-python@v7' .github/workflows/code-scanning.yml || { echo "MISSING #40 等价落地"; exit 1; }
+          python3 -c "import re,sys; t=open('docs/质量探测报告.md',encoding='utf-8').read(); m=re.search(r'探测分数：(\d+)/(\d+)',t); sys.exit(0 if m and m.group(1)==m.group(2) and int(m.group(2))>=29 else 1)" || { echo "探测面未满或缩水"; exit 1; }
+          echo "OK: B24/B25/B28 第一批/分组策略/29 变异体 逐条可判定"
       - name: 质量探测器与平台能力（ADR-0035 防回退）
         run: |
           set -e
           test -s docs/adr/0035-CI升级为探测器与工作宪章正向化.md || { echo "MISSING ADR-0035"; exit 1; }
           test -s tools/contracts.json || { echo "MISSING 契约配置"; exit 1; }
           python3 tools/contract_guard.py || { echo "质量契约红：期望形态被破坏"; exit 1; }
-          grep -q '\*\*探测分数：20/20\*\*' docs/质量探测报告.md || { echo "MISSING 满分探测报告"; exit 1; }
+          python3 -c "import re,sys; t=open('docs/质量探测报告.md',encoding='utf-8').read(); m=re.search(r'探测分数：(\d+)/(\d+)',t); sys.exit(0 if m and m.group(1)==m.group(2) and int(m.group(2))>=20 else 1)" || { echo "探测分数未满或探测面缩水"; exit 1; }
           grep -q 'uses: actions/attest@v4' .github/workflows/build-apk.yml || { echo "MISSING 产物来源证明"; exit 1; }
           grep -q 'github/codeql-action/upload-sarif@v4' .github/workflows/code-scanning.yml || { echo "MISSING SARIF 上传"; exit 1; }
           grep -q 'onSubmit' app/src/main/java/com/yuanbao/shortrange/engine/OverlayController.kt || { echo "MISSING B23 交作业入口"; exit 1; }

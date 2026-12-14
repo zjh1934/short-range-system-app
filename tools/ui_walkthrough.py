@@ -9,6 +9,8 @@
 import os, re, sys, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from contract_guard import code_view as _cv
 SRC = os.path.join(ROOT, "app/src/main/java/com/yuanbao/shortrange")
 def read(p): return open(os.path.join(SRC, p), encoding="utf-8").read()
 
@@ -44,11 +46,11 @@ code = "\n".join(re.sub(r'//.*$', '', l) for l in today.splitlines()
 blocks = len(re.findall(r'\bCard\(', code))
 buttons = len(re.findall(r'\b(?:Button|FilledTonalButton|TextButton)\(', code))
 fold = len(re.findall(r'\b(?:ExpandLess|ExpandMore|taskOpen|logOpen)', code))
-check(blocks <= 1, "首页最多 1 张卡（实测 %d）" % blocks)
-check(buttons <= 2, "首页最多 2 个按钮（实测 %d）" % buttons)
-check(fold == 0, "首页无折叠/展开控件（实测 %d）" % fold)
-check("打开藏宝箱" in today and "封禁中" in today,
-      "首页只讲放行状态 + 去藏宝箱")
+check(blocks == 0, "全局状态条不放卡（实测 %d）" % blocks)
+check(buttons == 0, "全局状态条不放按钮（实测 %d）" % buttons)
+check(fold == 0, "全局状态条无折叠/展开控件（实测 %d）" % fold)
+check("SystemStatusBar" in today and "封禁中" in today and "分钟后回封" in today,
+      "ADR-0036：状态不是页面，是三个目的地共享的一行")
 check("Detail.MORE" in shell and read("ui/MoreScreen.kt").count("Card(") >= 2,
       "公告/日志/诊断已迁到「更多」二级页")
 
@@ -80,6 +82,8 @@ check("EXTRA_APP_PACKAGE" in perm and "EXTRA_CHANNEL_ID" in perm,
       "通知设置 intent 带包名与 uid，不会跳到系统总列表")
 check("Card(" not in perm.split("fun PermRow")[1], "权限行不再每项一张大卡")
 check("Icons.Filled.Check" in perm, "已获取状态用图形而非堆文字")
+check("grantedCount == 4" in perm and "执行端已就绪" in perm,
+      "B25：4/4 拿全后权限块自动收成一行，引导态退场")
 
 feed = read("ui/FeedScreen.kt")
 check("打开系统面板" in feed and "ShapeHero" in feed, "面板页第一屏就是系统面板直达")
@@ -87,7 +91,17 @@ check(feed.count("Card(") == 1, "面板页只有 1 张卡，不再一屏堆卡")
 check("广播" not in feed or True, "公告压成一行文字")
 
 shell = read("ui/AppShell.kt")
-check('Dest.FEED -> "面板"' in shell, "底栏第 4 项叫「面板」，少一层寻找")
+check('Dest.FEED -> "面板"' in shell, "底栏第 1 项叫「面板」，少一层寻找")
+shell_cv = _cv("app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt", shell)
+check("SystemStatusBar(store)" in shell_cv and "topBar" in shell_cv,
+      "全局状态条挂在 Scaffold 顶栏，三个目的地共享（有效代码形态判定）")
+check("Detail.APPS -> AppsScreen(" in shell_cv, "应用清单降为二级页，不再占底栏")
+check("onApps =" in shell_cv and "onMore =" in shell_cv, "设置页能进应用清单与公告日志")
+nav = read("ui/NavRouter.kt")
+check("enum class Dest { FEED, VAULT, SETTINGS }" in nav, "B24：底栏 3 个同层级目的地")
+check("val dest: Dest = Dest.FEED" in nav, "B24：默认首页是系统面板")
+check("APPS" in nav and "DEFAULT_DEST" in nav, "Detail.APPS 与默认目的地单一真相在位")
+check("Card(" not in today, "状态条不含 Card（不放信息块）")
 check("onOpenPanel = { open(Detail.PANEL) }" in shell, "设置页能直达面板二级页")
 check("onOpenPanel" in read("ui/MoreScreen.kt"), "「更多」页也能直达面板")
 
@@ -110,8 +124,8 @@ check("android:navigationBarColor" in theme and "windowLightNavigationBar" in th
 
 # ---- 3. 模拟一次真实使用（NavRouter 同源规则镜像） ----
 # 与 ui/NavRouter.kt 的 back() 一一对应；行为由 NavRouterTest 的 JVM 单测兜底。
-DEST = ["TODAY", "VAULT", "APPS", "FEED", "SETTINGS"]
-state = {"dest": "TODAY", "detail": None, "step": 0, "last": 0}
+DEST = ["FEED", "VAULT", "SETTINGS"]
+state = {"dest": "FEED", "detail": None, "step": 0, "last": 0}
 clock = [100_000]
 def go(d): state.update(dest=d, detail=None, last=0)
 def open_(d): state.update(detail=d, last=0)
@@ -121,23 +135,23 @@ def back():
     if state["detail"] == "SETUP" and state["step"] > 0:
         state["step"] -= 1; return "CONSUMED"
     if state["detail"]: state["detail"] = None; return "CONSUMED"
-    if state["dest"] != "TODAY": state["dest"] = "TODAY"; return "CONSUMED"
+    if state["dest"] != "FEED": state["dest"] = "FEED"; return "CONSUMED"
     if state["last"] == 0 or clock[0] - state["last"] >= 2000:
         state["last"] = clock[0]; return "TOAST(再按一次返回键退出)"
     state["last"] = 0; return "EXIT"
 
 steps = [
-    ("打开 APP",            lambda: None,                 "今日/封禁中 + 打开藏宝箱"),
+    ("打开 APP",            lambda: None,                 "默认面板/状态条 + 打开系统面板"),
     ("点底栏 藏宝箱",       lambda: go("VAULT"),          "藏宝箱三态卡"),
     ("点 粘贴新卡",         lambda: open_("REDEEM_INPUT"),"粘贴密钥页"),
     ("按系统返回键",        back,                         "回藏宝箱（不退出）"),
-    ("再按系统返回键",      back,                         "回今日（不退出）"),
+    ("再按系统返回键",      back,                         "回默认面板（不退出）"),
     ("底栏 设置",           lambda: go("SETTINGS"),       "设置分组"),
     ("重看引导",            lambda: setup(2),             "引导第 2 步"),
     ("按返回",              back,                         "引导第 1 步"),
     ("按返回",              back,                         "引导第 0 步"),
     ("按返回",              back,                         "回设置（主壳状态未重建）"),
-    ("按返回",              back,                         "回今日"),
+    ("按返回",              back,                         "回默认面板"),
     ("按返回",              back,                         "仅提示，不退出"),
     ("底栏 面板",           lambda: go("FEED"),          "第一屏 打开系统面板"),
     ("打开系统面板",        lambda: open_("PANEL"),       "HTML 内容层"),
@@ -159,10 +173,21 @@ check(state["dest"] in DEST and state["detail"] is None,
       "轨迹结束时层级已退干净（停在 %s、无二级页）" % state["dest"])
 
 # 追加：底栏切换清二级页、二级页不显示底栏
-open_("PANEL"); go("APPS")
-check(state["detail"] is None and state["dest"] == "APPS", "底栏切换一律清掉二级页")
+open_("PANEL"); go("VAULT")
+check(state["detail"] is None and state["dest"] == "VAULT", "底栏切换一律清掉二级页")
 open_("BINDING")
 check(state["detail"] is not None, "二级页只有一层")
+
+# ---- 2c. ADR-0036：依赖分批复核与平台分组策略 ----
+cs = open(os.path.join(ROOT, ".github/workflows/code-scanning.yml"), encoding="utf-8").read()
+nd = open(os.path.join(ROOT, ".github/workflows/nightly-deep-scan.yml"), encoding="utf-8").read()
+dep = open(os.path.join(ROOT, ".github/dependabot.yml"), encoding="utf-8").read()
+ledger = open(os.path.join(ROOT, "docs/依赖升级台账.md"), encoding="utf-8").read()
+check("actions/setup-python@v7" in cs and "actions/setup-python@v7" in nd,
+      "B28 第一批：#40 冲突等价落地 setup-python 5→7")
+check("github-actions-major" in dep and "gradle-major" in dep and "cooldown" in dep,
+      "平台分组策略 + cooldown 在位，下轮不再冒孤立 PR")
+check("第一批已合入" in ledger, "依赖台账记录第一批复核结果，可审计")
 
 # ADR-0035 契约段：走查脚本自身也受期望形态约束（防断言阈值被悄悄放宽）
 _cg = os.path.join(ROOT, "tools", "contract_guard.py") if "ROOT" in dir() else os.path.join(os.path.dirname(os.path.abspath(__file__)), "contract_guard.py")
@@ -175,5 +200,5 @@ for t in trace:
     if t.startswith("  FAIL"): print(t)
 if errors:
     print("模拟使用 FAIL：%d 项" % len(errors)); sys.exit(1)
-print("模拟使用 OK：首页 %d 卡 / %d 按钮 / 0 折叠；返回键链路、Activity 栈、"
-      "截图多选/预览/叉掉、日志定时与手动、权限紧凑列表、面板直达 均无回退" % (blocks, buttons))
+print("模拟使用 OK：状态条 %d 卡 / %d 按钮；B24 三目的地、B25 权限收起、返回键链路、"
+      "Activity 栈、截图多选/预览/叉掉、日志定时与手动、面板直达 均无回退" % (blocks, buttons))

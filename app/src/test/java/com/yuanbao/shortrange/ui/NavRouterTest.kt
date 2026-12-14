@@ -19,8 +19,8 @@ class NavRouterTest {
         var s = NavState()
         val trace = mutableListOf<String>()
 
-        // 打开 APP → 今日
-        trace += "今日:" + s.dest
+        // 打开 APP → 默认面板（ADR-0036 / B24）
+        trace += "面板:" + s.dest
         // 点底栏「藏宝箱」
         s = NavRouter.go(s, Dest.VAULT); trace += "宝箱:" + s.dest
         // 点「粘贴新卡」进二级页
@@ -29,19 +29,19 @@ class NavRouterTest {
         val r1 = press(s); s = r1.first
         assertEquals(BackResult.Consumed, r1.second)
         assertEquals(Dest.VAULT, s.dest); assertNull(s.detail); trace += "返回→宝箱"
-        // 再按返回：回今日，不退出
+        // 再按返回：回默认面板，不退出
         val r2 = press(s); s = r2.first
         assertEquals(BackResult.Consumed, r2.second)
-        assertEquals(Dest.TODAY, s.dest); trace += "返回→今日"
-        // 今日按返回：只提示，不退出（用户核心痛点）
+        assertEquals(Dest.FEED, s.dest); trace += "返回→面板"
+        // 面板按返回：只提示，不退出（用户核心痛点）
         val r3 = press(s); s = r3.first
-        assertTrue(r3.second is BackResult.Toast); trace += "今日返回→提示"
+        assertTrue(r3.second is BackResult.Toast); trace += "面板返回→提示"
         // 2 秒内再按才退出
         val r4 = press(s); s = r4.first
         assertEquals(BackResult.Exit, r4.second); trace += "双击→退出"
 
-        assertEquals(listOf("今日:TODAY", "宝箱:VAULT", "粘贴:REDEEM_INPUT",
-            "返回→宝箱", "返回→今日", "今日返回→提示", "双击→退出"), trace)
+        assertEquals(listOf("面板:FEED", "宝箱:VAULT", "粘贴:REDEEM_INPUT",
+            "返回→宝箱", "返回→面板", "面板返回→提示", "双击→退出"), trace)
     }
 
     @Test fun `超过两秒的两次返回不退出`() {
@@ -67,7 +67,7 @@ class NavRouterTest {
         assertEquals(BackResult.Consumed, r.second); assertNull(s.detail)
         assertEquals(Dest.SETTINGS, s.dest)    // 回到原来的目的地，状态没被销毁
         r = press(s); s = r.first
-        assertEquals(BackResult.Consumed, r.second); assertEquals(Dest.TODAY, s.dest)
+        assertEquals(BackResult.Consumed, r.second); assertEquals(Dest.FEED, s.dest)
     }
 
     @Test fun `任何二级页都只有一层 重复打开不叠加`() {
@@ -81,12 +81,12 @@ class NavRouterTest {
 
     @Test fun `底栏切换一律清掉二级页`() {
         var s = NavRouter.open(NavState(), Detail.BINDING)
-        s = NavRouter.go(s, Dest.APPS)
-        assertNull(s.detail); assertEquals(Dest.APPS, s.dest)
+        s = NavRouter.go(s, Dest.VAULT)
+        assertNull(s.detail); assertEquals(Dest.VAULT, s.dest)
         assertFalse(s.lastBackMs != 0L)
     }
 
-    @Test fun `连续按十次返回 只可能在今日双击时退出`() {
+    @Test fun `连续按十次返回 只可能在默认面板双击时退出`() {
         var s = NavRouter.open(NavRouter.setup(NavRouter.go(NavState(), Dest.FEED), 3), Detail.PANEL)
         var exits = 0
         val seq = mutableListOf<BackResult>()
@@ -102,7 +102,7 @@ class NavRouterTest {
         val i = seq.indexOf(BackResult.Exit)
         assertTrue(i > 0)
         assertTrue(seq[i - 1] is BackResult.Toast)
-        assertEquals(Dest.TODAY, s.dest)
+        assertEquals(Dest.FEED, s.dest)
         assertNull(s.detail)
     }
 }

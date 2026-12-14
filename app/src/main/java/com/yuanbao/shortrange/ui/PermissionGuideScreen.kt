@@ -27,6 +27,7 @@ import com.yuanbao.shortrange.util.RomCompat
  * intent 接口也修对：悬浮窗必须带 `package:` URI 才直达本应用；通知设置必须带
  * `EXTRA_APP_PACKAGE`（+ uid 作 EXTRA_CHANNEL_ID 兜底），否则跳到系统总列表找不到自己。
  * L0 行高统一、状态用色点和对勾，不重复写「已开启 / 未开启」两行字。
+ * ADR-0036 / B25：4/4 拿全后整块收成一行「执行端已就绪」，引导态自动退场。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,13 +75,32 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
 
             Text("L0 · 必给权限", style = SystemTokens.Eyebrow)
-            Card(shape = SystemTokens.ShapeLg,
-                colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
-                Column {
-                    PermRow("无障碍服务", perms.accessibility) { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
-                    PermRow("显示在其他应用上层", perms.overlay) { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
-                    PermRow("使用情况访问", perms.usage) { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
-                    PermRow("通知权限", perms.notifications) { open(Settings.ACTION_APP_NOTIFICATION_SETTINGS) }
+            // ADR-0036 / B25：拿全 4/4 后收成一行「执行端已就绪」，引导态不再常驻 4 行。
+            if (perms.grantedCount == 4) {
+                Card(shape = SystemTokens.ShapeLg,
+                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
+                    ListItem(
+                        headlineContent = { Text("执行端已就绪 · 4/4 已获取",
+                            color = SystemTokens.OnSurface, maxLines = 1) },
+                        supportingContent = { Text("四项必给权限都已拿到",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SystemTokens.OnSurfaceVariant) },
+                        leadingContent = {
+                            Surface(shape = SystemTokens.ShapeFull, color = SystemTokens.Positive,
+                                modifier = Modifier.size(8.dp)) { }
+                        },
+                        trailingContent = { Icon(Icons.Filled.Check, null, tint = SystemTokens.Positive) },
+                        colors = ListItemDefaults.colors(containerColor = SystemTokens.SurfaceLow))
+                }
+            } else {
+                Card(shape = SystemTokens.ShapeLg,
+                    colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
+                    Column {
+                        PermRow("无障碍服务", perms.accessibility) { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+                        PermRow("显示在其他应用上层", perms.overlay) { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
+                        PermRow("使用情况访问", perms.usage) { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+                        PermRow("通知权限", perms.notifications) { open(Settings.ACTION_APP_NOTIFICATION_SETTINGS) }
+                    }
                 }
             }
 

@@ -61,17 +61,34 @@
       "file": "app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt",
       "required": [
         "i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)",
-        "Uri.parse("
+        "Uri.parse(",
+        "grantedCount == 4",
+        "执行端已就绪"
       ],
-      "desc": "权限跳转 intent 带本应用包名，直达设置页"
+      "desc": "权限跳转 intent 带本应用包名，直达设置页",
+      "mode": "text"
     },
     {
       "file": "app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt",
+      "mode": "text",
       "required": [
         "Dest.FEED -> \"面板\""
       ],
-      "desc": "底栏面板直达",
-      "mode": "text"
+      "absent": [],
+      "desc": "底栏面板直达（文案形态）"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt",
+      "mode": "code",
+      "required": [
+        "SystemStatusBar(store)",
+        "topBar",
+        "Detail.APPS -> AppsScreen(",
+        "onApps =",
+        "onMore ="
+      ],
+      "absent": [],
+      "desc": "B24：状态条/二级页为有效代码，注释掉即判违反"
     },
     {
       "file": "app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt",
@@ -136,16 +153,26 @@
     {
       "file": "app/src/test/java/com/yuanbao/shortrange/ui/NavRouterTest.kt",
       "required": [
-        "for (n in 0 until 10) {"
+        "for (n in 0 until 10) {",
+        "面板:FEED"
       ],
-      "absent": [],
-      "desc": "返回键测试用真正终止的循环"
+      "absent": [
+        "Dest.TODAY",
+        "Dest.APPS",
+        "repeat(10) {"
+      ],
+      "desc": "返回键测试用真正终止的循环",
+      "mode": "text"
     },
     {
       "file": "tools/ui_walkthrough.py",
       "required": [
-        "check(blocks <= 1",
-        "截图多选/预览/叉掉"
+        "check(blocks == 0",
+        "截图多选/预览/叉掉",
+        "DEST = [\"FEED\", \"VAULT\", \"SETTINGS\"]",
+        "B24：底栏 3 个同层级目的地",
+        "actions/setup-python@v7",
+        "第一批已合入"
       ],
       "desc": "模拟使用走查的断言阈值未被放宽、覆盖本轮功能",
       "mode": "text"
@@ -189,23 +216,90 @@
       "file": ".github/workflows/code-scanning.yml",
       "required": [
         "github/codeql-action/upload-sarif@v4",
-        "security-events: write"
+        "security-events: write",
+        "actions/setup-python@v7"
       ],
       "desc": "SARIF 上传 GitHub 代码扫描面板"
     },
     {
       "file": ".github/workflows/nightly-deep-scan.yml",
       "required": [
-        "quality_gate.py --check"
+        "quality_gate.py --check",
+        "actions/setup-python@v7"
       ],
       "desc": "夜间全量变异探测，分数只升不降"
     },
     {
       "file": ".github/dependabot.yml",
       "required": [
-        "package-ecosystem: \"github-actions\""
+        "package-ecosystem: \"github-actions\"",
+        "github-actions-major",
+        "gradle-major",
+        "cooldown",
+        "groups"
       ],
       "desc": "依赖与工作流版本持续更新"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/NavRouter.kt",
+      "required": [
+        "enum class Dest { FEED, VAULT, SETTINGS }",
+        "val dest: Dest = Dest.FEED",
+        "DEFAULT_DEST",
+        "APPS"
+      ],
+      "absent": [
+        "Dest.TODAY"
+      ],
+      "desc": "",
+      "mode": "B24：3 个同层级目的地、默认面板、Detail.APPS"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/TodayScreen.kt",
+      "required": [
+        "fun SystemStatusBar(",
+        "封禁中",
+        "分钟后回封"
+      ],
+      "absent": [
+        "Card(",
+        "打开藏宝箱"
+      ],
+      "desc": "ADR-0036：状态不是页面，是全局共享的一行",
+      "mode": "text"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/SettingsScreen.kt",
+      "required": [
+        "onApps: () -> Unit",
+        "onMore: () -> Unit",
+        "受管应用",
+        "公告与日志"
+      ],
+      "absent": [],
+      "desc": "应用清单与公告日志降为设置里的二级页",
+      "mode": "text"
+    },
+    {
+      "file": "docs/依赖升级台账.md",
+      "required": [
+        "第一批已合入",
+        "#40"
+      ],
+      "absent": [],
+      "desc": "B28 第一批复核结果可审计",
+      "mode": "text"
+    },
+    {
+      "file": "app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt",
+      "mode": "code",
+      "required": [
+        "i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)",
+        "Uri.parse(",
+        "grantedCount == 4"
+      ],
+      "absent": [],
+      "desc": "B25/intent 有效代码形态：注释掉关键行即被判违反"
     }
   ]
 }

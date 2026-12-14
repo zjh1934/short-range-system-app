@@ -8,11 +8,11 @@ package com.yuanbao.shortrange.ui
  * 现在由 Activity 层 `OnBackPressedCallback`（官方兼容入口）统一调 `NavRouter.back`，
  * 所有页面状态收进 `NavState`，不再有「多个 BackHandler 谁优先」的不可预测行为。
  */
-enum class Dest { TODAY, VAULT, APPS, FEED, SETTINGS }
-enum class Detail { BINDING, PERMISSIONS, PANEL, SUBMISSION, REDEEM_INPUT, SETUP, MORE }
+enum class Dest { FEED, VAULT, SETTINGS }
+enum class Detail { BINDING, PERMISSIONS, PANEL, SUBMISSION, REDEEM_INPUT, SETUP, MORE, APPS }
 
 data class NavState(
-    val dest: Dest = Dest.TODAY,
+    val dest: Dest = Dest.FEED,
     val detail: Detail? = null,
     val setupStep: Int = 0,
     val submitTaskId: String = "",
@@ -28,6 +28,8 @@ sealed interface BackResult {
 
 object NavRouter {
     private const val DOUBLE_BACK_MS = 2000L
+    /** 终端态默认目的地：宿主主动打开先看「系统这次发了什么」（ADR-0036 / B24）。 */
+    val DEFAULT_DEST: Dest = Dest.FEED
 
     /** 底部导航切换：一律清掉二级页，不允许「页面压页面」。 */
     fun go(state: NavState, dest: Dest): NavState =
@@ -45,7 +47,7 @@ object NavRouter {
         state.copy(setupStep = step.coerceIn(0, 3))
 
     /**
-     * 系统返回键唯一入口。优先级：引导内回退 > 二级页回主壳 > 其他目的地回今日 > 今日双击退出。
+     * 系统返回键唯一入口。优先级：引导内回退 > 二级页回主壳 > 其他目的地回默认面板 > 面板双击退出。
      * 返回新状态与结果；调用方只在 Exit 时 finish()，其余绝不退出。
      */
     fun back(state: NavState, nowMs: Long): Pair<NavState, BackResult> {
@@ -55,8 +57,8 @@ object NavRouter {
         if (state.detail != null) {
             return state.copy(detail = null, lastBackMs = 0L) to BackResult.Consumed
         }
-        if (state.dest != Dest.TODAY) {
-            return state.copy(dest = Dest.TODAY, lastBackMs = 0L) to BackResult.Consumed
+        if (state.dest != DEFAULT_DEST) {
+            return state.copy(dest = DEFAULT_DEST, lastBackMs = 0L) to BackResult.Consumed
         }
         val first = state.lastBackMs == 0L || nowMs - state.lastBackMs >= DOUBLE_BACK_MS
         return if (first) {

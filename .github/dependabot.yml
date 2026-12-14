@@ -1,13 +1,30 @@
-# ADR-0035：依赖与工作流版本持续更新，把「过期」也变成自动上报的问题单
+# ADR-0036：平台分组策略（2026 Dependabot 实践）
+# 首轮冒出 10 个孤立 PR 说明「一依赖一 PR」会变成手工点 10 次；按 semver level 分组，
+# 让平台把同类更新收成可一次复核的批次，再加 cooldown 避免当天发布就进主干。
+# major 一律人工分批（台账 docs/依赖升级台账.md），分组 PR 也不自动合并。
 version: 2
 updates:
   - package-ecosystem: "gradle"
     directory: "/"
     schedule: { interval: "weekly", day: "monday" }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
     labels: ["dependencies", "quality"]
+    groups:
+      gradle-major:
+        patterns: ["*"]
+        update-types: ["version-update:semver-major"]
+      gradle-minor-patch:
+        patterns: ["*"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule: { interval: "weekly", day: "monday" }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
     labels: ["dependencies", "ci"]
+    groups:
+      # Actions 标签都是 major-only，分组 major 才不会把 updates 整个禁掉
+      github-actions-major:
+        patterns: ["*"]
+        update-types: ["version-update:semver-major"]

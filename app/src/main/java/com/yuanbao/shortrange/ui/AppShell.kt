@@ -11,7 +11,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.yuanbao.shortrange.data.SyncStore
 
 /**
- * 应用外壳（ADR-0032 重写）：**所有导航状态来自 Activity 层持有的 `NavState`**。
+ * 应用外壳（ADR-0036 重写）：**所有导航状态来自 Activity 层持有的 `NavState`**；
+ * 底栏收成 3 个同一层级的顶层目的地（面板/藏宝箱/设置），默认面板。
+ * 状态条全局共享，应用清单与公告日志降为二级页（M3 官方导航列分层）。
  *
  * 不再在 Compose 里注册 BackHandler：官方说明多个 enabled handler 只有「最后组合的那个」生效，
  * 且 manifest 未显式 opt-in 预测式返回时 OnBackInvokedCallback 会被系统忽略 → 用户实测
@@ -35,6 +37,10 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
     Scaffold(
         containerColor = SystemTokens.Page,
         snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            // ADR-0036：状态不是页面，是三个目的地共享的一行（底栏可见时才显示）
+            if (NavRouter.showBottomBar(nav)) SystemStatusBar(store)
+        },
         bottomBar = {
             if (NavRouter.showBottomBar(nav)) {
                 NavigationBar(containerColor = SystemTokens.SurfaceLow) {
@@ -61,21 +67,18 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
         Box(Modifier.padding(pad)) {
             when (val d = nav.detail) {
                 null -> when (nav.dest) {
-                    Dest.TODAY -> TodayScreen(store = store,
-                        onVault = { go(Dest.VAULT) },
-                        onMore = { open(Detail.MORE) }, onMessage = onMessage)
-                    Dest.VAULT -> VaultScreen(store = store,
-                        onPaste = { open(Detail.REDEEM_INPUT) }, onMessage = onMessage)
-                    Dest.APPS -> AppsScreen(store = store, onMessage = onMessage)
                     Dest.FEED -> FeedScreen(store = store,
                         onOpenPanel = { open(Detail.PANEL) }, onSync = onSync,
                         onMessage = onMessage)
+                    Dest.VAULT -> VaultScreen(store = store,
+                        onPaste = { open(Detail.REDEEM_INPUT) }, onMessage = onMessage)
                     Dest.SETTINGS -> SettingsScreen(store = store,
                         onBinding = { open(Detail.BINDING, expandLogs = false) },
                         onLogBinding = { open(Detail.BINDING, expandLogs = true) },
                         onPermissions = { open(Detail.PERMISSIONS) },
                         onSetup = { setup() }, onUploadLogs = onUploadLogs,
                         onOpenPanel = { open(Detail.PANEL) },
+                        onApps = { open(Detail.APPS) }, onMore = { open(Detail.MORE) },
                         onSync = onSync, onMessage = onMessage)
                 }
                 Detail.BINDING -> BindingScreen(store = store,
@@ -96,6 +99,7 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
                 Detail.SETUP -> SetupFlow(store = store, step = nav.setupStep,
                     onStep = { onNav(NavRouter.setupStep(nav, it)) },
                     onFinish = { close() }, onMessage = onMessage)
+                Detail.APPS -> AppsScreen(store = store, onMessage = onMessage)
                 Detail.MORE -> MoreScreen(store = store, onBack = { close() },
                     onFeed = { go(Dest.FEED) }, onOpenPanel = { open(Detail.PANEL) },
                     onSync = onSync, onMessage = onMessage)
@@ -107,13 +111,10 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
 // ADR-0032：Dest 枚举定义在纯 Kotlin 的 NavRouter.kt（可被 JVM 单测引用）；
 // 图标与文案是 Compose 层关注点，用扩展函数挂上去，避免同包 private enum 重名导致编译错误。
 private fun Dest.label(): String = when (this) {
-    Dest.TODAY -> "今日"; Dest.VAULT -> "藏宝箱"; Dest.APPS -> "应用"
-    Dest.FEED -> "面板"; Dest.SETTINGS -> "设置"
+    Dest.FEED -> "面板"; Dest.VAULT -> "藏宝箱"; Dest.SETTINGS -> "设置"
 }
 private fun Dest.icon(selected: Boolean): ImageVector = when (this) {
-    Dest.TODAY -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
-    Dest.VAULT -> if (selected) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
-    Dest.APPS -> if (selected) Icons.Filled.Apps else Icons.Outlined.Apps
     Dest.FEED -> if (selected) Icons.Filled.Article else Icons.Outlined.Article
+    Dest.VAULT -> if (selected) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
     Dest.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
 }
