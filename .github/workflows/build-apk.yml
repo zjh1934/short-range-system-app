@@ -107,11 +107,20 @@ jobs:
             gh release create "$TAG" artifacts/short-range-system.apk artifacts/SHA256SUMS.txt \
               --title "短距离系统 $VNAME" --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
-          # ADR-0019：把带 enclosure 的 feed 也作为 release asset 上传，
-          # 于是 /releases/latest/download/release.atom 与 APK 同一通道、无第三方缓存。
-          python3 tools/update_release_feed.py
-          gh release upload "$TAG" feeds/release.atom#release.atom --clobber
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Publish feed asset (best effort)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # ADR-0019/0020：把带 enclosure 的 feed 也挂到本次 Release，
+          # 使 /releases/latest/download/release.atom 与 APK 同通道、无第三方缓存。
+          # 独立 best-effort 步骤：feed 生成或上传失败不影响 APK 已发布这一事实。
+          python3 tools/update_release_feed.py
+          gh release upload "$TAG" feeds/release.atom --clobber
+          echo "feed asset 已挂到 $TAG"
       - name: Regenerate APK Atom feed with enclosure
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
