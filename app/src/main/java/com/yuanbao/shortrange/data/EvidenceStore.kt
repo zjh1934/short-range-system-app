@@ -14,11 +14,12 @@ object EvidenceStore {
     fun dir(ctx: Context): File = File(ctx.applicationContext.filesDir, "evidence").apply { mkdirs() }
 
     /** 返回私有文件名；失败返回 null，UI 如实提示。 */
-    fun copyFrom(ctx: Context, uri: Uri, submissionId: String): String? = runCatching {
+    /** index 让一次提交的多张截图各占一个文件，不再互相覆盖（ADR-0033）。 */
+    fun copyFrom(ctx: Context, uri: Uri, submissionId: String, index: Int = 0): String? = runCatching {
         val input = ctx.contentResolver.openInputStream(uri) ?: return null
         val bytes = input.use { it.readBytes() }
         if (bytes.isEmpty()) return null
-        val name = submissionId + "-shot.jpg"
+        val name = submissionId + "-shot" + (if (index == 0) "" else index.toString()) + ".jpg"
         File(dir(ctx), name).writeBytes(if (bytes.size > MAX_BYTES) bytes.copyOf(MAX_BYTES) else bytes)
         name
     }.getOrNull()

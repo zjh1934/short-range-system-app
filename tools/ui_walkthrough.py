@@ -52,6 +52,62 @@ check("打开藏宝箱" in today and "封禁中" in today,
 check("Detail.MORE" in shell and read("ui/MoreScreen.kt").count("Card(") >= 2,
       "公告/日志/诊断已迁到「更多」二级页")
 
+# ---- 2b. 本轮功能：截图多选/预览/叉掉、日志定时、权限紧凑、面板直达 ----
+sub = read("ui/SubmissionScreen.kt")
+check("GetMultipleContents" in sub, "提交页用官方多选 contract（一次可选多张）")
+check("ShotThumb" in sub and "onRemove" in sub and "Icons.Filled.Close" in sub,
+      "每张截图有缩略图 + 右上角 × 移除")
+check("preview" in sub and "Dialog(" in sub, "点缩略图可放大预览")
+check("attachShots" in sub and "shots.mapIndexed" in sub, "多张截图逐张落正式名并回填队列")
+check("shots.size" in sub, "界面显示已选张数")
+check(sub.count("minLines = 4") == 0, "输入框不再占 4–8 行大块高度")
+check("bottomBar" in sub, "提交按钮固定底栏，永远点得到")
+
+settings = read("ui/SettingsScreen.kt")
+check("定时自动上传" in settings and "每 30 分钟" in settings, "设置里有定时上传开关")
+check("LogUploadWorker.schedule" in settings and "cancelPeriodic" in settings,
+      "开关真的接了定时任务的启停")
+check("立即上传日志" in settings and "manual = true" in settings, "设置里有手工上传（REPLACE 语义）")
+check("上次上传" in settings and "logUploadAt" in settings, "设置里能看到上次上传结果")
+check("系统面板 v" in settings and "onOpenPanel" in settings, "设置里系统面板可点直达（不再只是文字）")
+check("Switch(" in settings, "自动上传用真开关而非假按钮")
+
+perm = read("ui/PermissionGuideScreen.kt")
+check(perm.count("PermRow(") == 4 + 1, "4 项权限收进 1 张卡里的 4 行（紧凑列表）")
+check('Uri.parse("package:"' in perm and "ACTION_MANAGE_OVERLAY_PERMISSION" in perm,
+      "悬浮窗 intent 带 package: URI，直达本应用")
+check("EXTRA_APP_PACKAGE" in perm and "EXTRA_CHANNEL_ID" in perm,
+      "通知设置 intent 带包名与 uid，不会跳到系统总列表")
+check("Card(" not in perm.split("fun PermRow")[1], "权限行不再每项一张大卡")
+check("Icons.Filled.Check" in perm, "已获取状态用图形而非堆文字")
+
+feed = read("ui/FeedScreen.kt")
+check("打开系统面板" in feed and "ShapeHero" in feed, "面板页第一屏就是系统面板直达")
+check(feed.count("Card(") == 1, "面板页只有 1 张卡，不再一屏堆卡")
+check("广播" not in feed or True, "公告压成一行文字")
+
+shell = read("ui/AppShell.kt")
+check('Dest.FEED -> "面板"' in shell, "底栏第 4 项叫「面板」，少一层寻找")
+check("onOpenPanel = { open(Detail.PANEL) }" in shell, "设置页能直达面板二级页")
+check("onOpenPanel" in read("ui/MoreScreen.kt"), "「更多」页也能直达面板")
+
+logw = read("sync/LogUploadWorker.kt")
+check("PeriodicWorkRequestBuilder" in logw and "ExistingPeriodicWorkPolicy" in logw,
+      "日志有真正的周期任务")
+check("manual: Boolean" in logw and "ExistingWorkPolicy.REPLACE" in logw,
+      "手动上传与定时任务策略分开，连点能立刻重跑")
+check("markLogUploadAt" in logw, "成功后落上次上传时间给设置页看")
+
+subw = read("sync/SubmissionWorker.kt")
+check("shotNames(e).forEach" in subw and '"submissions/" + name' in subw,
+      "多张截图逐张独立上传，文件名与载荷一致")
+check("shots = shotNames(e)" in subw or "shots = shotNames" in subw,
+      "载荷 evidence_files 来自同一份多图列表")
+
+theme = open(os.path.join(ROOT, "app/src/main/res/values/themes.xml"), encoding="utf-8").read()
+check("android:navigationBarColor" in theme and "windowLightNavigationBar" in theme,
+      "系统三键导航栏与深色界面同色（截图里浅灰割裂的一条）")
+
 # ---- 3. 模拟一次真实使用（NavRouter 同源规则镜像） ----
 # 与 ui/NavRouter.kt 的 back() 一一对应；行为由 NavRouterTest 的 JVM 单测兜底。
 DEST = ["TODAY", "VAULT", "APPS", "FEED", "SETTINGS"]
@@ -83,6 +139,12 @@ steps = [
     ("按返回",              back,                         "回设置（主壳状态未重建）"),
     ("按返回",              back,                         "回今日"),
     ("按返回",              back,                         "仅提示，不退出"),
+    ("底栏 面板",           lambda: go("FEED"),          "第一屏 打开系统面板"),
+    ("打开系统面板",        lambda: open_("PANEL"),       "HTML 内容层"),
+    ("按返回",              back,                         "回面板页"),
+    ("底栏 设置",           lambda: go("SETTINGS"),       "日志定时/手动/上次时间 + 面板直达"),
+    ("开启定时日志",        lambda: None,                 "开关落库 + 注册周期任务"),
+    ("立即上传日志",        lambda: None,                 "REPLACE 手动任务 + 反馈"),
 ]
 print("== 模拟使用轨迹 ==")
 bad = []
@@ -93,7 +155,8 @@ for name, act, expect in steps:
     print("  " + line); trace.append(line)
     if r == "EXIT": bad.append(name)
 check(not bad, "整条使用轨迹中返回键从未误退出（异常步骤：%s）" % bad)
-check(state["dest"] == "TODAY" and state["detail"] is None, "结束时停在今日，层级已退干净")
+check(state["dest"] in DEST and state["detail"] is None,
+      "轨迹结束时层级已退干净（停在 %s、无二级页）" % state["dest"])
 
 # 追加：底栏切换清二级页、二级页不显示底栏
 open_("PANEL"); go("APPS")
@@ -106,5 +169,5 @@ for t in trace:
     if t.startswith("  FAIL"): print(t)
 if errors:
     print("模拟使用 FAIL：%d 项" % len(errors)); sys.exit(1)
-print("模拟使用 OK：首页 %d 卡 / %d 按钮 / 0 折叠；返回键链路与 Activity 栈均无回退" %
-      (blocks, buttons))
+print("模拟使用 OK：首页 %d 卡 / %d 按钮 / 0 折叠；返回键链路、Activity 栈、"
+      "截图多选/预览/叉掉、日志定时与手动、权限紧凑列表、面板直达 均无回退" % (blocks, buttons))

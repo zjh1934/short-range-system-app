@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         GuardHealthWorker.schedule(this)
         GuardianService.start(this)
         LogUploadWorker.enqueue(this)
+        LogUploadWorker.schedule(this)
         InventoryWorker.enqueue(this)
         ShizukuBackend.register { com.yuanbao.shortrange.data.RefreshBus.bump() }
 

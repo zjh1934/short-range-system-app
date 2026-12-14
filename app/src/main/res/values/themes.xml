@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ShortRange" parent="android:Theme.Material.NoActionBar" />
+    <!-- ADR-0033：深色系统三键导航栏与状态栏同色，不再出现浅灰割裂的一条 -->
+    <style name="Theme.ShortRange" parent="android:Theme.Material.NoActionBar">
+        <item name="android:navigationBarColor">#FF191F28</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#FF0F131A</item>
+    </style>
 </resources>

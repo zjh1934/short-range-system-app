@@ -2,27 +2,39 @@ package com.yuanbao.shortrange.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.BackendManager
+import com.yuanbao.shortrange.sync.LogUploadWorker
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/** 设置：M3 分组列表 + 可折叠诊断，工程细节不进一级信息层。 */
+/**
+ * 设置（ADR-0033 重做）：把「详细日志」收成一个完整分组——自动定时上传开关、
+ * 立即上传、上次成功时间、日志令牌，不再只有一个干巴巴的「上传日志」行。
+ * 「内容」分组里的系统面板改成可点击直达（之前只有文字，面板藏得深）。
+ * 工程解释性长句全部下沉到折叠的诊断区。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> Unit,
                    onPermissions: () -> Unit, onSetup: () -> Unit, onUploadLogs: () -> Unit,
-                   onSync: () -> Unit, onMessage: (String) -> Unit) {
+                   onOpenPanel: () -> Unit, onSync: () -> Unit, onMessage: (String) -> Unit) {
+    val ctx = LocalContext.current
     val refresh = rememberAppRefresh()
     val snap = remember(refresh) { store.snapshot() }
     var diag by remember { mutableStateOf(false) }
+    var autoLog by remember(refresh) { mutableStateOf(store.autoLogUpload()) }
+    val lastAt = remember(refresh) { store.logUploadAt() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
@@ -38,24 +50,55 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> 
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
             Column {
                 SettingsItem("只读令牌", store.tokenMasked(), onBinding)
-                SettingsItem("日志令牌", store.logTokenMasked(), onLogBinding)
                 SettingsItem("执行端权限", "权限与进阶能力", onPermissions)
-                SettingsItem("上传日志", "把本机日志送到中转仓", onUploadLogs)
                 SettingsItem("接收系统指令", "立刻拉一次权威快照", onSync)
                 SettingsItem("重看引导", "三步说明，随时可以再看一次", onSetup)
+            }
+        }
+
+        Text("详细日志", style = SystemTokens.Eyebrow)
+        Card(shape = SystemTokens.ShapeLg,
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
+            Column {
+                ListItem(
+                    headlineContent = { Text("定时自动上传", color = SystemTokens.OnSurface) },
+                    supportingContent = {
+                        Text("每 30 分钟一次 · 联网才发",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SystemTokens.OnSurfaceVariant)
+                    },
+                    trailingContent = {
+                        Switch(checked = autoLog, onCheckedChange = { on ->
+                            autoLog = on
+                            store.setAutoLogUpload(on)
+                            if (on) LogUploadWorker.schedule(ctx) else LogUploadWorker.cancelPeriodic(ctx)
+                            onMessage(if (on) "叮——详细日志已开启定时上传" else "叮——已关闭定时上传，仍可手动上传")
+                        })
+                    },
+                    colors = ListItemDefaults.colors(containerColor = SystemTokens.SurfaceLow))
+                SettingsItem("立即上传日志", "把本机日志送到中转仓", {
+                    LogUploadWorker.enqueue(ctx, manual = true)
+                    onUploadLogs()
+                })
+                SettingsItem("日志令牌", store.logTokenMasked(), onLogBinding)
+                ListItem(
+                    headlineContent = { Text("上次上传", color = SystemTokens.OnSurface) },
+                    supportingContent = {
+                        Text(if (lastAt == 0L) "还没有成功上传过"
+                             else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(lastAt)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SystemTokens.OnSurfaceVariant)
+                    },
+                    colors = ListItemDefaults.colors(containerColor = SystemTokens.SurfaceLow))
             }
         }
 
         Text("内容", style = SystemTokens.Eyebrow)
         Card(shape = SystemTokens.ShapeLg,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
-            Column(Modifier.padding(SystemTokens.Space4)) {
-                Text("系统面板 v" + (snap?.panel?.version ?: 0),
-                    style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
-                Text("内容层由系统下发，改内容不发版。",
-                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                Text("本应用不创建 VPN，不影响您常驻的网络工具；放行与到期回封走无障碍 + 高权限执行端。",
-                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+            Column {
+                SettingsItem("系统面板 v" + (snap?.panel?.version ?: 0),
+                    "打开系统下发的内容层", onOpenPanel)
             }
         }
 
@@ -72,8 +115,9 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> 
                     Text("快照 V" + (snap?.version ?: 0) + " · 面板 v" + (snap?.panel?.version ?: 0)
                         + " · 受管包 " + store.managedPackages().size + " 个",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-                    Text("后端 " + BackendManager.label(currentBackend())
-                        + " · ETag " + store.etag().take(12),
+                    Text("后端 " + BackendManager.label(currentBackend()),
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Text("内容层由系统下发，改内容不发版。本应用不创建 VPN，不影响常驻网络工具；放行与到期回封走无障碍 + 高权限执行端。",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 }
             }
@@ -84,7 +128,7 @@ fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onLogBinding: () -> 
 /** ADR-0027：诊断区读真实权限状态，不再用 select(false,false,true) 硬编码后端。 */
 @Composable
 private fun currentBackend(): com.yuanbao.shortrange.engine.Backend {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val p = readPermissions(ctx)
     return BackendManager.select(
         deviceOwner = com.yuanbao.shortrange.engine.DeviceOwnerBackend.state(ctx)

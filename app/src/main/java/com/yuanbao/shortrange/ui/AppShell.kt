@@ -75,6 +75,7 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
                         onLogBinding = { open(Detail.BINDING, expandLogs = true) },
                         onPermissions = { open(Detail.PERMISSIONS) },
                         onSetup = { setup() }, onUploadLogs = onUploadLogs,
+                        onOpenPanel = { open(Detail.PANEL) },
                         onSync = onSync, onMessage = onMessage)
                 }
                 Detail.BINDING -> BindingScreen(store = store,
@@ -96,7 +97,8 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
                     onStep = { onNav(NavRouter.setupStep(nav, it)) },
                     onFinish = { close() }, onMessage = onMessage)
                 Detail.MORE -> MoreScreen(store = store, onBack = { close() },
-                    onFeed = { go(Dest.FEED) }, onSync = onSync, onMessage = onMessage)
+                    onFeed = { go(Dest.FEED) }, onOpenPanel = { open(Detail.PANEL) },
+                    onSync = onSync, onMessage = onMessage)
             }
         }
     }
@@ -106,7 +108,7 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
 // 图标与文案是 Compose 层关注点，用扩展函数挂上去，避免同包 private enum 重名导致编译错误。
 private fun Dest.label(): String = when (this) {
     Dest.TODAY -> "今日"; Dest.VAULT -> "藏宝箱"; Dest.APPS -> "应用"
-    Dest.FEED -> "动态"; Dest.SETTINGS -> "设置"
+    Dest.FEED -> "面板"; Dest.SETTINGS -> "设置"
 }
 private fun Dest.icon(selected: Boolean): ImageVector = when (this) {
     Dest.TODAY -> if (selected) Icons.Filled.Home else Icons.Outlined.Home

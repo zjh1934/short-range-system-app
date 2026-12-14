@@ -20,7 +20,7 @@ import com.yuanbao.shortrange.engine.BackendManager
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(store: SyncStore, onBack: () -> Unit, onFeed: () -> Unit,
-               onSync: () -> Unit, onMessage: (String) -> Unit) {
+               onOpenPanel: () -> Unit, onSync: () -> Unit, onMessage: (String) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val refresh = rememberAppRefresh()
     val snap = remember(refresh) { store.snapshot() }
@@ -97,9 +97,11 @@ fun MoreScreen(store: SyncStore, onBack: () -> Unit, onFeed: () -> Unit,
                 }
             }
 
+            Button(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
+                modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("打开系统面板") }
             Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
-                Button(onClick = onFeed, shape = SystemTokens.ShapeFull,
-                    modifier = Modifier.weight(1f).height(48.dp)) { Text("看动态") }
+                FilledTonalButton(onClick = onFeed, shape = SystemTokens.ShapeFull,
+                    modifier = Modifier.weight(1f).height(48.dp)) { Text("公告") }
                 FilledTonalButton(onClick = { onSync(); onMessage(SystemCopy.syncRequested()) },
                     shape = SystemTokens.ShapeFull,
                     modifier = Modifier.weight(1f).height(48.dp)) { Text("接收指令") }

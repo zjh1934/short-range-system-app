@@ -169,6 +169,12 @@ class SyncStore(context: Context) {
     fun lastSyncFailureAlertAt(): Long = p.getLong(KEY_LAST_FAIL_ALERT, 0L)
     fun markSyncFailureAlert() = p.edit().putLong(KEY_LAST_FAIL_ALERT, System.currentTimeMillis()).apply()
 
+    /** ADR-0033：详细日志的自动上传开关与上次成功时间，设置页是唯一入口。 */
+    fun autoLogUpload(): Boolean = p.getBoolean(KEY_AUTO_LOG, true)
+    fun setAutoLogUpload(on: Boolean) = p.edit().putBoolean(KEY_AUTO_LOG, on).apply()
+    fun logUploadAt(): Long = p.getLong(KEY_LOG_UPLOAD_AT, 0L)
+    fun markLogUploadAt() = p.edit().putLong(KEY_LOG_UPLOAD_AT, System.currentTimeMillis()).apply()
+
     companion object {
         private const val KEY_ETAG = "etag"; private const val KEY_VERSION = "version"
         private const val KEY_SNAPSHOT = "snapshot"; private const val KEY_TOKEN = "pat"
@@ -192,6 +198,8 @@ class SyncStore(context: Context) {
         private const val KEY_SETUP_DONE = "setup_done"
         private const val KEY_SETUP_STEP = "setup_step"
         private const val KEY_SETUP_SKIPPED = "setup_skipped"
+        private const val KEY_AUTO_LOG = "auto_log_upload"
+        private const val KEY_LOG_UPLOAD_AT = "log_upload_at"
         const val RELAY_OWNER = "zjh1934"
         const val RELAY_REPO = "short-range-system-relay"
     }

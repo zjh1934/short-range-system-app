@@ -45,16 +45,15 @@ fun TodayScreen(store: SyncStore, onVault: () -> Unit, onMore: () -> Unit,
         .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space6),
         verticalArrangement = Arrangement.spacedBy(SystemTokens.Space4)) {
 
-        // 唯一信息行：不占卡片
-        Text("执行端 " + perms.grantedCount + "/4 · " + backend,
-            style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
-
-        // 唯一 hero
+        // 唯一 hero（状态并进卡片 eyebrow，首页不再单独占一行文字块）
         Card(shape = SystemTokens.ShapeHero,
             colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(SystemTokens.Space6),
                 horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("执行端 " + perms.grantedCount + "/4 · " + backend,
+                    style = SystemTokens.Eyebrow, color = SystemTokens.OnSurfaceVariant)
+                Spacer(Modifier.height(SystemTokens.Space2))
                 if (top == null) {
                     Text("封禁中", style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
@@ -86,7 +85,7 @@ fun TodayScreen(store: SyncStore, onVault: () -> Unit, onMore: () -> Unit,
 
         // 次级动作：轻量文本按钮，不占卡、不折叠
         TextButton(onClick = onMore, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("更多 · 公告与日志", color = SystemTokens.OnSurfaceVariant,
+            Text("更多 · 面板、公告与日志", color = SystemTokens.OnSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
         }
     }

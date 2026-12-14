@@ -232,3 +232,15 @@ commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
 2. docs-check 的 ADR-0025 旧断言仍 grep `AppShell` 里的 `BackHandler(enabled = true)` → 改为 grep `MainActivity` 的 `NavRouter.back`。
 
 防回退：`tools/local_check.py` 新增跨文件同名 enum 扫描，这类错误在推送前红灯。
+
+## 2026-12-14 · ADR-0033 六张真机截图一次改完
+
+**先定结构判断**：宿主主动打开频次应趋近于零，唯一高频界面是「被拦那一秒」的遮罩；五平级 tab 把诊断面与动作面混在一层才是「主次不分」的根。分成拦截态 / 终端态，并把没做完的三条明确记成 B23–B25，不假装完成。
+
+- **证据选择器**：`GetMultipleContents` 多选 + `EvidenceStore.copyFrom(index)` 不覆盖 + `SubmissionOutbox.shots` + `SubmissionPayload.evidence_files` 多项 + `SubmissionWorker` 逐张独立 PUT；UI 缩略图 / 右上角 × / 点开 Dialog 放大 / 固定底栏 / 真 loading。抽象为通用组件，供遮罩内交作业复用。
+- **日志无声化**：`PeriodicWorkRequestBuilder(30min)` + KEEP 定时、`enqueue(manual=true)` REPLACE 手动、`markLogUploadAt()` 上次成功；设置页独立分组只暴露开关/立即上传/令牌/上次时间，不展示日志内容。删掉旧的单行「上传日志」。
+- **权限引导态**：4 项 L0 收进 1 张卡 4 行 `PermRow`；修真缺陷——悬浮窗 intent 补 `package:` URI、通知设置补 `EXTRA_APP_PACKAGE` + uid。进阶与 ROM 白名单同样紧凑化。
+- **面板直达**：底栏第 4 项改「面板」，`FeedScreen` 重写为一块 hero + 唯一「打开系统面板」；公告与系统之手压成一行文字；设置页与「更多」页均可直达。
+- **首页/兑换页/系统栏**：首页状态并进 hero eyebrow；兑换页输入框压到 2–4 行、按钮固定底栏、粘贴即时反馈、禁用态给原因；`themes.xml` 深色导航栏消掉浅灰割裂带。
+- **验证**：走查扩到 18 步并覆盖本轮全部结构约束；`local_check` 加 14 个新增符号 import 防回退与结构硬断言，修 `remember key` 形参假阳性；`NavRouterTest` 连续返回测试改成正确语义；docs-check 的 `VAULT(` 旧断言改 `Dest.VAULT`。
+- **上轮红灯复盘**：commit `90bd681` 双红真因是 docs-check 里 ADR-0031 的 `VAULT(` grep 与新枚举不符、以及 `连续按十次返回` 单测语义错误（真实用户退出后不会再按），均已修且加防回退。

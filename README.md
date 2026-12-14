@@ -6,7 +6,7 @@
 
 - **本仓公开**：Android 源码、工程文件、设计与调研。
 - **控制仓私密**：`short-range-system-relay`（私有），存 `state.json` 权威快照、任务与审核归档。公开仓不含任何凭据、私钥或用户数据。
-- **当前阶段**：ADR-0032 返回键真因修复、单实例栈、首页去冗余与模拟使用走查；真机走查待做，见 `STATE.md`。
+- **当前阶段**：ADR-0033 六张真机截图一次改完（多图证据、日志定时/手动、权限紧凑行、面板直达、深色系统栏），18 步模拟走查；结构欠账 B23–B25 与真机走查见 `STATE.md`。
 
 ## 固定身份（升级不卸载重装）
 
@@ -70,7 +70,7 @@ GitHub Actions `build-apk.yml`：单测 + `assembleRelease` + aapt 包名断言 
 
 ## 工程文件索引（只信文件，不信上下文）
 
-`AGENTS.md` / `PROJECT.md` / `STATE.md` / `MEMORY.md` / `DECISIONS.md` + `docs/adr/`（0001–0032）、`CHANGELOG.md`、`docs/code-provenance.md`、`docs/implementation-notes.md`、设计层 7 份、`docs/research/`、`docs/plans/`。
+`AGENTS.md` / `PROJECT.md` / `STATE.md` / `MEMORY.md` / `DECISIONS.md` + `docs/adr/`（0001–0033）、`CHANGELOG.md`、`docs/code-provenance.md`、`docs/implementation-notes.md`、设计层 7 份、`docs/research/`、`docs/plans/`。
 
 ## 边界
 

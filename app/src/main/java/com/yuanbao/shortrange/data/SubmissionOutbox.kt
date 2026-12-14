@@ -16,8 +16,10 @@ object SubmissionOutbox {
         val taskId: String,
         val json: String,
         val createdAt: Long,
-        /** 截图证据的私有文件名；空表示纯文字提交。 */
-        val shotName: String = ""
+        /** 旧版单张截图名，保留只为兼容已在队列里的旧记录。 */
+        val shotName: String = "",
+        /** ADR-0033：一次提交可带多张截图，逐张上传、逐张可删。 */
+        val shots: List<String> = emptyList()
     )
 
     private const val KEY = "submission_outbox"
@@ -43,8 +45,14 @@ object SubmissionOutbox {
     }
 
     /** 截图是在 enqueue 之后才落好正式名的，回填到同一条队列记录。 */
-    fun attachShot(ctx: Context, id: String, shotName: String) {
-        val list = pending(ctx).map { if (it.submissionId == id) it.copy(shotName = shotName) else it }
+    fun attachShot(ctx: Context, id: String, shotName: String) = attachShots(ctx, id, listOf(shotName))
+
+    /** 截图在 enqueue 之后才落好正式名，一次性回填同一条队列记录。 */
+    fun attachShots(ctx: Context, id: String, names: List<String>) {
+        val list = pending(ctx).map {
+            if (it.submissionId == id) it.copy(shots = names, shotName = names.firstOrNull() ?: "")
+            else it
+        }
         prefs(ctx).edit().putString(KEY, SnapshotJson.encodeToString(list)).apply()
     }
 

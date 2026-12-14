@@ -89,9 +89,17 @@ class NavRouterTest {
     @Test fun `连续按十次返回 只可能在今日双击时退出`() {
         var s = NavRouter.open(NavRouter.setup(NavRouter.go(NavState(), Dest.FEED), 3), Detail.PANEL)
         var exits = 0
-        repeat(10) { val r = press(s); s = r.first; if (r.second == BackResult.Exit) exits++ }
-        // 前面若干步把层级退干净，之后每次都是「提示 / 双击退出」交替，不应出现意外闪退
-        assertTrue(exits <= 1)
+        val seq = mutableListOf<BackResult>()
+        repeat(10) {
+            val r = press(s); s = r.first; seq += r.second
+            if (r.second == BackResult.Exit) { exits++; return@repeat }
+        }
+        // 真实用户一旦退出就离开应用，不会再继续按；整条序列里退出只能出现一次，
+        // 且它的前一个动作必须是「再按一次返回键退出」的提示，绝不可能是误退出。
+        assertEquals(1, exits)
+        val i = seq.indexOf(BackResult.Exit)
+        assertTrue(i > 0)
+        assertTrue(seq[i - 1] is BackResult.Toast)
         assertEquals(Dest.TODAY, s.dest)
         assertNull(s.detail)
     }

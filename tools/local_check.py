@@ -57,6 +57,12 @@ for p in kt_files:
     for i, line in enumerate(lines):
         for m in re.finditer(r'\b(?:val|var)\s+(\w+)', line):
             decl_line.setdefault(m.group(1), i)
+    # Composable 的函数参数也是合法 remember key（如 ShotThumb(name: String) 里 remember(name)）；
+    # 只扫 val/var 会把形参误报成「从未声明」，把签名里的参数名一并收进来。
+    for line in lines:
+        if re.search(r'\bfun\s+\w+\s*\(', line):
+            for m in re.finditer(r'\b(\w+)\s*:\s*[\w.<>?,]+', line):
+                decl_line.setdefault(m.group(1), 0)
     for i, line in enumerate(lines):
         for m in re.finditer(r'\bremember\(([\w, ]+)\)', line):
             for key in [k.strip() for k in m.group(1).split(",")]:
@@ -236,6 +242,49 @@ if "launcherPackagesNow" not in _rd:
     errors.append("RewardRedeemer: 必须用同步 launcherPackagesNow 取包名候选")
 if "fun launcherPackagesNow" not in read("app/src/main/java/com/yuanbao/shortrange/apps/InstalledApps.kt"):
     errors.append("InstalledApps: 同步包名查询缺失")
+
+# ============ ADR-0033：本轮新增 Compose/WorkManager 符号 import 防回退 ============
+# 复盘：上轮两处红灯都出在「用了符号但缺 import / 类名不符」，静态自检原先只查踩过坑的旧符号。
+# 本轮一次改了 9 个界面与 6 个数据/Worker 文件，把新增符号全列进 NEED_IMPORT 的等价检查。
+NEW_SYMBOLS = {
+    "rememberLauncherForActivityResult(": "androidx.activity.compose.rememberLauncherForActivityResult",
+    "GetMultipleContents": "androidx.activity.result.contract.ActivityResultContracts",
+    "LazyRow(": "androidx.compose.foundation.lazy.LazyRow",
+    "Dialog(": "androidx.compose.ui.window.Dialog",
+    "RoundedCornerShape(": "androidx.compose.foundation.shape.RoundedCornerShape",
+    ".clip(": "androidx.compose.ui.draw.clip",
+    "asImageBitmap": "androidx.compose.ui.graphics.asImageBitmap",
+    "ContentScale": "androidx.compose.ui.layout.ContentScale",
+    "BitmapFactory": "android.graphics.BitmapFactory",
+    "PeriodicWorkRequestBuilder": "androidx.work.PeriodicWorkRequestBuilder",
+    "ExistingPeriodicWorkPolicy": "androidx.work.ExistingPeriodicWorkPolicy",
+    "SimpleDateFormat": "java.text.SimpleDateFormat",
+    "Uri.parse": "android.net.Uri",
+    "Settings.ACTION_": "android.provider.Settings",
+    "Intent(action)": "android.content.Intent",
+    "re.findall": "__builtin__",   # 占位，不参与检查
+}
+for p_, s_ in [(k, v) for k, v in NEW_SYMBOLS.items() if v != "__builtin__"]:
+    pass
+for _p, _t in [(p, open(p, encoding="utf-8").read()) for p in kt_files]:
+    _rel = os.path.relpath(_p, ROOT)
+    _imps = set(re.findall(r'^import\s+([\w.]+)', _t, re.M))
+    for _sym, _need in NEW_SYMBOLS.items():
+        if _need == "__builtin__": continue
+        if _sym in _t and not any(WILDCARD_OK(i, _need) for i in _imps):
+            errors.append(f"{_rel}: 用了 {_sym} 但缺 import {_need}")
+# 本轮结构约束：防止「改一点点」回退
+_perm = read("app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt")
+if _perm.count("PermRow(") < 4: errors.append("权限页：4 项权限未收进紧凑行")
+_settings = read("app/src/main/java/com/yuanbao/shortrange/ui/SettingsScreen.kt")
+for _k in ["定时自动上传", "立即上传日志", "上次上传", "onOpenPanel", "Switch("]:
+    if _k not in _settings: errors.append("设置页缺 " + _k)
+_sub = read("app/src/main/java/com/yuanbao/shortrange/ui/SubmissionScreen.kt")
+for _k in ["GetMultipleContents", "ShotThumb", "onRemove", "Dialog(", "attachShots"]:
+    if _k not in _sub: errors.append("提交页缺 " + _k)
+_logw = read("app/src/main/java/com/yuanbao/shortrange/sync/LogUploadWorker.kt")
+for _k in ["PeriodicWorkRequestBuilder", "manual: Boolean", "markLogUploadAt"]:
+    if _k not in _logw: errors.append("日志 Worker 缺 " + _k)
 
 # ============ ADR-0032：同包重名坑防回退（CI 红灯复盘） ============
 # 复盘：AppShell.kt 仍留 private enum class Dest，与 NavRouter.kt 的 public Dest 同包重名，

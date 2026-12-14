@@ -20,6 +20,7 @@ object SubmissionPayload {
         submittedAt: String,
         client: String,
         shotName: String = "",
+        shots: List<String> = emptyList(),
         usage: UsageEvidence.Report? = null
     ): String {
         val flags = permissionFlags.entries.joinToString(",") { (k, v) ->
@@ -32,13 +33,17 @@ object SubmissionPayload {
                 ",\"apps\":[" + usage.apps.take(20).joinToString(",") { a ->
                     "{\"pkg\":\"" + esc(a.packageName) + "\",\"fg_ms\":" + a.foregroundMs + "}"
                 } + "]}"
+        val allShots = (shots + listOfNotNull(shotName.takeIf { it.isNotBlank() })).distinct()
+        val primary = allShots.firstOrNull() ?: ""
         val sb = StringBuilder()
         sb.append("{\"submission_id\":\"").append(esc(submissionId))
             .append("\",\"task_id\":\"").append(esc(taskId))
-            .append("\",\"kind\":\"").append(if (shotName.isBlank()) "text" else "text+screenshot")
+            .append("\",\"kind\":\"").append(if (primary.isBlank()) "text" else "text+screenshot")
             .append("\",\"text\":\"").append(esc(text))
             .append("\",\"evidence_files\":[")
-        if (shotName.isNotBlank()) sb.append("{\"file\":\"").append(esc(shotName)).append("\",\"type\":\"screenshot\"}")
+        sb.append(allShots.joinToString(",") { n ->
+            "{\"file\":\"" + esc(n) + "\",\"type\":\"screenshot\"}"
+        })
         sb.append("],\"attached\":{\"permissions\":{").append(flags)
             .append("},\"state_version\":").append(stateVersion)
             .append(",\"elapsed_ms\":").append(elapsedMs)

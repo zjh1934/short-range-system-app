@@ -34,5 +34,6 @@ ADR 只增不改；新决策用 `Supersedes` 指向旧编号。
 | 0028 | 系统闭环跑通：执行端统一 HandPolicy、跨语言规范化一致、审核工具化、闭环模拟器 | Accepted |
 | 0029 | 奖励密钥体系：对话发奖 → 离线兑换 → 按密钥自带包名/时长放行 → 到点回封 | Accepted |
 | 0030 | 开源一手借鉴（Halt/stopscrolling）、非 VPN 硬约束、中转仓包名单与放行时长脚本、到期强杀 | Accepted |
+| 0033 | 拦截态/终端态分层判断、证据选择器多选预览叉掉、日志定时+手工无声化、权限紧凑行与正确 intent、面板直达 | Accepted |
 | 0032 | 返回键真因（OnBackInvokedCallback opt-in + Activity 兼容入口）、singleTask 防叠层、首页去冗余、模拟使用走查 | Accepted |
 | 0031 | 单人自用模式：藏宝箱三态卡券、拦截闸门就地输令牌、统一兑换编排、首页仪表盘重做 | Accepted |

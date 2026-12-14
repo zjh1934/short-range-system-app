@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 32
+          test "$n" -ge 33
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -110,6 +110,18 @@ jobs:
           grep -q 'EngineActions.onRewardApplied' app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt || { echo "MISSING 兑换窗口并入结算"; exit 1; }
           test -s docs/adr/0030-开源借鉴与非VPN到期强杀.md || { echo "MISSING ADR-0030"; exit 1; }
           echo "OK: 禁 VPN + 精确闹钟 + 到期强杀文件齐全"
+      - name: 真机体验与结构欠账（ADR-0033 防回退）
+        run: |
+          set -e
+          test -s docs/adr/0033-拦截态与终端态分层、证据选择器与日志无声化.md || { echo "MISSING ADR-0033"; exit 1; }
+          grep -q 'GetMultipleContents' app/src/main/java/com/yuanbao/shortrange/ui/SubmissionScreen.kt || { echo "MISSING 多选截图"; exit 1; }
+          grep -q 'PeriodicWorkRequestBuilder' app/src/main/java/com/yuanbao/shortrange/sync/LogUploadWorker.kt || { echo "MISSING 定时日志"; exit 1; }
+          grep -q 'EXTRA_APP_PACKAGE' app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt || { echo "MISSING 通知设置 intent"; exit 1; }
+          grep -q 'Dest.FEED -> "面板"' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 面板直达"; exit 1; }
+          grep -q 'android:navigationBarColor' app/src/main/res/values/themes.xml || { echo "MISSING 深色导航栏"; exit 1; }
+          grep -q 'B23' docs/功能总账与路线图.md || { echo "MISSING 结构欠账登记"; exit 1; }
+          python3 tools/ui_walkthrough.py > /tmp/walk33.txt || { cat /tmp/walk33.txt; exit 1; }
+          echo "OK: 多选证据 + 日志无声化 + 权限紧凑 + 面板直达 + 欠账登记 + 18 步走查"
       - name: 返回键与界面密度（ADR-0032 防回退）
         run: |
           set -e
@@ -129,7 +141,7 @@ jobs:
           for f in data/VaultStore.kt engine/RewardRedeemer.kt ui/VaultScreen.kt; do
             test -s "app/src/main/java/com/yuanbao/shortrange/$f" || { echo "MISSING $f"; exit 1; }
           done
-          grep -q 'VAULT(' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 藏宝箱目的地"; exit 1; }
+          grep -q 'Dest.VAULT' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 藏宝箱目的地"; exit 1; }
           grep -q 'showRedeemGate' app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt || { echo "MISSING 拦截闸门"; exit 1; }
           grep -q 'requirePkg' app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt || { echo "MISSING 闸门越权校验"; exit 1; }
           grep -q 'RewardRedeemer' app/src/main/java/com/yuanbao/shortrange/ui/RedeemKeyScreen.kt || { echo "MISSING 统一编排"; exit 1; }

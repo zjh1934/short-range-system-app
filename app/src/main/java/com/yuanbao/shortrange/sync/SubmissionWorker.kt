@@ -54,7 +54,7 @@ class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             val exists = head(path, token)
             if (exists == 200) {
                 SubmissionOutbox.ack(c, e.submissionId)
-                EvidenceStore.cleanup(c, e.shotName)
+                shotNames(e).forEach { EvidenceStore.cleanup(c, it) }
                 LogBook.append(c, "submission", detail = "幂等确认：" + e.submissionId, code = 200)
                 continue
             }
@@ -68,23 +68,24 @@ class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
                     "usage" to perms.usage, "notifications" to perms.notifications),
                 stateVersion = store.version(), elapsedMs = SystemClock.elapsedRealtime(),
                 device = store.deviceHash().take(8), submittedAt = now,
-                client = "com.yuanbao.shortrange", shotName = e.shotName,
+                client = "com.yuanbao.shortrange", shots = shotNames(e),
                 usage = if (perms.usage) usage else null
             )
             val code = put(path, token, "submission: " + e.taskId + "/" + e.submissionId, json)
             if (code in 200..299) {
                 // 截图单独一个文件：与文字载荷同目录、同前缀，审核时可逐条对照
-                if (e.shotName.isNotBlank()) {
-                    val shot = EvidenceStore.file(c, e.shotName)
+                // ADR-0033：多张截图逐张独立文件，文件名与 evidence_files 一一对应
+                shotNames(e).forEach { name ->
+                    val shot = EvidenceStore.file(c, name)
                     if (shot.exists()) {
-                        val shotPath = "submissions/" + e.taskId + "-" + e.submissionId + "-shot.jpg"
+                        val shotPath = "submissions/" + name
                         val b64 = Base64.getEncoder().encodeToString(shot.readBytes())
                         val sc = put(shotPath, token, "evidence: " + e.submissionId, b64, rawBase64 = true)
-                        LogBook.append(c, "submission_shot", detail = "截图上传 " + sc, code = sc)
+                        LogBook.append(c, "submission_shot", detail = "截图上传 " + name + " " + sc, code = sc)
                     }
                 }
                 SubmissionOutbox.ack(c, e.submissionId)
-                EvidenceStore.cleanup(c, e.shotName)
+                shotNames(e).forEach { EvidenceStore.cleanup(c, it) }
                 LogBook.append(c, "submission", detail = "已提交 " + e.taskId + "/" + e.submissionId
                     + "（含真实用量统计 " + UsageEvidence.human(usage.totalForegroundMs) + "）", code = code)
             } else {
@@ -95,6 +96,11 @@ class SubmissionWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
         com.yuanbao.shortrange.data.RefreshBus.bump()
         if (allOk) Result.success() else Result.retry()
     }
+
+    /** 兼容旧队列的单张字段；新提交一律走 shots 列表。 */
+    private fun shotNames(e: SubmissionOutbox.Entry): List<String> =
+        if (e.shots.isNotEmpty()) e.shots
+        else listOfNotNull(e.shotName.takeIf { it.isNotBlank() })
 
     private fun head(path: String, token: String): Int {
         val req = Request.Builder().url(base + path + "?ref=main")

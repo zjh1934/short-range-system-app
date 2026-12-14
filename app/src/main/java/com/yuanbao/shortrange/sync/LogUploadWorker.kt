@@ -6,7 +6,9 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.yuanbao.shortrange.data.LogBook
@@ -84,6 +86,7 @@ class LogUploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         }
         if (result in 200..299) {
             LogBook.ack(c, lines.size)
+            store.markLogUploadAt()
             LogBook.append(c, "log_upload", detail = "已上传 " + lines.size + " 条", code = result)
             com.yuanbao.shortrange.data.RefreshBus.bump()
             Result.success()
@@ -95,11 +98,25 @@ class LogUploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         const val UNIQUE = "relay-log-upload"
-        fun enqueue(ctx: Context) {
+        const val PERIODIC = "relay-log-periodic"
+        /** ADR-0033：详细日志定时上传（默认 30 分钟一次，设置页可关）。 */
+        fun schedule(ctx: Context) {
+            if (!SyncStore(ctx).autoLogUpload()) return
+            val req = PeriodicWorkRequestBuilder<LogUploadWorker>(30, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC,
+                ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+        fun cancelPeriodic(ctx: Context) =
+            WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC)
+        /** 手动上传用 REPLACE，连续点也能立刻再跑一次；定时任务仍走 KEEP。 */
+        fun enqueue(ctx: Context, manual: Boolean = false) {
             val req = OneTimeWorkRequestBuilder<LogUploadWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 60, TimeUnit.SECONDS).build()
-            WorkManager.getInstance(ctx).enqueueUniqueWork(UNIQUE, ExistingWorkPolicy.KEEP, req)
+            WorkManager.getInstance(ctx).enqueueUniqueWork(UNIQUE,
+                if (manual) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, req)
         }
     }
 }
