@@ -110,11 +110,11 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Publish feed asset (best effort)
         if: always()
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
+          set -e
           # ADR-0019/0020：把带 enclosure 的 feed 也挂到本次 Release，
           # 使 /releases/latest/download/release.atom 与 APK 同通道、无第三方缓存。
           # 独立 best-effort 步骤：feed 生成或上传失败不影响 APK 已发布这一事实。

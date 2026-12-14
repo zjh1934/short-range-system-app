@@ -18,8 +18,12 @@ def api(method, path, data=None, base="https://api.github.com"):
         return r.status, json.loads(r.read() or b"{}")
 
 def main():
-    st, rel = api("GET", f"/repos/{OWNER}/{REPO}/releases/latest")
+    # 明确用本次发版的 TAG，避免 /releases/latest 在 CI 里尚未切到新 tag 的时序问题
+    tag = os.environ.get("TAG", "").strip()
+    path = f"/repos/{OWNER}/{REPO}/releases/tags/{tag}" if tag else f"/repos/{OWNER}/{REPO}/releases/latest"
+    st, rel = api("GET", path)
     tag, rid = rel["tag_name"], rel["id"]
+    print("target release", tag, "id", rid)
     for a in rel.get("assets", []):
         if a["name"] == "release.atom":
             api("DELETE", f"/repos/{OWNER}/{REPO}/releases/assets/{a['id']}")
