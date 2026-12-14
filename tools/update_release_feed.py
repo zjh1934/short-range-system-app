@@ -80,7 +80,7 @@ def main():
     print(f"feed written: {len(releases)} entries -> {OUT}")
     # GitHub Pages 副本：CI 与订阅器之间不再经过 jsDelivr 缓存（ADR-0019）
     try:
-        with open(OUT_PAGES, "w", encoding="utf-8") as fp: fp.write(new)
+        with open(OUT_PAGES, "w", encoding="utf-8") as fp: fp.write(text)
         print(f"pages mirror written -> {OUT_PAGES}")
     except OSError as e:
         print("pages mirror skipped:", e)
