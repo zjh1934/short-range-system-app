@@ -113,3 +113,5 @@
 - 公开仓原生代码：`SubmissionPayload`（纯 Kotlin 单测 4 个）、`SubmissionOutbox`（持久化幂等队列）、`SubmissionWorker`（Contents API PUT，GET 200 幂等确认、404 创建、唯一工作+退避）、`SubmissionScreen`（Compose 可滚动+固定底栏）、`SystemBridge.submit(taskId)` 从 HTML 拉起原生页；`MainActivity` 接 SUBMISSION 屏、`SystemScreen` 加主色「提交验收材料」按钮。
 - 新增 `docs/功能总账与路线图.md`（唯一进度账本：6 组功能状态 + 文件证据 + 阶段 7–10 路线图 + 系统侧默认推进/宿主侧必须动手分界），`AGENTS.md` 开工必读加它并写入「不等用户逐项踢」；`docs-check` 加总账与提交链路防回退检查；ADR 索引到 0022。
 - **诚实边界**：`reviews[]` 仍为空，未伪造任何审核结论；阶段 7 等宿主真交第一份材料。`screenshot`/`usage_stats` 证据类型未做。
+
+- 最终验收：`build-apk` run **49209813415 success**（71 单测全过）、Release **v0.1.128**、公开仓 128 文件 / 22 ADR、中转仓 V4 与 panel v2 sha256 实测一致、issue 全关。
