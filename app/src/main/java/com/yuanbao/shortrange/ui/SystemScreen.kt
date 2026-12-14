@@ -32,7 +32,8 @@ import com.yuanbao.shortrange.util.PermissionChecker
 @Composable
 fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
                  onOpenPermissions: () -> Unit, onBind: () -> Unit, onOpenPanel: () -> Unit,
-                 onUploadLogs: () -> Unit, onSetup: () -> Unit, onMessage: (String) -> Unit) {
+                 onUploadLogs: () -> Unit, onSetup: () -> Unit, onSubmit: () -> Unit,
+                 onMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val speaker = remember { SystemSpeaker(ctx) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
@@ -138,6 +139,11 @@ fun SystemScreen(store: SyncStore, onSync: () -> Unit, onOpenApps: () -> Unit,
             // 两列等权，杜绝真机上 4 按钮挤成小灰块
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+                    // 验收提交是核心循环里的宿主动作，给唯一主色按钮（ADR-0022）
+                    Button(onClick = onSubmit, shape = SystemTokens.ShapeFull,
+                        colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,
+                            contentColor = SystemTokens.OnPrimary),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("提交验收材料") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
                         FilledTonalButton(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
                             modifier = Modifier.weight(1f).height(48.dp)) { Text("系统面板 HTML", maxLines = 1) }

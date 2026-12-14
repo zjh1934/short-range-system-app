@@ -31,7 +31,8 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Unit,
-                onOpenBinding: () -> Unit, onOpenSetup: () -> Unit, onSync: () -> Unit) {
+                onOpenBinding: () -> Unit, onOpenSetup: () -> Unit, onSync: () -> Unit,
+                onOpenSubmission: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var html by remember { mutableStateOf<String?>(null) }
@@ -72,7 +73,8 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
                 }
             } else {
                 SystemWebView(html = html!!, store = store, onMessage = onMessage,
-                    onOpenBinding = onOpenBinding, onRefresh = { refresh++ })
+                    onOpenBinding = onOpenBinding, onOpenSubmission = onOpenSubmission,
+                    onRefresh = { refresh++ })
             }
         }
     }
@@ -81,7 +83,8 @@ fun PanelScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) -> Uni
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SystemWebView(html: String, store: SyncStore, onMessage: (String) -> Unit,
-                          onOpenBinding: () -> Unit, onRefresh: () -> Unit) {
+                          onOpenBinding: () -> Unit, onOpenSubmission: (String) -> Unit,
+                          onRefresh: () -> Unit) {
     val ctx = LocalContext.current
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -109,6 +112,11 @@ private fun SystemWebView(html: String, store: SyncStore, onMessage: (String) ->
                         LogBook.append(c, "panel_bridge", detail = "面板记录：" + (msg ?: "").take(200))
                     }
                     @JavascriptInterface fun status(): String = store.lastSyncDetail()
+                    /** HTML 内容页调它拉起原生 Compose 提交页；JS 线程切回主线程再动导航状态。 */
+                    @JavascriptInterface fun submit(taskId: String?) {
+                        LogBook.append(c, "panel_bridge", detail = "面板触发验收提交：" + (taskId ?: ""))
+                        android.os.Handler(c.mainLooper).post { onOpenSubmission(taskId.orEmpty()) }
+                    }
                 }, "SystemBridge")
             }
         },
