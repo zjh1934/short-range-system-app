@@ -4,7 +4,7 @@
 不依赖 gh CLI 的 file#label 语法；直接用 REST uploads 端点，同名 asset 先删再传，幂等。
 CI 里由 GH_TOKEN（GITHUB_TOKEN）调用；本地 GH_TOKEN=... python3 tools/publish_feed_asset.py 可复现。
 """
-import json, os, urllib.request, urllib.error
+import base64, json, os, urllib.request, urllib.error
 
 OWNER, REPO = "zjh1934", "short-range-system-app"
 TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
@@ -24,7 +24,13 @@ def main():
         if a["name"] == "release.atom":
             api("DELETE", f"/repos/{OWNER}/{REPO}/releases/assets/{a['id']}")
             print("deleted old release.atom from", tag)
-    body = open("feeds/release.atom", "rb").read()
+    if os.path.exists("feeds/release.atom"):
+        body = open("feeds/release.atom", "rb").read()
+    else:
+        # 本地工作副本没有该文件时，从仓库 contents API 兜底拉（私有/公开仓同一路径）
+        st, d = api("GET", f"/repos/{OWNER}/{REPO}/contents/feeds/release.atom?ref=main")
+        body = base64.b64decode(d["content"])
+
     h = dict(HDR); h["Content-Type"] = "application/atom+xml"
     req = urllib.request.Request(
         f"https://uploads.github.com/repos/{OWNER}/{REPO}/releases/{rid}/assets?name=release.atom",
