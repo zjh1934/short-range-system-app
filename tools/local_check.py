@@ -237,6 +237,23 @@ if "launcherPackagesNow" not in _rd:
 if "fun launcherPackagesNow" not in read("app/src/main/java/com/yuanbao/shortrange/apps/InstalledApps.kt"):
     errors.append("InstalledApps: 同步包名查询缺失")
 
+# ============ ADR-0032：同包重名坑防回退（CI 红灯复盘） ============
+# 复盘：AppShell.kt 仍留 private enum class Dest，与 NavRouter.kt 的 public Dest 同包重名，
+# 导致「private-in-file 参数类型暴露」一串编译错误。跨文件同名类型在这一层就该被发现。
+# 只查「同包 + 顶层」类型：object 内嵌套的 enum class State 各有作用域，不算重名。
+_all_enum = {}
+for _b, _, _fs in os.walk(os.path.join(SRC, "com/yuanbao/shortrange")):
+    for _f in _fs:
+        if not _f.endswith(".kt"): continue
+        _t = open(os.path.join(_b, _f), encoding="utf-8").read()
+        for _m in re.finditer(r'(?m)^(?:private\s+|public\s+)?enum\s+class\s+(\w+)', _t):
+            _key = (os.path.relpath(_b, SRC), _m.group(1))
+            _all_enum.setdefault(_key, []).append(os.path.relpath(os.path.join(_b, _f), ROOT))
+for (_pkg, _name), _files in _all_enum.items():
+    if len(_files) > 1:
+        errors.append("同包顶层同名 enum %s.%s 出现在 %s（会导致 Redeclaration / private-in-file）"
+                      % (_pkg, _name, _files))
+
 # ============ ADR-0028：执行端闭环防回退 ============
 guard = read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt")
 hand = read("app/src/main/java/com/yuanbao/shortrange/engine/HandPolicy.kt")

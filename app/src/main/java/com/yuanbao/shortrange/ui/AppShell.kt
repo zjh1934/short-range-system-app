@@ -43,9 +43,9 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
                             selected = nav.dest == d,
                             onClick = { go(d) },
                             icon = { Icon(
-                                imageVector = if (nav.dest == d) d.filled else d.outlined,
-                                contentDescription = d.label) },
-                            label = { Text(d.label, maxLines = 1) },
+                                imageVector = d.icon(nav.dest == d),
+                                contentDescription = d.label()) },
+                            label = { Text(d.label(), maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SystemTokens.OnPrimary,
                                 selectedTextColor = SystemTokens.Primary,
@@ -102,10 +102,16 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, nav: NavState,
     }
 }
 
-private enum class Dest(val label: String, val filled: ImageVector, val outlined: ImageVector) {
-    TODAY("今日", Icons.Filled.Home, Icons.Outlined.Home),
-    VAULT("藏宝箱", Icons.Filled.Inventory2, Icons.Outlined.Inventory2),
-    APPS("应用", Icons.Filled.Apps, Icons.Outlined.Apps),
-    FEED("动态", Icons.Filled.Article, Icons.Outlined.Article),
-    SETTINGS("设置", Icons.Filled.Settings, Icons.Outlined.Settings)
+// ADR-0032：Dest 枚举定义在纯 Kotlin 的 NavRouter.kt（可被 JVM 单测引用）；
+// 图标与文案是 Compose 层关注点，用扩展函数挂上去，避免同包 private enum 重名导致编译错误。
+private fun Dest.label(): String = when (this) {
+    Dest.TODAY -> "今日"; Dest.VAULT -> "藏宝箱"; Dest.APPS -> "应用"
+    Dest.FEED -> "动态"; Dest.SETTINGS -> "设置"
+}
+private fun Dest.icon(selected: Boolean): ImageVector = when (this) {
+    Dest.TODAY -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
+    Dest.VAULT -> if (selected) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
+    Dest.APPS -> if (selected) Icons.Filled.Apps else Icons.Outlined.Apps
+    Dest.FEED -> if (selected) Icons.Filled.Article else Icons.Outlined.Article
+    Dest.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
 }

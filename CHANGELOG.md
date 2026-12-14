@@ -223,3 +223,12 @@
 - 新增 `tools/ui_walkthrough.py`：读真实源码 + 12 步交互轨迹 + 首页信息预算断言；`tools/local_check.py`、`relay/tools/loop_check.py`、docs-check 的旧断言同步改指向新架构。
 - 验证：本地自检、交互走查、闭环模拟全绿；CI 跑 JVM 单测并出包。
 - 边界：不同 ROM 三键/手势返回、singleTask 与 NEW_TASK 组合的真实任务栈、200% 字体 hero 不裁切，仍待真机（B13/B20/B22）。
+
+### ADR-0032 首推 CI 红灯复盘
+
+commit `3bae856` 双红。日志直报 issue #23/#24 后定位两处：
+
+1. `AppShell.kt` 仍留 `private enum class Dest`，与纯 Kotlin `NavRouter.kt` 的 public `Dest` **同包重名** → 一串 `private-in-file` / Redeclaration 编译错误。删掉私有枚举，图标与文案改成 `Dest.label()` / `Dest.icon()` 扩展函数（保持 NavRouter 不依赖 Compose）。
+2. docs-check 的 ADR-0025 旧断言仍 grep `AppShell` 里的 `BackHandler(enabled = true)` → 改为 grep `MainActivity` 的 `NavRouter.back`。
+
+防回退：`tools/local_check.py` 新增跨文件同名 enum 扫描，这类错误在推送前红灯。
