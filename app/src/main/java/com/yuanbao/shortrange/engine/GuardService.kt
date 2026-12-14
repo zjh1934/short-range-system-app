@@ -121,16 +121,62 @@ class GuardService : AccessibilityService() {
         }
     }
 
-    /** 到期/拦截用的常驻遮罩：点「返回系统面板」才撤，不自动消失。 */
-    fun showBlocking(reason: String, detail: String) {
-        val text = when (reason) {
-            "MANAGED" -> "该应用不在放行窗口内，完成系统任务并通过审核后解封"
-            "CLOCK_SKEW" -> "检测到系统时间被修改，放行窗口已立即结算"
-            else -> "放行时间到，已收回该应用的窗口"
-        }
+    /**
+     * ADR-0031 主交互：点开被管应用 → 就地弹「输令牌」闸门 → 从藏宝箱选卡或粘贴 →
+     * 离线验签 → 写入放行窗口 → 撤遮罩 → 到点由 EngineActions 强杀。
+     * 不后台 start Activity、不调系统输入法（官方 BAL / IME 限制 + Halt PinGate 自绘思路）。
+     */
+    fun showRedeemGate(pkg: String, reason: String) {
         mainHandler.post {
-            overlay.showBlocking("叮——封禁生效 · " + reason, text + "\n" + detail.take(60))
+            val ctx = applicationContext
+            val vault = com.yuanbao.shortrange.data.VaultStore(ctx)
+            val nowSec = System.currentTimeMillis() / 1000
+            val cards = vault.usable(nowSec).map { c ->
+                Triple(c.id, c.label, c.grants.joinToString("、") {
+                    it.first.substringAfterLast('.') + " " + it.second + " 分钟"
+                }.take(60))
+            }
+            val why = when (reason) {
+                "MANAGED" -> "该应用不在放行窗口内。用一张系统签发的卡券换一段时间。"
+                "CLOCK_SKEW" -> "检测到本机时间被改动，放行窗口已结算。"
+                else -> "放行时间已到，封禁恢复。"
+            }
+            overlay.showRedeemGate(
+                title = pkg.substringAfterLast('.').ifBlank { pkg },
+                subtitle = why,
+                cards = cards,
+                onUse = { id -> redeemAtGate(vault.text(id), pkg, id) },
+                onPaste = {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                    val t = runCatching { cm?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty() }.getOrDefault("")
+                    if (t.isBlank()) overlay.setGateMessage("剪贴板是空的，先复制对话里那串密钥")
+                    else redeemAtGate(t.trim(), pkg, null)
+                },
+                onOpenPanel = {
+                    overlay.remove()
+                    runCatching {
+                        startActivity(Intent(applicationContext, com.yuanbao.shortrange.MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                onLeave = { kickHome() }
+            )
         }
+    }
+
+    /** 闸门兑换：先验签再落库，且密钥必须包含被拦的那个包（不能拿抖音卡开红果）。 */
+    private fun redeemAtGate(text: String, targetPkg: String, markId: String?) {
+        val ctx = applicationContext
+        val out = RewardRedeemer.apply(ctx, text, targetPkg)
+        if (!out.ok) { overlay.setGateMessage(out.message); return }
+        if (markId != null) com.yuanbao.shortrange.data.VaultStore(ctx).markUsed(markId)
+        com.yuanbao.shortrange.data.LogBook.append(ctx, "gate_redeem", pkg = targetPkg,
+            detail = "闸门兑换成功：" + out.grants.joinToString("、") {
+                it.packageName + " " + it.minutes + " 分钟" }, code = 200)
+        overlay.remove()
+        val mins = out.grants.firstOrNull { it.packageName == targetPkg }?.minutes ?: 0
+        overlay.show("叮——已放行", targetPkg.substringAfterLast('.') +
+            " 可用 " + mins + " 分钟，到点自动回封。现在点图标打开。", durationMs = 3_000L)
     }
 
     /** HOME 失败时 120ms 后补 BACK，不重试 HOME（stopscrolling 的二级回落）。 */

@@ -198,8 +198,9 @@ if "startExpiryTicker()" not in _guard or "@Volatile var current" not in _guard:
     errors.append("ADR-0030: 1s ticker / 无障碍服务引用缺失")
 if "EngineActions.onSnapshot" not in read("app/src/main/java/com/yuanbao/shortrange/sync/SyncWorker.kt"):
     errors.append("ADR-0030: 同步后没编译窗口/排闹钟")
-if "onRewardApplied" not in _redeem:
-    errors.append("ADR-0030: 兑换窗口没并入到期结算")
+_redeemer = read("app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt")
+if "RewardRedeemer" not in _redeem or "EngineActions.onRewardApplied" not in _redeemer:
+    errors.append("ADR-0030/0031: 兑换页没走统一编排 / 兑换窗口没并入到期结算")
 _mp = os.path.join(os.path.dirname(ROOT), "relay", "tools", "manage_packages.py")
 if os.path.exists(_mp) and "不在中转仓清单" not in open(_mp, encoding="utf-8").read():
     errors.append("ADR-0030: 包管理脚本放开手搓包名")

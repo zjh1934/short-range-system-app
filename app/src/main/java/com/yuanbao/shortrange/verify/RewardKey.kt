@@ -74,6 +74,22 @@ object RewardKey {
 
     private fun hex(b: ByteArray): String = b.joinToString("") { "%02x".format(it) }
 
+    /** ADR-0031 藏宝箱：卡面名字，纯函数可 JVM 单测；单包用应用短名，多包显示应用数。 */
+    fun labelOf(grants: List<Grant>): String {
+        if (grants.isEmpty()) return "空卡"
+        val mins = grants.first().minutes
+        val name = if (grants.size == 1) grants.first().packageName.substringAfterLast('.')
+            .ifBlank { grants.first().packageName } else grants.size.toString() + " 应用"
+        return name + " " + mins + " 分钟卡"
+    }
+
+    /** ADR-0031 藏宝箱：只读「兑换截止」用于卡片过期态展示，不做任何授权判定。 */
+    fun expiryOf(text: String): Long {
+        val b = decode(text) ?: return 0L
+        if (b.size < 15 + 6 + SIG_LEN) return 0L
+        return u32(b, 6)
+    }
+
     /**
      * 兑换判定。顺序不可省：解码 → 结构 → **先验签再信字段** → 时间/时钟/设备/包名/重放。
      * @param knownPackages 本机可授权的候选包名（系统名单镜像 + 已装应用），密钥不能凭空授权陌生包

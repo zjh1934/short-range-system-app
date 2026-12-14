@@ -190,3 +190,13 @@
 - 两条窗口链路合一：`hand.rules` 下发窗口与「奖励密钥兑换」写入的 `unlockWindows()` 都由 `WindowClock.merge()` 合成到期点，用户停留不动也会到点强杀（旧逻辑只能等下一个窗口事件）。
 - 验证：闭环 **80/80 PASS**（真实 `manage_packages.py --apply` 在沙盒副本实跑 + 源码级执行序/双触发/无 VPN 校验）；`WindowClockTest` 6 条 JVM 单测；反向注入 3/3 被抓到（恢复 VPN / 删 hardBlock / 放开手搓包名）。
 - 边界：沙盒模拟非真机；`inventory/` 仍无真机清单；Dhizuku/DeviceOwner 硬锁与 APM 兜底记为 B21。
+
+## 2026-12-14 · ADR-0031 自用模式：藏宝箱 + 拦截闸门 + 界面重做
+
+- 产品口径：宿主单人自用、权限全给、不卸、不接广告 SDK、不做商店降级；商业闭环结论（`commercial_breakthrough.md`）归档为不适用。全仓仍禁 VpnService。
+- 新增 `data/VaultStore.kt`（藏宝箱三态：可用/已用/过期；密钥全文 AndroidKeystore 加密；存卡验签但不消费 nonce）、`ui/VaultScreen.kt`（三 Tab + `drawWithContent` 券面缺口 + 面额/兑换截止 + 使用/移除/清理过期）、`engine/RewardRedeemer.kt`（兑换页/宝箱/闸门三处统一编排，闸门 `requirePkg` 杜绝拿抖音卡开红果）。
+- `engine/OverlayController.kt` 重写为 `showRedeemGate`：点开受管应用就地选卡或粘贴密钥，不后台 startActivity、不调系统输入法（官方 BAL/IME 文档 + Halt PinGate 自绘思路），`setGateMessage` 就地反馈；`GuardService`/`EngineActions` 接闸门，兑换成功撤遮罩并排到期强杀。
+- `ui/TodayScreen.kt` 重做自用仪表盘（执行端权限/后端档位/放行数量、当前放行剩余分钟、唯一主按钮「打开藏宝箱」、公告与日志折叠）；`AppShell` 底栏改「藏宝箱」+ 粘贴二级页；`SetupFlow` 加进阶 Shizuku 状态行；引导与系统文案改自用口径。
+- 一手资料：Halt `PinGate.kt`/`OverlayController.kt`、stopscrolling `GatekeeperActivity.kt`、Android 官方 BAL/IME 可见性、Compose 图形修饰符与 M3 1.5 发布说明。
+- 验证：闭环 **95/95 PASS**（新增第 11b 环 14 项）；反向注入 3/3 被抓（删越权校验 / stash 消费 nonce / 遮罩后台起 Activity）；`RewardKeyTest` 补 expiryOf/labelOf 3 条 JVM 单测；本地自检与 docs-check 防回退指向统一编排。
+- 边界：真机遮罩可靠性、剪贴板在 Android 13+ 的系统提示、Shizuku 回调刷新记 B22；`inventory/` 仍无真机清单（B1）、真机端到端（B18）未做。闸门目前靠选卡/粘贴，无全字符自绘键盘；撤遮罩后不自动 `am start`。

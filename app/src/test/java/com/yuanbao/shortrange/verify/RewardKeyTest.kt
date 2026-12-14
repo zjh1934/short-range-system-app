@@ -75,6 +75,19 @@ class RewardKeyTest {
     @Test fun `绑定设备的密钥不提供指纹也拒绝`() =
         assertTrue(ok(KEY1_BOUND) is RewardKey.Result.Failure)
 
+    @Test fun `兑换截止可读且等于签发后24小时`() {
+        assertEquals(ISSUED + 24 * 3600, RewardKey.expiryOf(KEY2))
+        assertEquals(0L, RewardKey.expiryOf("SR1-not-valid!"))
+    }
+
+    @Test fun `卡面名字单包用短名多包显示应用数`() {
+        assertEquals("aweme 30 分钟卡", RewardKey.labelOf(listOf(RewardKey.Grant("com.ss.android.ugc.aweme", 30))))
+        assertEquals("2 应用 30 分钟卡", RewardKey.labelOf(listOf(
+            RewardKey.Grant("com.ss.android.ugc.aweme", 30),
+            RewardKey.Grant("com.example.hongguo", 30))))
+        assertEquals("空卡", RewardKey.labelOf(emptyList()))
+    }
+
     @Test fun `解码与编码尺寸自洽`() {
         val b = RewardKey.decode(KEY2)!!
         assertEquals(91, b.size)   // 27 载荷 + 64 签名

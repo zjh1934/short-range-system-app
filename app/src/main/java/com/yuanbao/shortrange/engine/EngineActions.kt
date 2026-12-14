@@ -90,7 +90,7 @@ object EngineActions {
     /** 前台命中 Block 判定：软拦截 + 硬拦截一起上，不给「多任务划一下就回去」留洞。 */
     fun blockNow(ctx: Context, pkg: String, reason: String) {
         val svc = GuardService.current
-        svc?.showBlocking(reason, pkg)
+        svc?.showRedeemGate(pkg, reason)
         svc?.kickHome()
         svc?.kickLoop()
         if (ShizukuBackend.state(ctx) == ShizukuBackend.State.READY) {
@@ -102,7 +102,7 @@ object EngineActions {
     /** 硬拦截主体：forceStopPackage → 隐藏 → 挂起，任一层失败自动降级到下一层。 */
     private fun hardBlockNow(ctx: Context, pkgs: Set<String>, reason: String) {
         val svc = GuardService.current
-        svc?.showBlocking(reason, pkgs.joinToString("、"))
+        svc?.showRedeemGate(pkgs.firstOrNull() ?: "", reason)
         svc?.kickHome()
         svc?.kickLoop()
         ShizukuExecutor.hardBlock(ctx, pkgs)

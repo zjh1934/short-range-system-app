@@ -23,8 +23,9 @@
 
 - **开工读 `docs/UI逐屏审查与缺口账本.md` + `docs/功能总账与路线图.md`，收工更新两者**：改界面前先用代码逐屏画出来看，发现问题记录，攒齐一次改完；没做的/只在编译层验过的/等真机的一律写进 BACKLOG，不许说成已完成（ADR-0026）。
 - **本地自检 → 单批推送 → 一次 CI**：改完先跑 `tools/local_check.py`，所有改动攒一批提交，不为小修反复推、反复等；渲染截图只是动手前自查，不入库、不交付、不当成果（ADR-0024）。
+- **产品口径（ADR-0031）：单人自用，不做商业软件/广告/商店降级**；宿主给高权限、不卸载。兑换/存卡/闸门一律走 `RewardRedeemer`，改界面先看主交互「点开应用→选卡→放行→到点强杀」是否被破坏。
 - **全仓禁 VpnService**（宿主 VPN 常驻科学上网）；包名只从 `inventory/` 来，管窗口走 `manage_packages.py`；到期强杀走 WindowClock + 精确闹钟 + EngineActions（ADR-0030）。
-- **每轮跑 `relay/tools/loop_check.py` 闭环模拟（80 项）与 `consistency_check.py`（45 组）**；改 `StateModels.kt`/`sign_state.py` 后必跑；执行端唯一判定点是 `HandPolicy`，不许退回 `Enforcer`（ADR-0028）。
+- **每轮跑 `relay/tools/loop_check.py`（95 项）与 `consistency_check.py`（45 组）**；新增藏宝箱/闸门环，改兑换链路后可用反向注入验证工具没放水；改 `StateModels.kt`/`sign_state.py` 后必跑；执行端唯一判定点是 `HandPolicy`，不许退回 `Enforcer`（ADR-0028）。
 - **每轮跑 `tools/local_check.py` 的 16 条假按钮审计**，再按「问题后面还有问题」逐文件审一层；研究员审美规范见 `docs/adr/0027-*`，欠账写 BACKLOG。
 - **功能推进看总账，不等用户逐项踢**：总账里「系统侧默认推进」的项每轮自己推；只有宿主侧物理操作才算阻塞。
 - **只信文件，不信上下文**：任何推进成果必须落文件；对话里的结论没写进文件就等于没发生。

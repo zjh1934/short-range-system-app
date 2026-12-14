@@ -51,9 +51,9 @@ object SystemCopy {
     fun permissionOk(name: String): String = "${DING}已获取：$name。"
 
     /** ADR-0020 引导台词：每屏一句「你要做什么 + 为什么」，不出现工程术语。 */
-    fun setupWelcome(): String = "叮——系统绑定开始。三步之后，任务公告会送到这块面板。系统只认证据，不认一句「完成了」。"
+    fun setupWelcome(): String = "叮——系统绑定开始。三步之后，指令会送到这台终端。系统只认证据，不认一句「完成了」。"
     fun setupWhyToken(): String = "这是一把只读钥匙：系统用它把任务公告送到你手机，不会读你的屏幕内容，也不会上传你的数据。只授权中转仓、只能读取。没有钥匙？向系统索取一把只读令牌。"
-    fun setupWhyPermission(): String = "系统需要这四项权限才能替你管住娱乐软件。开启前会先告诉你为什么需要；暂不开启也能继续用，只是封禁不会生效。"
+    fun setupWhyPermission(): String = "自用模式：这四项是执行端最低配置，进阶硬锁再开 Shizuku。开完回来会自动打勾，不用重启。"
     fun setupDone(): String = "叮——系统终端已激活。主线任务即将下发。"
     fun tokenHint(): String = "重新填写令牌"
     fun retryHint(): String = "重试接收"

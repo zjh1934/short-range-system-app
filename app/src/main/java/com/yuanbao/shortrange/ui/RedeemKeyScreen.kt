@@ -63,7 +63,7 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
         containerColor = SystemTokens.Page,
         topBar = {
             TopAppBar(
-                title = { Text("兑换密钥", fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
+                title = { Text("粘贴密钥", fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SystemTokens.Page))
         }
@@ -72,9 +72,9 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
             .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
             verticalArrangement = Arrangement.spacedBy(SystemTokens.Space3)) {
 
-            Text("把系统给的密钥粘进来", style = MaterialTheme.typography.headlineMedium,
+            Text("把系统给的卡粘进来", style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
-            Text("任务发布与验收在对话窗口。这里只把密钥换成放行时长，不联网也能认。",
+            Text("任务发布与验收在对话窗口。密钥可以立刻兑换，也可以存进藏宝箱，等拦下来再选。不联网也认。",
                 style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
 
             Card(shape = SystemTokens.ShapeLg,
@@ -107,31 +107,13 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
                         onClick = {
                             busy = true; result = RedeemUi.Idle
                             scope.launch {
-                                val apps = labels.keys.toSet() + store.managedPackages() + store.lastKnownManaged()
-                                val r = RewardKey.redeem(
-                                    text = text, nowSec = System.currentTimeMillis() / 1000,
-                                    knownPackages = apps,
-                                    deviceFingerprint = DeviceIdentity.hash(ctx).take(16),
-                                    seenNonces = store.redeemedNonces(),
-                                    clockSkew = ClockGuard.check(ctx))
-                                if (r is RewardKey.Result.Success) {
-                                    val applied = store.applyReward(
-                                        r.grants.map { it.packageName to it.minutes }, r.nonceHex, r.keyId)
-                                    LogBook.append(ctx, "reward_redeem",
-                                        detail = "密钥 " + r.keyId + " 放行 " +
-                                            r.grants.joinToString("、") { it.packageName + " " + it.minutes + " 分钟" },
-                                        code = 200)
-                                    // ADR-0030：兑换窗口并入单调钟到期结算，用户停留不动也会到点强杀
-                                    com.yuanbao.shortrange.engine.EngineActions.onRewardApplied(ctx, applied)
-                                    RefreshBus.bump()
-                                    result = RedeemUi.Success(applied)
+                                // ADR-0031：三处兑换统一走 RewardRedeemer，落库 + 排到期强杀不会漏
+                                val out = com.yuanbao.shortrange.engine.RewardRedeemer.apply(ctx, text)
+                                if (out.ok) {
+                                    result = RedeemUi.Success(out.applied)
                                     text = ""
-                                    onMessage("叮——已放行 " + r.grants.size + " 个应用，到点自动回封")
-                                } else {
-                                    result = RedeemUi.Error((r as RewardKey.Result.Failure).reason)
-                                    LogBook.append(ctx, "reward_reject",
-                                        detail = "密钥被拒绝：" + (r as RewardKey.Result.Failure).reason, code = 422)
-                                }
+                                    onMessage(out.message)
+                                } else result = RedeemUi.Error(out.message)
                                 busy = false
                             }
                         },
@@ -142,6 +124,16 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
                         modifier = Modifier.fillMaxWidth().height(48.dp)) {
                         Text(if (busy) "正在验证密钥…" else "兑换")
                     }
+                    TextButton(onClick = {
+                        busy = true; result = RedeemUi.Idle
+                        scope.launch {
+                            val out = com.yuanbao.shortrange.engine.RewardRedeemer.stash(ctx, text)
+                            result = if (out.ok) RedeemUi.Info(out.message) else RedeemUi.Error(out.message)
+                            if (out.ok) text = ""
+                            onMessage(out.message)
+                            busy = false
+                        }
+                    }, enabled = text.isNotBlank() && !busy) { Text("存入藏宝箱", color = SystemTokens.Primary) }
                     // 内联结果：成功/失败都在触发处可见，不靠一句 Snackbar 打发
                     when (val r = result) {
                         is RedeemUi.Success -> ResultCard(
@@ -152,6 +144,8 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
                             })
                         is RedeemUi.Error -> ResultCard(title = "兑换失败", tone = SystemTokens.Error,
                             icon = Icons.Outlined.VpnKey, lines = listOf(r.reason))
+                        is RedeemUi.Info -> ResultCard(title = "已存入", tone = SystemTokens.Positive,
+                            icon = Icons.Filled.CheckCircle, lines = listOf(r.text))
                         RedeemUi.Idle -> {}
                     }
                 }
@@ -200,6 +194,7 @@ fun RedeemKeyScreen(store: SyncStore, onBack: () -> Unit, onMessage: (String) ->
 private sealed interface RedeemUi {
     data object Idle : RedeemUi
     data class Success(val applied: List<Pair<String, Long>>) : RedeemUi
+    data class Info(val text: String) : RedeemUi
     data class Error(val reason: String) : RedeemUi
 }
 

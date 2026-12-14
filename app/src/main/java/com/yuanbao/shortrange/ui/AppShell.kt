@@ -7,10 +7,12 @@ import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.*
@@ -80,10 +82,10 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
             when (val d = detail) {
                 null -> when (dest) {
                     Dest.TODAY -> TodayScreen(store = store,
-                        onRedeem = { dest = Dest.REDEEM },
+                        onRedeem = { dest = Dest.VAULT },
                         onFeed = { dest = Dest.FEED }, onMessage = onMessage)
-                    Dest.REDEEM -> RedeemKeyScreen(store = store,
-                        onBack = { dest = Dest.TODAY }, onMessage = onMessage)
+                    Dest.VAULT -> VaultScreen(store = store,
+                        onPaste = { detail = Detail.REDEEM_INPUT }, onMessage = onMessage)
                     Dest.APPS -> AppsScreen(store = store, onMessage = onMessage)
                     Dest.FEED -> FeedScreen(store = store,
                         onOpenPanel = { detail = Detail.PANEL }, onSync = onSync,
@@ -108,6 +110,8 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
                     onSync = onSync)
                 Detail.SUBMISSION -> SubmissionScreen(store = store, taskId = submitTaskId,
                     onBack = { detail = null }, onMessage = onMessage, onSync = onSync)
+                Detail.REDEEM_INPUT -> RedeemKeyScreen(store = store,
+                    onBack = { detail = null }, onMessage = onMessage)
             }
         }
     }
@@ -115,10 +119,10 @@ fun AppShell(store: SyncStore, snackbar: SnackbarHostState, onMessage: (String) 
 
 private enum class Dest(val label: String, val filled: ImageVector, val outlined: ImageVector) {
     TODAY("今日", Icons.Filled.Home, Icons.Outlined.Home),
-    REDEEM("密钥", Icons.Filled.VpnKey, Icons.Outlined.VpnKey),
+    VAULT("藏宝箱", Icons.Filled.Inventory2, Icons.Outlined.Inventory2),
     APPS("应用", Icons.Filled.Apps, Icons.Outlined.Apps),
     FEED("动态", Icons.Filled.Article, Icons.Outlined.Article),
     SETTINGS("设置", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
 
-private enum class Detail { BINDING, PERMISSIONS, PANEL, SUBMISSION }
+private enum class Detail { BINDING, PERMISSIONS, PANEL, SUBMISSION, REDEEM_INPUT }

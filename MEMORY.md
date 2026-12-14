@@ -177,3 +177,12 @@
 - 到期 = 单调钟 `expireElapsed`（WindowClock）+ 1s ticker + AlarmManager 精确闹钟双触发；执行序：遮罩→HOME→hardBlock 三层→清窗口→重排闹钟。改表即结算；放行开启先解冻再启动。
 - `hand.rules` 与兑换窗口都走 `WindowClock.merge()`；`ShizukuExecutor.hardBlock/grantWindow` 是唯一硬拦入口。
 - 闭环 80/80；B20 真机 Shizuku/APM/遮罩隐藏、B21 Dhizuku/DO 硬锁待做。
+
+## 自用模式与藏宝箱（2026-12-14，ADR-0031）
+
+- **产品口径**：单人自用、宿主给高权限、不卸、不做商业/广告/商店降级；之前商业闭环结论不适用。仍禁 VpnService。
+- 主交互：点开受管应用 → 全屏遮罩「输令牌」闸门 → 藏宝箱选卡或粘贴 → 离线验签 → 放行窗口 → 到点强杀。遮罩不后台 startActivity、不调输入法、FLAG_NOT_FOCUSABLE、setGateMessage 就地反馈。
+- 藏宝箱：`VaultStore` 三态（可用/已用/过期），密钥密文 AndroidKeystore，存卡验签**不消费 nonce**；`VaultScreen` 三 Tab + drawWithContent 缺口券面。
+- **唯一编排入口 `RewardRedeemer`**：`apply(ctx,text,requirePkg)` / `stash(ctx,text)`；三处 UI/闸门共用，闸门必须校验卡包含被拦包。
+- 首页 `TodayScreen` 是仪表盘（权限/后端/放行 + 唯一主按钮 + 折叠），底栏 5 项含「藏宝箱」，粘贴页是二级路由。
+- 闭环 95/95、反向注入 3/3；B20/B22 真机遮罩、剪贴板、Shizuku 回调待验。

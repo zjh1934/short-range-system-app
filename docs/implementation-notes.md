@@ -121,3 +121,11 @@
 - `ShizukuExecutor.hardBlock`（强停→隐藏→挂起）与 `grantWindow`（先解冻）；修 `forceStop` 假强停：`am force-stop` shell 进程 + `IActivityManager` 回落。
 - 中转仓 `manage_packages.py` 管包名/时长/回收；`AccessRule` 加 7 字段契约；`EngineActions.onSnapshot/onRewardApplied` 合并两类窗口。
 - `tools/local_check.py` 与 docs-check 加禁 VPN / 到期强杀防回退；闭环模拟 80 项。
+
+## 21. 自用模式：藏宝箱与拦截闸门（2026-12-14，ADR-0031）
+
+- 产品口径单人自用；仍禁 VpnService。新增 `VaultStore`（三态卡券、密文、存卡不消费 nonce）、`VaultScreen`（三 Tab + drawWithContent 缺口券面）、`RewardRedeemer`（apply/stash 唯一编排、闸门 requirePkg 校验）。
+- `OverlayController.showRedeemGate`：TYPE_APPLICATION_OVERLAY 常驻遮罩内选卡/粘贴，不后台 startActivity、不调输入法、`setGateMessage` 就地反馈；`EngineActions` 拦截与到期都弹闸门。
+- `TodayScreen` 仪表盘化、`AppShell` 底栏「藏宝箱」+ `REDEEM_INPUT` 二级页、`SetupFlow` 进阶 Shizuku 行。
+- 一手借鉴：Halt `PinGate.kt`/`OverlayController.kt`、stopscrolling `GatekeeperActivity.kt`、官方 BAL/IME/图形修饰符文档。
+- 闭环模拟第 11b 环；本地自检与 docs-check 防回退指向统一编排。

@@ -199,6 +199,40 @@ private fun PermissionStep(perms: PermissionSnapshot, onMessage: (String) -> Uni
                     onMessage("去系统设置开启「" + name + "」，回来会自动打勾。")
                 })
         }
+        // ADR-0031 自用模式：进阶硬锁状态单独一行，不计入 4 项最低配置
+        val shizuku = com.yuanbao.shortrange.engine.ShizukuBackend.state(ctx)
+        val shizukuLabel = when (shizuku) {
+            com.yuanbao.shortrange.engine.ShizukuBackend.State.READY -> "已就绪"
+            com.yuanbao.shortrange.engine.ShizukuBackend.State.PERMISSION_REQUIRED -> "待授权"
+            com.yuanbao.shortrange.engine.ShizukuBackend.State.NOT_RUNNING -> "服务未启动"
+            else -> "未安装"
+        }
+        Surface(shape = SystemTokens.ShapeMd, color = SystemTokens.SurfaceLow,
+            modifier = Modifier.fillMaxWidth().height(70.dp)) {
+            Row(Modifier.fillMaxSize().padding(horizontal = SystemTokens.Space3),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("进阶 · Shizuku 硬锁", style = MaterialTheme.typography.bodyLarge,
+                        color = SystemTokens.OnSurface, maxLines = 1)
+                    Text("到点强杀、隐藏图标，可选但更硬", style = MaterialTheme.typography.bodySmall,
+                        color = SystemTokens.OnSurfaceVariant, maxLines = 1)
+                }
+                Spacer(Modifier.width(SystemTokens.Space2))
+                if (shizuku == com.yuanbao.shortrange.engine.ShizukuBackend.State.READY) {
+                    Text("已获取", style = MaterialTheme.typography.bodySmall,
+                        color = SystemTokens.Primary, maxLines = 1)
+                } else {
+                    Button(onClick = {
+                        com.yuanbao.shortrange.engine.ShizukuBackend.requestPermission(ctx)
+                        onMessage("去 Shizuku 里启动服务并授权，回来会自动打勾。")
+                    }, shape = SystemTokens.ShapeFull,
+                        contentPadding = PaddingValues(horizontal = SystemTokens.Space3),
+                        modifier = Modifier.height(48.dp)) {
+                        Text(shizukuLabel, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
         Text("从系统设置返回会自动刷新，不用重启。", style = MaterialTheme.typography.bodySmall,
             color = SystemTokens.OnSurfaceVariant)
     }
