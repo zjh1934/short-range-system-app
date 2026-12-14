@@ -57,10 +57,15 @@ class SyncStore(context: Context) {
 
     /** ADR-0016：最后已知受管名单，供已激活态离线回落使用。 */
     fun lastKnownManaged(): Set<String> = p.getStringSet(KEY_KNOWN_MANAGED, emptySet()) ?: emptySet()
+    /** ADR-0023：宿主在「应用」页亲手勾选的受管名单，是激活闸门与封禁判断的真正依据。 */
+    fun managedPackages(): Set<String> = p.getStringSet(KEY_MANAGED, emptySet()) ?: emptySet()
+    fun saveManagedPackages(pkgs: Set<String>) = p.edit()
+        .putStringSet(KEY_MANAGED, pkgs)
+        .putStringSet(KEY_KNOWN_MANAGED, pkgs).apply()
+    fun hasManagedList(): Boolean = managedPackages().isNotEmpty()
+
     fun activation(): com.yuanbao.shortrange.engine.Activation =
-        com.yuanbao.shortrange.engine.ActivationGate.of(
-            hasToken(), snapshot()?.lockPolicy?.packages.orEmpty()
-        )
+        com.yuanbao.shortrange.engine.ActivationGate.of(hasToken(), managedPackages())
 
     fun seenNonce(nonce: String): Boolean = (p.getStringSet(KEY_NONCES, emptySet()) ?: emptySet()).contains(nonce)
     fun addNonce(nonce: String) {
@@ -137,6 +142,7 @@ class SyncStore(context: Context) {
         private const val KEY_LAST_FAIL_ALERT = "last_fail_alert"
         private const val KEY_KNOWN_MANAGED = "known_managed"
         private const val KEY_LOG_TOKEN = "log_pat"
+        private const val KEY_MANAGED = "managed_packages"
         private const val KEY_PANEL_HTML = "panel_html"
         private const val KEY_PANEL_VERSION = "panel_version"
         private const val KEY_SETUP_DONE = "setup_done"

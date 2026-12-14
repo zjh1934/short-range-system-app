@@ -26,6 +26,8 @@ data class GuardInput(
     val activation: Activation = Activation.ACTIVE,
     /** ADR-0016：快照解析失败时用于「已激活态回落锁定」的最后已知受管包。 */
     val lastKnownManaged: Set<String> = emptySet(),
+    /** ADR-0023：宿主本机勾选的受管名单，与系统下发名单合并后才是完整名单。 */
+    val localManaged: Set<String> = emptySet(),
     val ignoredPackages: Set<String> = setOf("com.android.systemui"),
     val neverBlockPackages: Set<String> = setOf(
         "com.android.dialer", "com.android.mms", "com.android.settings", "com.yuanbao.shortrange"
@@ -43,7 +45,7 @@ object Enforcer {
         val windowUntil = input.unlockWindows[pkg]
         if (windowUntil != null && windowUntil > input.nowWallMs) return Decision.Allow
         // 已激活态的离线回落：只用已知受管名单，名单为空则放行（不再 Block 全部）
-        val managed = input.snapshot?.lockPolicy?.packages?.toSet() ?: input.lastKnownManaged
+        val managed = (input.snapshot?.lockPolicy?.packages?.toSet() ?: input.lastKnownManaged) + input.localManaged
         if (managed.isEmpty()) return Decision.Allow
         if (pkg !in managed) return Decision.Allow
         if (pkg in input.unlockedPackages && windowUntil == null) return Decision.Allow

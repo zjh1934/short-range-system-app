@@ -10,35 +10,37 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * 设计 token 表：来自 GitHub skill `dinoy-raj/material-3-expressive-skill` v0.2.0
- * 的「Use tokens, never raw values / shape scale / spacing / emphasis」准则。
- * 模式 = map onto their theme：不升级 compose 依赖，用现有 MaterialTheme 承载 M3E 行为。
+ * 设计 token 表（ADR-0023 重做）。
+ * 旧版大面积墨绿 PrimaryContainer 被用户明确判定「丑的一批」→ 换成 M3 暗色蓝调：
+ * 中性近黑底 + 5 级 surfaceContainer + 单一亮蓝 primary（只给一两个该点的东西）。
+ * 角色与 on 角色成对，组件引用角色不写死十六进制（M3 color roles 准则）。
  */
 object SystemTokens {
-    // 颜色角色（暗色：暖近黑 + 冷青主色；on-* 对满足 4.5:1）
-    val Page = Color(0xFF0B1016)
-    val SurfaceLow = Color(0xFF141C26)
-    val SurfaceContainer = Color(0xFF1B2632)
-    val SurfaceHigh = Color(0xFF233140)
-    val Primary = Color(0xFF64D8CB)
-    val OnPrimary = Color(0xFF06201D)
-    val PrimaryContainer = Color(0xFF1C4A46)
-    val OnPrimaryContainer = Color(0xFFB9F2EA)
-    val OnSurface = Color(0xFFE4EDF2)
-    val OnSurfaceVariant = Color(0xFF94A7B4)
-    val Positive = Color(0xFF8CE0A9)
+    // 颜色角色：暗色蓝调，无墨绿
+    val Page = Color(0xFF0F131A)
+    val SurfaceLow = Color(0xFF191F28)
+    val SurfaceContainer = Color(0xFF222A36)
+    val SurfaceHigh = Color(0xFF2C3644)
+    val Primary = Color(0xFFA9C7FF)
+    val OnPrimary = Color(0xFF0A2347)
+    val PrimaryContainer = Color(0xFF284160)
+    val OnPrimaryContainer = Color(0xFFDAE6FF)
+    val OnSurface = Color(0xFFE8EDF5)
+    val OnSurfaceVariant = Color(0xFF9AA6B8)
+    val Positive = Color(0xFF8FD9A8)
     val Error = Color(0xFFFFB4A8)
     val OnError = Color(0xFF3B0B06)
+    val Tertiary = Color(0xFFC9B6FF)
 
     // 形状尺度
     val ShapeXs = RoundedCornerShape(4.dp)
     val ShapeSm = RoundedCornerShape(8.dp)
     val ShapeMd = RoundedCornerShape(12.dp)
-    val ShapeLg = RoundedCornerShape(16.dp)
-    val ShapeXl = RoundedCornerShape(28.dp)
+    val ShapeLg = RoundedCornerShape(18.dp)
+    val ShapeXl = RoundedCornerShape(24.dp)
     val ShapeFull = RoundedCornerShape(50)
 
-    // 间距
+    // 间距（8dp 体系）
     val Space05: Dp = 2.dp
     val Space1: Dp = 4.dp
     val Space2: Dp = 8.dp
@@ -48,7 +50,6 @@ object SystemTokens {
     val Space8: Dp = 32.dp
     val Space12: Dp = 48.dp
 
-    // 强调字：一个 hero + eyebrow
     val HeroNumber = TextStyle(
         fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace

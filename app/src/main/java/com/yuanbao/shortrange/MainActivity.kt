@@ -21,15 +21,10 @@ import com.yuanbao.shortrange.engine.GuardHealthWorker
 import com.yuanbao.shortrange.engine.GuardianService
 import com.yuanbao.shortrange.sync.SyncWorker
 import com.yuanbao.shortrange.sync.LogUploadWorker
-import com.yuanbao.shortrange.ui.AppPickerScreen
-import com.yuanbao.shortrange.ui.BindingScreen
-import com.yuanbao.shortrange.ui.PanelScreen
-import com.yuanbao.shortrange.ui.PermissionGuideScreen
 import com.yuanbao.shortrange.ui.SystemCopy
-import com.yuanbao.shortrange.ui.SystemScreen
 import com.yuanbao.shortrange.ui.SetupFlow
+import com.yuanbao.shortrange.ui.AppShell
 import com.yuanbao.shortrange.ui.SystemTokens
-import com.yuanbao.shortrange.ui.SubmissionScreen
 import com.yuanbao.shortrange.util.Notifications
 import kotlinx.coroutines.launch
 
@@ -44,10 +39,7 @@ class MainActivity : ComponentActivity() {
         GuardianService.start(this)
         LogUploadWorker.enqueue(this)
         setContent {
-            var screen by remember {
-                mutableStateOf(if (store.setupDone()) Screen.SYSTEM else Screen.SETUP)
-            }
-            var submitTaskId by remember { mutableStateOf("") }
+            var setup by remember { mutableStateOf(!store.setupDone()) }
             val snackbar = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
             val onMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
@@ -61,42 +53,23 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    when (screen) {
-                        Screen.SETUP -> SetupFlow(store = store,
-                            onFinish = { screen = Screen.SYSTEM }, onMessage = onMessage)
-                        Screen.SYSTEM -> SystemScreen(store = store,
+                    if (setup) {
+                        SetupFlow(store = store, onFinish = { setup = false }, onMessage = onMessage)
+                    } else {
+                        AppShell(store = store, onMessage = onMessage,
                             onSync = {
                                 SyncWorker.enqueue(this@MainActivity)
                                 onMessage(SystemCopy.syncRequested())
                             },
-                            onOpenApps = { screen = Screen.APPS },
-                            onOpenPermissions = { screen = Screen.PERMISSIONS },
-                            onBind = { screen = Screen.BINDING },
-                            onOpenPanel = { screen = Screen.PANEL },
-                            onUploadLogs = { LogUploadWorker.enqueue(this@MainActivity); onMessage("叮——日志上传请求已提交") },
-                            onSetup = { screen = Screen.SETUP },
-                            onSubmit = { submitTaskId = ""; screen = Screen.SUBMISSION },
-                            onMessage = onMessage)
-                        Screen.PANEL -> PanelScreen(store = store,
-                            onBack = { screen = Screen.SYSTEM }, onMessage = onMessage,
-                            onOpenBinding = { screen = Screen.BINDING },
-                            onOpenSetup = { screen = Screen.SETUP },
-                            onOpenSubmission = { submitTaskId = it; screen = Screen.SUBMISSION },
-                            onSync = { SyncWorker.enqueue(this@MainActivity); onMessage(SystemCopy.syncRequested()) })
-                        Screen.BINDING -> BindingScreen(store = store,
-                            onBack = { screen = Screen.SYSTEM },
-                            onMessage = onMessage,
-                            onOpenPermissions = { screen = Screen.PERMISSIONS })
-                        Screen.SUBMISSION -> SubmissionScreen(store = store, taskId = submitTaskId,
-                            onBack = { screen = Screen.SYSTEM }, onMessage = onMessage,
-                            onSync = { SyncWorker.enqueue(this@MainActivity); onMessage(SystemCopy.syncRequested()) })
-                        Screen.APPS -> AppPickerScreen(onBack = { screen = Screen.SYSTEM })
-                        Screen.PERMISSIONS -> PermissionGuideScreen(onBack = { screen = Screen.SYSTEM })
+                            onUploadLogs = {
+                                LogUploadWorker.enqueue(this@MainActivity)
+                                onMessage("叮——日志上传请求已提交")
+                            },
+                            onOpenSetup = { setup = true })
                     }
                     SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
     }
-    private enum class Screen { SETUP, SYSTEM, PANEL, BINDING, SUBMISSION, APPS, PERMISSIONS }
 }

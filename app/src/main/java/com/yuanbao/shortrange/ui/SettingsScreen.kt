@@ -1,0 +1,93 @@
+package com.yuanbao.shortrange.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.yuanbao.shortrange.data.SyncStore
+import com.yuanbao.shortrange.engine.BackendManager
+import kotlinx.coroutines.delay
+
+/** 设置：M3 分组列表 + 可折叠诊断，工程细节不进一级信息层。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(store: SyncStore, onBinding: () -> Unit, onPermissions: () -> Unit,
+                   onSetup: () -> Unit, onUploadLogs: () -> Unit, onSync: () -> Unit,
+                   onMessage: (String) -> Unit) {
+    var poll by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); poll++ } }
+    val snap = remember(poll) { store.snapshot() }
+    var diag by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = SystemTokens.Space4, vertical = SystemTokens.Space3),
+        verticalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {
+        Text("设置", style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold, color = SystemTokens.OnSurface)
+        Text("界限 · 终端与内容", style = MaterialTheme.typography.bodySmall,
+            color = SystemTokens.OnSurfaceVariant)
+        Spacer(Modifier.height(SystemTokens.Space1))
+
+        Text("终端", style = SystemTokens.Eyebrow)
+        Card(shape = SystemTokens.ShapeLg,
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
+            Column {
+                SettingsItem("只读令牌", store.tokenMasked(), onBinding)
+                SettingsItem("日志令牌", store.logTokenMasked(), onBinding)
+                SettingsItem("执行端权限", "去查看 4 项权限与进阶能力", onPermissions)
+                SettingsItem("上传日志", "把本机日志送到中转仓", onUploadLogs)
+                SettingsItem("接收系统指令", "立刻拉一次权威快照", onSync)
+                SettingsItem("重看引导", "三步说明，随时可以再看一次", onSetup)
+            }
+        }
+
+        Text("内容", style = SystemTokens.Eyebrow)
+        Card(shape = SystemTokens.ShapeLg,
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceLow)) {
+            Column(Modifier.padding(SystemTokens.Space4)) {
+                Text("系统面板 v" + (snap?.panel?.version ?: 0),
+                    style = MaterialTheme.typography.titleSmall, color = SystemTokens.OnSurface)
+                Text("任务公告、规则、日志与验收入口由系统下发 HTML；APP 本体是原生 Kotlin，改内容不用发版。",
+                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+            }
+        }
+
+        Text("终端诊断", style = SystemTokens.Eyebrow)
+        Card(shape = SystemTokens.ShapeLg,
+            colors = CardDefaults.cardColors(containerColor = SystemTokens.SurfaceContainer)) {
+            Column(Modifier.padding(horizontal = SystemTokens.Space4)) {
+                TextButton(onClick = { diag = !diag }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (diag) "工程细节 ▴" else "点开看工程细节 ▾", color = SystemTokens.OnSurfaceVariant)
+                }
+                if (diag) {
+                    Text("同步码 " + store.lastSyncCode() + " · " + store.lastSyncDetail(),
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Text("快照 V" + (snap?.version ?: 0) + " · 面板 v" + (snap?.panel?.version ?: 0)
+                        + " · 受管包 " + store.managedPackages().size + " 个",
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                    Text("后端 " + BackendManager.label(BackendManager.select(false, false, true))
+                        + " · ETag " + store.etag().take(12),
+                        style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsItem(title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, color = SystemTokens.OnSurface) },
+        supportingContent = { Text(subtitle, color = SystemTokens.OnSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall, maxLines = 1) },
+        trailingContent = { Text("›", color = SystemTokens.Primary,
+            style = MaterialTheme.typography.titleLarge) },
+        colors = ListItemDefaults.colors(containerColor = SystemTokens.SurfaceLow),
+        modifier = Modifier.clickable(onClick = onClick)
+    )
+}

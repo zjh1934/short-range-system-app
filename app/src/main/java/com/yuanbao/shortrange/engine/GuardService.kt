@@ -65,7 +65,10 @@ class GuardService : AccessibilityService() {
                     unlockedPackages = unlocked,
                     unlockWindows = store.unlockWindows(),
                     nowWallMs = nowWall,
-                    clockSkew = ClockGuard.check(applicationContext)
+                    clockSkew = ClockGuard.check(applicationContext),
+                    lastKnownManaged = store.lastKnownManaged(),
+                    localManaged = store.managedPackages(),
+                    activation = activation
                 )
             )
             if (d is Decision.Block) {

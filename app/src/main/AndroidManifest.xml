@@ -26,7 +26,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="短距离系统"
+        android:label="界限"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.ShortRange">
