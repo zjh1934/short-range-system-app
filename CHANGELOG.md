@@ -200,3 +200,14 @@
 - 一手资料：Halt `PinGate.kt`/`OverlayController.kt`、stopscrolling `GatekeeperActivity.kt`、Android 官方 BAL/IME 可见性、Compose 图形修饰符与 M3 1.5 发布说明。
 - 验证：闭环 **95/95 PASS**（新增第 11b 环 14 项）；反向注入 3/3 被抓（删越权校验 / stash 消费 nonce / 遮罩后台起 Activity）；`RewardKeyTest` 补 expiryOf/labelOf 3 条 JVM 单测；本地自检与 docs-check 防回退指向统一编排。
 - 边界：真机遮罩可靠性、剪贴板在 Android 13+ 的系统提示、Shizuku 回调刷新记 B22；`inventory/` 仍无真机清单（B1）、真机端到端（B18）未做。闸门目前靠选卡/粘贴，无全字符自绘键盘；撤遮罩后不自动 `am start`。
+
+### 同日 · CI 红灯复盘与修复（ADR-0031 收尾）
+
+首推 commit `202518b` 触发 build-apk / docs-check 双红，失败日志直报 issue #21/#22 后精确定位 4 处：
+
+1. `OverlayController.kt` 的 `cards.take(4).forEach` 块误用 `})` 收尾（多余圆括号）→ 改 `}`；
+2. `RewardRedeemer.kt` 非 suspend 上下文调 `InstalledApps.launcherApps()` → 在 `InstalledApps` 增同步 `launcherPackagesNow()`（不解码图标），统一编排改用它，避免主线程 runBlocking；
+3. `VaultScreen.kt` 误写 `TopAppBarDefaults.topBarColors` → `topAppBarColors`；
+4. `docs-check.yml` 的 ADR-0030 断言仍 grep `RedeemKeyScreen` 里的 `onRewardApplied` → 改为「兑换页走 RewardRedeemer + RewardRedeemer 调 EngineActions.onRewardApplied」。
+
+**防回退**：`tools/local_check.py` 新增「ADR-0031 编译坑」段（API 拼写、forEach 收尾、非协程 suspend 误用、同步包名查询必须存在），并在通用括号检查中补**圆括号配平**（先剥 Kotlin 字符字面量再剥字符串，避免 `'"'` 误报）。三处反向注入 3/3 被自检抓到，源码已还原。

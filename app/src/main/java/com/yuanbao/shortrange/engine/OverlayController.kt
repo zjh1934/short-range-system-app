@@ -136,7 +136,7 @@ class OverlayController(private val context: Context) {
                     addView(pill("使用") { onUse(id) })
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            })
+            }
         }
 
         val actions = LinearLayout(context).apply {

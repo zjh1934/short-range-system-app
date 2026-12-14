@@ -58,7 +58,7 @@ fun VaultScreen(store: SyncStore, onPaste: () -> Unit, onMessage: (String) -> Un
         topBar = {
             TopAppBar(title = { Text("藏宝箱", fontWeight = FontWeight.Bold,
                 color = SystemTokens.OnSurface) },
-                colors = TopAppBarDefaults.topBarColors(containerColor = SystemTokens.Page))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SystemTokens.Page))
         }
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {

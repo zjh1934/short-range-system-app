@@ -186,3 +186,11 @@
 - **唯一编排入口 `RewardRedeemer`**：`apply(ctx,text,requirePkg)` / `stash(ctx,text)`；三处 UI/闸门共用，闸门必须校验卡包含被拦包。
 - 首页 `TodayScreen` 是仪表盘（权限/后端/放行 + 唯一主按钮 + 折叠），底栏 5 项含「藏宝箱」，粘贴页是二级路由。
 - 闭环 95/95、反向注入 3/3；B20/B22 真机遮罩、剪贴板、Shizuku 回调待验。
+
+### CI 红灯复盘（ADR-0031 收尾）
+
+- 静态自检原先只查花括号、不查圆括号 → 补圆括号配平（先剥 Kotlin 字符字面量，避免 `'"'` 干扰字符串剥离）。
+- `InstalledApps` 的采集函数是 suspend；非协程的闸门/统一编排必须用同步 `launcherPackagesNow()`，不要 `runBlocking` 堵主线程。
+- Material3 的 API 是 `TopAppBarDefaults.topAppBarColors`，不是 `topBarColors`。
+- `forEach { ... }` 块以 `}` 收尾；写 `})` 是多余圆括号，Kotlin 直接语法错误。
+- 重构后要同步改 docs-check 里的旧断言（曾仍 grep 已移走的 `onRewardApplied`）。

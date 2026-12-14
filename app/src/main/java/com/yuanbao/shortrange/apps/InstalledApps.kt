@@ -38,15 +38,20 @@ object InstalledApps {
     fun scale(src: Bitmap): Bitmap = if (src.width == ICON_PX && src.height == ICON_PX) src
         else Bitmap.createScaledBitmap(src, ICON_PX, ICON_PX, true)
 
-    /** 兑换页只需要包名候选，不解码图标（比 launcherApps 轻得多）。 */
-    suspend fun launcherPackages(context: Context): Set<String> = withContext(Dispatchers.IO) {
+    /** 同步包名查询：不解码图标，供非 suspend 的兑换闸门/统一编排使用（ADR-0031）。 */
+    fun launcherPackagesNow(context: Context): Set<String> {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        runCatching {
+        return runCatching {
             pm.queryIntentActivities(intent, 0).asSequence()
                 .mapNotNull { it.activityInfo?.applicationInfo?.packageName }
                 .toSet()
         }.getOrDefault(emptySet())
+    }
+
+    /** 兑换页只需要包名候选，不解码图标（比 launcherApps 轻得多）。 */
+    suspend fun launcherPackages(context: Context): Set<String> = withContext(Dispatchers.IO) {
+        launcherPackagesNow(context)
     }
 
     suspend fun launcherApps(context: Context): List<InstalledApp> = withContext(Dispatchers.IO) {

@@ -27,7 +27,7 @@ object RewardRedeemer {
     /** 本机候选包名：已装应用 + 系统下发名单镜像 + 最后已知名单；密钥不能授权陌生包。 */
     private fun known(ctx: Context): Set<String> {
         val store = SyncStore(ctx)
-        return InstalledApps.launcherApps(ctx).map { it.packageName }.toSet() +
+        return InstalledApps.launcherPackagesNow(ctx) +
             store.managedPackages() + store.lastKnownManaged()
     }
 

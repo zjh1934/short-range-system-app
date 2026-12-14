@@ -39,11 +39,14 @@ for p in kt_files:
     s = open(p, encoding="utf-8").read()
     rel = os.path.relpath(p, ROOT)
     # 去掉字符串与注释里的花括号再配平
-    stripped = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
+    stripped = re.sub(r"'('|\\.|[^'\\])'", "''", s)   # 先剥 Kotlin 字符字面量（如 '"'），避免干扰字符串剥离
+    stripped = re.sub(r'"(?:\\.|[^"\\])*"', '""', stripped)
     stripped = re.sub(r'//[^\n]*', '', stripped)
     stripped = re.sub(r'/\*.*?\*/', '', stripped, flags=re.S)
     if stripped.count("{") != stripped.count("}"):
         errors.append(f"{rel}: 花括号不配平 {stripped.count('{')}/{stripped.count('}')}")
+    if stripped.count("(") != stripped.count(")"):
+        errors.append(f"{rel}: 圆括号不配平 {stripped.count('(')}/{stripped.count(')')}（挡住 forEach 块误用 }}) 收尾）")
     imps = set(re.findall(r'^import\s+([\w.]+)', s, re.M))
     for sym, need in NEED_IMPORT.items():
         if sym in s and not any(WILDCARD_OK(i, need) for i in imps):
@@ -204,6 +207,25 @@ if "RewardRedeemer" not in _redeem or "EngineActions.onRewardApplied" not in _re
 _mp = os.path.join(os.path.dirname(ROOT), "relay", "tools", "manage_packages.py")
 if os.path.exists(_mp) and "不在中转仓清单" not in open(_mp, encoding="utf-8").read():
     errors.append("ADR-0030: 包管理脚本放开手搓包名")
+
+# ============ ADR-0031：本轮编译坑防回退（CI 红灯复盘） ============
+# 复盘：上轮 CI 报 3 个 Kotlin 编译错误，静态自检没抓到，本段把同类坑变成硬断言。
+for _f in ["engine/OverlayController.kt","engine/RewardRedeemer.kt","ui/VaultScreen.kt",
+           "ui/RedeemKeyScreen.kt","ui/TodayScreen.kt","ui/AppShell.kt","ui/VaultScreen.kt"]:
+    _t = read("app/src/main/java/com/yuanbao/shortrange/" + _f)
+    if "TopAppBarDefaults.topBarColors" in _t:
+        errors.append(_f + ": topBarColors 不存在，应为 TopAppBarDefaults.topAppBarColors")
+_ov = read("app/src/main/java/com/yuanbao/shortrange/engine/OverlayController.kt")
+_gate = _ov[_ov.find("cards.take(4).forEach"):_ov.find("val actions")]
+if _gate and _gate.rstrip().splitlines()[-1].strip() == "})":
+    errors.append("OverlayController: forEach 块误用 }) 收尾（语法错误历史坑）")
+_rd = read("app/src/main/java/com/yuanbao/shortrange/engine/RewardRedeemer.kt")
+if "InstalledApps.launcherApps(" in _rd or "suspend" in _rd:
+    errors.append("RewardRedeemer: 非协程上下文调 suspend 采集（编译错误历史坑）")
+if "launcherPackagesNow" not in _rd:
+    errors.append("RewardRedeemer: 必须用同步 launcherPackagesNow 取包名候选")
+if "fun launcherPackagesNow" not in read("app/src/main/java/com/yuanbao/shortrange/apps/InstalledApps.kt"):
+    errors.append("InstalledApps: 同步包名查询缺失")
 
 # ============ ADR-0028：执行端闭环防回退 ============
 guard = read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt")
