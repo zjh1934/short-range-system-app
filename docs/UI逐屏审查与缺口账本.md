@@ -29,6 +29,11 @@
 
 **自查图复核**（`/data/workspace/uicheck/final/`）：8 屏屏外控件全 0；眯眼测试每屏唯一 primary 按钮 + 一条 4dp 细条，primary 填充约 5%（含文字色计入，实际填充更低）。
 
+### 第三轮深挖（ADR-0028，同日：系统闭环跑通，非界面层）
+
+按「这系统能跑通吗」逐文件审代码 + 沙盒跑完整业务链，发现 6 个编译期看不出的断点（详见 `docs/adr/0028-系统闭环跑通与执行端统一.md`）：**GuardService 实际调 Enforcer，系统下发的 hand.rules 放行窗口一条都不生效**；HandPolicy 与 Enforcer 两套语义冲突；签发侧规范化与 Kotlin 默认值差 20+ 处（少写可选字段→APP 422 静默拒绝整份快照）；审核只有文档 SOP 无工具；UnlockGate 双重写库；名单镜像漏 hand.rules 包。
+一次改完并验证：执行端统一 HandPolicy、名单口径统一、解锁落库单点化、`sign_state.py` 逐字段对齐、`consistency_check.py` 45 组变异、`review_submissions.py` 审核工具化、`loop_check.py` 十环 30 项闭环（真实工具在沙盒副本实跑）。**闭环 30/30 PASS，反向注入 3/3 全被抓到**；线上 V5 seal 与面板 sha256 回归通过。
+
 ## 二、本轮一次改完的清单（P0 → P1）
 
 | 级别 | 项 | 落点 |
@@ -64,7 +69,7 @@
 | B1 | 真机 `inventory/` 清单尚未回传（需装本轮包），因此**没有下发任何真实受管规则** | ⬜ 待真机 | `analyze_inventory.py` 管线已用样例跑通，不编包名 |
 | B2 | Shizuku 隐藏/冻结/强停只在编译与纯逻辑层验过，真机需 Shizuku 已装并授权 | ⬜ 待真机 | Provider 与三监听已按官方接齐 |
 | B3 | Dhizuku / 设备所有者 Binder 代理真调（`setApplicationHidden` 等 DO 专属 API） | ⬜ 阶段 10 | 当前只有状态探测与策略清单 |
-| B4 | `screenshot` / `usage_stats` 证据的**系统侧审核**尚未跑第一单 | ⬜ 阶段 7 | 通道与格式齐，等真实提交 |
+| B4 | `screenshot` / `usage_stats` 证据的**系统侧审核**尚未跑第一单 | 🟡 工具就绪 | ADR-0028 落地 `relay/tools/review_submissions.py`（模拟载荷已跑通 approved→签发→归档→重签）；等真机首单 |
 | B5 | 每日任务池、支线/日常任务的自动发布节奏 | ⬜ | 目前只有主线 `task-001` |
 | B6 | 限时解封窗口的真实签发（Ed25519 私钥在 workspace） | ⬜ | 验签/撤销/nonce 已就绪，等名单与奖励时长 |
 | B7 | FCM 主通道不可用下的 ntfy 推送唤醒真机联调 | ⬜ | 设计与无语义 tick 已落，Secrets 未配 |
@@ -81,6 +86,13 @@
 3. 任何没做的、只在编译层验过的、等真机的，一律写进 BACKLOG，不许在回复里说成「已完成」。
 4. 每轮再按研究员 16 条反模式审一遍代码（`tools/local_check.py` 内建），「问题后面还有问题」，不等宿主提醒。
 4. 本地自检 → 单批推送 → 一次 CI → 验 Release 与中转仓一致性，然后才回话。
+
+### 第三轮新增欠账
+
+| # | 欠账 | 状态 | 备注 |
+| --- | --- | --- | --- |
+| B18 | **真机端到端闭环**：装包 → 清单回传 → 我跑分析并推 state.json → APP 同步 → 放行规则真生效 → 提交 → 审核 → 限时解封 → 过期回封 | ⬜ 需真机参与 | 沙盒 30/30 只能证明逻辑与工具链通；这一环要真机与我把改过的 state.json 推到中转仓 |
+| B19 | 无障碍 `TYPE_WINDOW_STATE_CHANGED` 事件在真机各 ROM 的前台包名可靠性 | ⬜ 真机 | 与 B13 同批 |
 
 ### 第二轮新增欠账
 

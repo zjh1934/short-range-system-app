@@ -164,3 +164,13 @@
 - 清理：提取 `StateCard.kt` 后删除 `SystemScreen.kt`/`AppPickerScreen.kt`（B8 完成，顺带清掉 4 个假 Chip 与轮询）。
 - 自检：`tools/local_check.py` 内建 16 条反模式审计（去注释匹配 + token/官方白名单）与架构防回退；8 屏自查图重画，屏外控件全 0，眯眼测试每屏唯一 primary。
 - 边界：无本地 Android SDK，编译靠一次 CI（CI 只打包与跑单测，不用来试错）；真机走查 B13–B17 未做。
+
+## 2026-12-14 · ADR-0028 系统闭环跑通（非界面层深挖）
+
+- 按「这系统能跑通吗」逐文件审代码并在沙盒把整条业务链跑一遍，**不用编译通过当跑通证据**。发现 6 个真实断点，最致命的是 `GuardService` 调 `Enforcer.decide` 导致系统下发的 `hand.rules` 放行窗口在真机一条都不生效。
+- 执行端统一 `HandPolicy.decide`（名单空绝不拦 → 规则窗口 → 验签窗口 → 受管默认拦 → default=block 全拦）；`Enforcer` 降为离线回落纯函数；`GuardService` 用 `managedOf` + 本机镜像 + 按窗口过滤的解锁集合；`HandPolicyTest` 补 5 条边界。
+- `SyncWorker` 名单镜像含 `hand.rules[].packages`；`UnlockGate.evaluate` 只读，落库由 SyncWorker 单点做。
+- 中转仓 `sign_state.py` 按 Kotlin 数据类默认值逐字段对齐（原 45 组变异仅 17 组通过 → 45/45）；新增 `consistency_check.py`（含必需字段拒绝）、`review_submissions.py`（SOP 工具化：审核→签发解封→归档→重签）、`loop_check.py`（十环 30 项，真实工具在沙盒副本实跑）。
+- 验证：闭环 30/30 PASS；反向注入 3/3 全被抓到（执行端退回 Enforcer / 签发默认值回归 / 审核永远驳回），源码还原后仍全绿；线上 V5 seal 与面板 sha256 回归通过；权威 `state.json` 未被模拟器改动。
+- `tools/local_check.py` 加 ADR-0028 执行端防回退 + 自动跑闭环模拟；docs-check 加同名防回退；ADR 数 28。
+- 边界：沙盒模拟不是真机；`inventory/` 仍无真机清单，未下发真实规则/裁决；B18 真机端到端与 B19 无障碍事件可靠性新增欠账。

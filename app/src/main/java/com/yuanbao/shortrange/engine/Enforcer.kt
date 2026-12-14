@@ -3,7 +3,8 @@ package com.yuanbao.shortrange.engine
 import com.yuanbao.shortrange.data.Snapshot
 
 /**
- * 纯函数状态机（借鉴 KlayPeter/Halt 的 Enforcer.kt，MIT）：不碰任何 Android 对象，规则可 JVM 单测。
+ * 离线回落纯函数（借鉴 KlayPeter/Halt 的 Enforcer.kt，MIT）：不碰任何 Android 对象，规则可 JVM 单测。
+ * ADR-0028 起**不再是执行端**：GuardService 统一走 HandPolicy，否则 hand.rules 放行窗口会被忽略。
  * ADR-0016 适配点：激活闸门收口——未绑定/未确认名单时一律 Allow；
  * 已激活后异常回落只用「最后已知受管名单」，绝不因 snapshot 缺失而拦所有应用。
  */

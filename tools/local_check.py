@@ -175,7 +175,24 @@ if "markInventory" not in read("app/src/main/java/com/yuanbao/shortrange/sync/In
 if "cachedSnapshot" not in read("app/src/main/java/com/yuanbao/shortrange/data/SyncStore.kt"):
     errors.append("SyncStore: 快照解析缓存缺失")
 
-print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计")
+# ============ ADR-0028：执行端闭环防回退 ============
+guard = read("app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt")
+hand = read("app/src/main/java/com/yuanbao/shortrange/engine/HandPolicy.kt")
+syncw = read("app/src/main/java/com/yuanbao/shortrange/sync/SyncWorker.kt")
+gate = read("app/src/main/java/com/yuanbao/shortrange/verify/UnlockGate.kt")
+if "HandPolicy.decide(" not in guard: errors.append("GuardService: 又退回 Enforcer，hand.rules 放行窗口不会生效")
+if "if (p in managed) return Verdict.Block" not in hand: errors.append("HandPolicy: 受管名单默认拦截语义丢失")
+if "managed.isEmpty()" not in hand: errors.append("HandPolicy: 名单为空绝不拦的闸门丢失")
+if "r.snapshot.hand.rules.flatMap" not in syncw: errors.append("SyncWorker: 名单镜像漏了放行规则涉及的包")
+if "store.markVerified(u.id" in gate: errors.append("UnlockGate: 又出现双重写库")
+# 沙盒里若中转仓工具在，跑一次端到端闭环模拟（CI 上不存在则跳过）
+loop = os.path.join(os.path.dirname(ROOT), "relay", "tools", "loop_check.py")
+if os.path.exists(loop):
+    import subprocess as _sp
+    r = _sp.run([sys.executable, loop], capture_output=True, text=True)
+    if r.returncode != 0: errors.append("闭环模拟未全绿：" + (r.stdout + r.stderr).strip().splitlines()[-1][:120])
+    print("闭环模拟：", r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "无输出")
+print("本地自检：", len(kt_files), "个 kt 文件 + 16 条假按钮审计 + 闭环模拟")
 if errors:
     print("FAIL")
     for e in errors: print(" -", e)

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.yuanbao.shortrange.MainActivity
+import com.yuanbao.shortrange.data.HandState
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.sync.SyncWorker
 import com.yuanbao.shortrange.util.Notifications
@@ -17,7 +18,8 @@ import kotlinx.coroutines.launch
 /**
  * 借鉴 zspro/stopscrolling 的 GuardAccessibilityService.kt（MIT，2026-10）：
  * 无障碍事件探前台、按包名防抖、无障碍服务豁免后台启动 Activity。
- * 适配点：决策交给纯函数 Enforcer，解锁窗口只认验签通过的包名；
+ * ADR-0028 适配点：决策统一交给 HandPolicy（系统之手唯一执行点），
+ * 放行规则与验签解封窗口都会真正生效；旧 Enforcer 只留作离线回落纯函数。
  * 连接时尝试拉起守护 FGS（系统拒绝则静默，由 MainActivity 前台补拉）。
  */
 class GuardService : AccessibilityService() {
@@ -53,29 +55,26 @@ class GuardService : AccessibilityService() {
             val activation = store.activation()
             if (activation != Activation.ACTIVE) return@launch
             val snap = store.snapshot()
-            val unlocked = snap?.unlocks
-                ?.filter { it.id in store.verifiedUnlockIds() }
-                ?.flatMap { it.packages }?.toSet() ?: emptySet()
+            val hand = snap?.hand ?: HandState()
             val nowWall = System.currentTimeMillis()
             store.pruneWindows(nowWall)
-            val d = Enforcer.decide(
-                GuardInput(
-                    foregroundPackage = pkg,
-                    snapshot = snap,
-                    unlockedPackages = unlocked,
-                    unlockWindows = store.unlockWindows(),
-                    nowWallMs = nowWall,
-                    clockSkew = ClockGuard.check(applicationContext),
-                    lastKnownManaged = store.lastKnownManaged(),
-                    localManaged = store.managedPackages(),
-                    activation = activation
-                )
+            // 受管集合 = 锁策略 + 放行规则涉及的包 + 最后已知名单 + 系统名单镜像
+            val managed = HandPolicy.managedOf(
+                snap?.lockPolicy?.packages.orEmpty(), hand.rules, store.lastKnownManaged()
+            ) + store.managedPackages()
+            // 只把「已验签且窗口未过期」的包当解锁集合，过期立即回封
+            val unlocked = store.unlockWindows().filterValues { it > nowWall }.keys
+            val v = HandPolicy.decide(
+                pkg = pkg, hand = hand, managed = managed, activation = activation,
+                nowWallMs = nowWall, unlocked = unlocked,
+                clockSkew = ClockGuard.check(applicationContext)
             )
-            if (d is Decision.Block) {
+            if (v is HandPolicy.Verdict.Block) {
                 val now = SystemClock.elapsedRealtime()
                 if (now - (lastTriggerAt[pkg] ?: 0L) < 3_000L) return@launch
                 lastTriggerAt[pkg] = now
-                LogBook.append(applicationContext, "block", pkg = pkg, detail = "系统之手执行封禁", version = snap?.version ?: 0)
+                LogBook.append(applicationContext, "block", pkg = pkg,
+                    detail = "系统之手执行封禁：" + v.reason, version = snap?.version ?: 0)
                 performGlobalAction(GLOBAL_ACTION_HOME)
                 overlay.show(
                     title = "叮——封禁生效",

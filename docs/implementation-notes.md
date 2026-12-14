@@ -107,3 +107,9 @@
 - `RefreshBus`/`rememberAppRefresh()`；`SyncStore` 快照缓存与 `markInventory`；各 Worker 与 Shizuku 回调 bump；`SyncWorker` 拒绝/失败分支补刷新。
 - `InfoBadge`、`currentBackend()`、`SystemWebView.lastLoaded`、面板 M3 空态；48dp 全库统一；`SystemTokens` 官方圆角与新色角色；`StateCard.kt` 独立。
 - `tools/local_check.py` 16 条反模式审计；`SystemScreen.kt`/`AppPickerScreen.kt` 删除。
+
+## 19. 系统闭环（2026-12-14，ADR-0028）
+
+- `GuardService` → `HandPolicy.decide`；`HandPolicy` 统一受管语义；`Enforcer` 只留作离线回落纯函数与单测向量。
+- `SyncWorker` 名单镜像含 `hand.rules[].packages`；`UnlockGate` 只读、SyncWorker 单点 `markVerified`。
+- 中转仓：`sign_state.py` Kotlin 默认值语义对齐、`consistency_check.py`、`review_submissions.py`、`loop_check.py`；`tools/local_check.py` 自动跑闭环模拟。

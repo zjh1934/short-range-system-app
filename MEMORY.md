@@ -160,3 +160,11 @@
 - **假按钮审计 16 条**已内建 `tools/local_check.py`：空 onClick、toast 冒充结果、硬编码绿点、死 busy 字段、<48dp 热区、Unicode 当图标、英文 eyebrow、WebView 每次 update 重载、`select(false,false,true)` 等。每轮开工必跑。
 - 研究员审美硬线：深色 surfaceContainer 分级、一屏 1 个 primary、圆角官方刻度、48dp 触控、filled=当前、空态骨架（弱图标+短文案+唯一主按钮）。
 - B8 死代码已清；新增 B13–B17 欠账（真机走查/浅色/宽屏/MotionScheme/200% 字体）。
+
+## 闭环跑通（2026-12-14，ADR-0028）
+
+- **编译通过 ≠ 系统跑通**：`GuardService` 曾调 `Enforcer`（忽略 hand.rules），导致系统下发的放行窗口全不生效。执行端唯一判定点是 `HandPolicy.decide`；`Enforcer` 只是离线回落纯函数。
+- 受管语义：名单空绝不拦 → 放行规则窗口 → 验签解封窗口 → 受管默认拦 → default=block 时非受管也拦。名单镜像必须含 `hand.rules[].packages`。
+- 签发侧 `sign_state.py` 必须逐字段复刻 `StateModels.kt` 默认值，否则少写可选字段 → APP 422 静默拒绝整份快照。改这两处后必跑 `consistency_check.py`（45 组）。
+- 审核走 `relay/tools/review_submissions.py`（--apply 才写盘）；闭环验证走 `relay/tools/loop_check.py`（30 项，沙盒副本，不碰权威 state.json）。可用反向注入验证工具没放水。
+- 仍待真机：B18 端到端、B19 无障碍事件可靠性。

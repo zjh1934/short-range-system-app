@@ -4,7 +4,7 @@ import com.yuanbao.shortrange.data.Snapshot
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.data.UnlockItem
 
-/** 阶段 3：结构校验 + Ed25519 验签，全部通过才写 verified 表。默认态是锁，任何失败都不放行。 */
+/** 阶段 3：结构校验 + Ed25519 验签，返回通过项；落库由 SyncWorker 统一做（ADR-0028 去掉双重写）。 */
 object UnlockGate {
     data class Verified(val item: UnlockItem, val untilMs: Long)
 
@@ -23,7 +23,6 @@ object UnlockGate {
             )
             if (valid) {
                 val until = SignatureVerifier.untilMillis(u.until) ?: continue
-                store.markVerified(u.id, u.nonce, until)
                 out += Verified(u, until)
             }
         }

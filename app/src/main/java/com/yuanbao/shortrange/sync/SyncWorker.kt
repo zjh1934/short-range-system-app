@@ -49,7 +49,11 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 } else {
                     store.save(r.etag, r.snapshot.version, r.rawJson)
                     // ADR-0025：只有验签通过的快照才能改本机名单镜像；策略由系统侧决定
-                    store.saveManagedPackages(r.snapshot.lockPolicy.packages.toSet())
+                    // ADR-0025/0028：只有验签通过的快照才能改本机名单镜像；
+                    // 名单 = 锁策略 + 放行规则涉及的包，与 HandPolicy.managedOf 口径一致
+                    store.saveManagedPackages(
+                        (r.snapshot.lockPolicy.packages +
+                            r.snapshot.hand.rules.flatMap { it.packages }).toSet())
                     val deviceHash = DeviceIdentity.hash(applicationContext)
                     store.saveDeviceHash(deviceHash)
                     for (v in UnlockGate.evaluate(r.snapshot, store, deviceHash)) {

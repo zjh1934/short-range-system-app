@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 27
+          test "$n" -ge 28
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -87,3 +87,11 @@ jobs:
           test -s app/src/main/java/com/yuanbao/shortrange/ui/StateCard.kt || { echo "MISSING StateCard"; exit 1; }
           test ! -e app/src/main/java/com/yuanbao/shortrange/ui/SystemScreen.kt || { echo "BAD: 死代码文件回归"; exit 1; }
           echo "OK: 16 条反模式审计 + 状态驱动 + 死代码清理"
+      - name: 系统闭环与执行端（ADR-0028 防回退）
+        run: |
+          set -e
+          grep -q 'HandPolicy.decide(' app/src/main/java/com/yuanbao/shortrange/engine/GuardService.kt || { echo "MISSING 统一执行端"; exit 1; }
+          grep -q 'if (p in managed) return Verdict.Block' app/src/main/java/com/yuanbao/shortrange/engine/HandPolicy.kt || { echo "MISSING 受管默认拦截"; exit 1; }
+          grep -q 'r.snapshot.hand.rules.flatMap' app/src/main/java/com/yuanbao/shortrange/sync/SyncWorker.kt || { echo "MISSING 名单镜像规则包"; exit 1; }
+          test -s docs/adr/0028-系统闭环跑通与执行端统一.md || { echo "MISSING ADR-0028"; exit 1; }
+          echo "OK: 执行端统一 + 名单口径 + 闭环文档"
