@@ -62,7 +62,7 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                     Text("NO TASK", style = SystemTokens.Eyebrow)
                     Text("暂无进行中的任务", style = MaterialTheme.typography.titleMedium,
                         color = SystemTokens.OnSurface)
-                    Text("系统发布任务后，这里只显示当前该做的一件事。",
+                    Text("系统发布后这里只显示当前一件事。",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
                 }
             }
@@ -75,7 +75,7 @@ fun TodayScreen(store: SyncStore, onSubmit: () -> Unit, onFeed: () -> Unit,
                     Text(task.title, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold, color = SystemTokens.OnPrimaryContainer)
                     Spacer(Modifier.height(SystemTokens.Space2))
-                    Text("写下你完成了哪几项终端激活，或贴一张设置页截图说明。系统只认证据。",
+                    Text("交一份证据，系统审核。",
                         style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
                     Spacer(Modifier.height(SystemTokens.Space2))
                     Row(horizontalArrangement = Arrangement.spacedBy(SystemTokens.Space2)) {

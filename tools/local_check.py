@@ -85,6 +85,28 @@ store = open(os.path.join(SRC, "com/yuanbao/shortrange/data/SyncStore.kt"), enco
 if "ActivationGate.of(hasToken(), managedPackages())" in store:
     errors.append("SyncStore: ActivationGate.of 需要 List，managedPackages() 是 Set")
 
+# ADR-0025 架构防回退：返回键、Shizuku Provider、清单回传、宿主不勾选
+root = ROOT
+def read(p): return open(os.path.join(root, p), encoding="utf-8").read()
+shell = read("app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt")
+if "BackHandler(enabled = true)" not in shell: errors.append("AppShell: 缺 BackHandler，返回键会直接退出")
+man = read("app/src/main/AndroidManifest.xml")
+if "rikka.shizuku.ShizukuProvider" not in man or "${applicationId}.shizuku" not in man:
+    errors.append("Manifest: 缺 ShizukuProvider，binder 收不到，授权入口必然接不到")
+grad = read("app/build.gradle.kts")
+if "dev.rikka.shizuku:api" not in grad or "dev.rikka.shizuku:provider" not in grad:
+    errors.append("build.gradle: 缺 Shizuku 官方依赖")
+if not os.path.exists(os.path.join(root,"app/src/main/java/com/yuanbao/shortrange/sync/InventoryWorker.kt")):
+    errors.append("缺 InventoryWorker：应用清单回传不到沙盒")
+if "InventoryWorker.enqueue" not in read("app/src/main/java/com/yuanbao/shortrange/sync/SyncWorker.kt"):
+    errors.append("SyncWorker 未自动回传清单")
+apps = read("app/src/main/java/com/yuanbao/shortrange/ui/AppsScreen.kt")
+if "Checkbox(" in apps or "saveManagedPackages(" in apps:
+    errors.append("AppsScreen: 又让宿主勾选/保存名单了（ADR-0025 禁止）")
+if "asImageBitmap" not in apps: errors.append("AppsScreen: 未显示真实应用图标")
+if "ShizukuBackend.requestPermission()" in read("app/src/main/java/com/yuanbao/shortrange/ui/PermissionGuideScreen.kt"):
+    errors.append("PermissionGuideScreen: requestPermission 缺 context 参数")
+
 print("本地自检：", len(kt_files), "个 kt 文件")
 if errors:
     print("FAIL")

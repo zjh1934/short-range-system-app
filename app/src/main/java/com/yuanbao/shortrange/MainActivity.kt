@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yuanbao.shortrange.data.SyncStore
 import com.yuanbao.shortrange.engine.GuardHealthWorker
+import com.yuanbao.shortrange.engine.ShizukuBackend
 import com.yuanbao.shortrange.engine.GuardianService
 import com.yuanbao.shortrange.sync.SyncWorker
 import com.yuanbao.shortrange.sync.LogUploadWorker
+import com.yuanbao.shortrange.sync.InventoryWorker
 import com.yuanbao.shortrange.ui.SystemCopy
 import com.yuanbao.shortrange.ui.SetupFlow
 import com.yuanbao.shortrange.ui.AppShell
@@ -38,6 +40,8 @@ class MainActivity : ComponentActivity() {
         GuardHealthWorker.schedule(this)
         GuardianService.start(this)
         LogUploadWorker.enqueue(this)
+        InventoryWorker.enqueue(this)
+        ShizukuBackend.register { /* UI 用 ON_RESUME tick 重查状态 */ }
         setContent {
             var setup by remember { mutableStateOf(!store.setupDone()) }
             val snackbar = remember { SnackbarHostState() }
@@ -65,7 +69,8 @@ class MainActivity : ComponentActivity() {
                                 LogUploadWorker.enqueue(this@MainActivity)
                                 onMessage("叮——日志上传请求已提交")
                             },
-                            onOpenSetup = { setup = true })
+                            onOpenSetup = { setup = true },
+                            onExit = { finish() })
                     }
                     SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                 }

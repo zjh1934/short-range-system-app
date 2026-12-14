@@ -1,5 +1,6 @@
 package com.yuanbao.shortrange.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,10 +17,25 @@ import com.yuanbao.shortrange.data.SyncStore
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(store: SyncStore, onMessage: (String) -> Unit,
-             onSync: () -> Unit, onUploadLogs: () -> Unit, onOpenSetup: () -> Unit) {
+             onSync: () -> Unit, onUploadLogs: () -> Unit, onOpenSetup: () -> Unit,
+             onExit: () -> Unit) {
     var dest by remember { mutableStateOf(Dest.TODAY) }
     var detail by remember { mutableStateOf<Detail?>(null) }
     var submitTaskId by remember { mutableStateOf("") }
+    var lastBack by remember { mutableStateOf(0L) }
+
+    // ADR-0025：系统返回键走导航栈，二级页→目的地→今日→双击才退出；不再一按就退出应用
+    BackHandler(enabled = true) {
+        when {
+            detail != null -> detail = null
+            dest != Dest.TODAY -> dest = Dest.TODAY
+            else -> {
+                val now = System.currentTimeMillis()
+                if (now - lastBack < 2000L) onExit()
+                else { lastBack = now; onMessage("再按一次返回键退出") }
+            }
+        }
+    }
 
     Scaffold(
         containerColor = SystemTokens.Page,

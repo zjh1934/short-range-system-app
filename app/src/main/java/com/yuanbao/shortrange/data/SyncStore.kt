@@ -57,7 +57,7 @@ class SyncStore(context: Context) {
 
     /** ADR-0016：最后已知受管名单，供已激活态离线回落使用。 */
     fun lastKnownManaged(): Set<String> = p.getStringSet(KEY_KNOWN_MANAGED, emptySet()) ?: emptySet()
-    /** ADR-0023：宿主在「应用」页亲手勾选的受管名单，是激活闸门与封禁判断的真正依据。 */
+    /** ADR-0025：系统下发名单的本地镜像（SyncWorker 验签后写入），宿主不勾选、不决定。 */
     fun managedPackages(): Set<String> = p.getStringSet(KEY_MANAGED, emptySet()) ?: emptySet()
     fun saveManagedPackages(pkgs: Set<String>) = p.edit()
         .putStringSet(KEY_MANAGED, pkgs)

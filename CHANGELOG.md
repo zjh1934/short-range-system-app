@@ -137,3 +137,11 @@
 - 本轮功能（一次批量交付，不再是皮肤小改）：截图证据真做（`EvidenceStore` + `SubmissionScreen` 选图 + `SubmissionWorker` base64 上传 `submissions/*-shot.jpg`）；用量证据真做（`UsageEvidence.today()` 取 UsageStatsManager 当日前台时长进载荷、应用页逐项显示）；Shizuku 加 `setPackagesSuspended` 冻结/解冻与 `forceStopPackage` 强停；动态页显示系统之手规则与已验签窗口有效期；载荷加 kind/evidence_files/usage（含单调时钟）；`SubmissionOutbox.attachShot` 保证截图名与 submission_id 一致；单测 8 个。
 - 中转仓 `submissions/README.md` 同步图片附件格式与 usage 字段。
 - 「是在写文档还是做软件」的答复：这轮文档只是留痕，交付的是 APK 里能点的功能。
+
+## 2026-12-14 · ADR-0025 返回键/清单回传/授权入口/图形化
+
+- 按用户纠正：列表要拉到沙盒由系统决定管控、不是让宿主勾选；返回键不能一按退出；抓包名也要抓图标；Shizuku 授权入口要真接通；界面主次靠图形不是解释文字。第十二轮查官方 BackHandler、ShizukuProvider/监听与 getApplicationIcon 资料后一次改完。
+- `BackHandler` 导航栈（二级页→目的地→今日→双击退出）；`InstalledApps` 采集真实图标与元信息、`InventoryPayload`/`InventoryWorker` 自动回传 `inventory/{device}.json`；中转仓 `analyze_inventory.py` 沙盒分类生成规则并 `--apply` 重签；本机名单改为系统下发镜像，应用页删 Checkbox、改图标列表 + 色点状态。
+- Shizuku：补 `api/provider:13.1.5`、manifest `ShizukuProvider`、真 API 与三个 sticky 监听，入口按状态拉起管理端或请求授权。
+- 文案压缩；local_check/docs-check 加架构防回退。单批推送，只等一次 CI。
+- 边界：`inventory/` 尚无真机数据，未下发任何真实规则，不编造包名。

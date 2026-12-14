@@ -28,7 +28,7 @@ jobs:
           set -e
           n=$(ls docs/adr/*.md | wc -l)
           echo "ADR count: $n"
-          test "$n" -ge 24
+          test "$n" -ge 25
       - name: 界面一屏可达性（ADR-0021 防回退）
         run: |
           set -e
@@ -61,3 +61,11 @@ jobs:
           grep -q 'applySuspended' app/src/main/java/com/yuanbao/shortrange/engine/ShizukuExecutor.kt || { echo "MISSING 冻结能力"; exit 1; }
           grep -q 'UsageEvidence.today' app/src/main/java/com/yuanbao/shortrange/sync/SubmissionWorker.kt || { echo "MISSING 用量入载荷"; exit 1; }
           echo "OK: 截图/用量证据 + Shizuku 冻结/强停"
+      - name: 清单回传与授权入口（ADR-0025 防回退）
+        run: |
+          set -e
+          grep -q 'ShizukuProvider' app/src/main/AndroidManifest.xml || { echo "MISSING ShizukuProvider"; exit 1; }
+          grep -q 'dev.rikka.shizuku:api' app/build.gradle.kts || { echo "MISSING Shizuku API"; exit 1; }
+          grep -q 'BackHandler(enabled = true)' app/src/main/java/com/yuanbao/shortrange/ui/AppShell.kt || { echo "MISSING 返回键导航栈"; exit 1; }
+          test -s app/src/main/java/com/yuanbao/shortrange/sync/InventoryWorker.kt || { echo "MISSING 清单回传"; exit 1; }
+          echo "OK: 导航栈 + 授权入口 + 清单自动回传"

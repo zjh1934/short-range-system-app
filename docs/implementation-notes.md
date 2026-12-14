@@ -91,3 +91,8 @@
 
 - `UsageEvidence.today()`（UsageStatsManager 当日前台时长）、`EvidenceStore`（截图私有落盘）、`SubmissionWorker` 上传截图 base64 与 usage 附证、`SubmissionOutbox.attachShot`、`ShizukuExecutor.applySuspended/forceStop`、动态页 HAND 规则与窗口。
 - `tools/local_check.py` 本地自检；`docs/ui-preview/` 移除；docs-check 改纯代码结构检查。
+
+## 16. 导航栈/清单回传/授权入口（2026-12-14，ADR-0025）
+
+- `BackHandler` 导航栈；`InstalledApps` 真图标、`InventoryPayload`/`InventoryWorker` 自动回传；中转仓 `analyze_inventory.py` 生成规则并 `--apply` 重签；`SyncWorker` 验签后写名单镜像；`AppsScreen` 图形化无勾选。
+- Shizuku `api/provider:13.1.5` + manifest `ShizukuProvider` + 真 API 三监听；状态化授权入口。

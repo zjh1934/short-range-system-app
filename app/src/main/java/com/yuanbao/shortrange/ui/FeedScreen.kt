@@ -39,7 +39,7 @@ fun FeedScreen(store: SyncStore, onOpenPanel: () -> Unit, onSync: () -> Unit,
                 Text("系统面板", style = MaterialTheme.typography.titleMedium,
                     color = SystemTokens.OnPrimaryContainer)
                 Spacer(Modifier.height(SystemTokens.Space1))
-                Text("任务详情、放行规则、日志与验收入口都在系统下发的一份 HTML 里。改内容只改中转仓，不用重新装包。",
+                Text("系统下发的内容层 · 改内容不发版",
                     style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnPrimaryContainer)
                 Button(onClick = onOpenPanel, shape = SystemTokens.ShapeFull,
                     colors = ButtonDefaults.buttonColors(containerColor = SystemTokens.Primary,

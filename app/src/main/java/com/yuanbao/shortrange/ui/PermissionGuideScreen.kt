@@ -52,8 +52,8 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(SystemTokens.Space1))
                 Text(BackendManager.label(backend), style = MaterialTheme.typography.headlineSmall, color = SystemTokens.OnSurface)
                 Spacer(Modifier.height(SystemTokens.Space2))
-                Text("当前机型：${RomCompat.detect()}。守护按 L2 → L1 → L0 自动降级，全部失效时只发提醒并保持锁定。",
-                    style = MaterialTheme.typography.bodyMedium, color = SystemTokens.OnSurfaceVariant)
+                Text(RomCompat.detect() + " · L2 → L1 → L0 自动降级",
+                    style = MaterialTheme.typography.bodySmall, color = SystemTokens.OnSurfaceVariant)
             }
             item { Text("L0 · 必给权限", style = SystemTokens.Eyebrow) }
             items(listOf(
@@ -70,11 +70,11 @@ fun PermissionGuideScreen(onBack: () -> Unit) {
             }
             item { Text("L1 / L2 · 进阶高权限", style = SystemTokens.Eyebrow) }
             item {
-                AdvancedCard("Shizuku", "ADB/shell 级精确探测，重启后可能需要重新激活", shizuku.name,
-                    onAction = { ShizukuBackend.requestPermission() })
+                AdvancedCard("Shizuku", "shell 级：隐藏 / 冻结 / 强停受管应用", shizuku.name,
+                    onAction = { ShizukuBackend.requestPermission(ctx) })
             }
             item {
-                AdvancedCard("Dhizuku / 设备所有者", DeviceOwnerBackend.activationHint(), dhizuku.name,
+                AdvancedCard("Dhizuku / 设备所有者", "设备所有者级策略（阶段 10）", dhizuku.name,
                     onAction = null)
             }
             item { Text("本机型白名单入口", style = SystemTokens.Eyebrow) }

@@ -46,6 +46,8 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     store.save(r.etag, store.version(), r.rawJson)
                 } else {
                     store.save(r.etag, r.snapshot.version, r.rawJson)
+                    // ADR-0025：只有验签通过的快照才能改本机名单镜像；策略由系统侧决定
+                    store.saveManagedPackages(r.snapshot.lockPolicy.packages.toSet())
                     val deviceHash = DeviceIdentity.hash(applicationContext)
                     store.saveDeviceHash(deviceHash)
                     for (v in UnlockGate.evaluate(r.snapshot, store, deviceHash)) {
@@ -82,6 +84,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 LogBook.append(applicationContext, "sync_result", detail = "已接收系统指令 V" + r.snapshot.version,
                     version = r.snapshot.version, code = 200)
                 LogUploadWorker.enqueue(applicationContext)
+                InventoryWorker.enqueue(applicationContext)
                 Result.success()
             }
             is RelayClient.FetchResult.Failure -> {
