@@ -38,7 +38,7 @@ class SystemCopyTest {
     }
     @Test fun `同步结果给宿主看得懂的人话`() {
         assertTrue(SystemCopy.syncResult(401).contains("令牌"))
-        assertTrue(SystemCopy.syncResult(404).contains("私密仓"))
+        assertTrue(SystemCopy.syncResult(404).contains("重新填"))
         assertTrue(SystemCopy.syncResult(-1).contains("网络"))
         assertTrue(SystemCopy.syncResult(0).contains("填入令牌"))
         assertFalse(SystemCopy.syncResult(403).contains("ETag"))
